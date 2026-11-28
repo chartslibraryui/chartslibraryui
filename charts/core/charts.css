@@ -1,0 +1,684 @@
+/* ChartslibraryUI 1.0.0 · MIT License */
+/*
+ * ChartslibraryUI chart theme. Import once, e.g. in your root layout:
+ *   import "@/components/charts/core/charts.css";
+ *
+ * Everything is a CSS variable. To re-brand, override the --clui-* tokens on .clui (or a parent scope).
+ * Dark mode follows `.dark` or `[data-theme="dark"]` on any ancestor (next-themes, shadcn, Tailwind),
+ * or set mode="dark" | "light" | "auto" on a chart. Wrap a region in .clui-light / .clui-dark to force a mode.
+ *
+ * The categorical order (s1-s8) is validated for colour-vision deficiency on adjacent pairs in both modes.
+ * Keep the order if you swap hues, and re-validate.
+ */
+
+.clui,
+.clui-light {
+  --clui-font: inherit;
+  --clui-surface: #ffffff;
+  --clui-ink: #191919;
+  --clui-ink-2: #5e5e5e;
+  --clui-ink-3: #858585;
+  --clui-grid: #ececec;
+  --clui-axis: #c2c2c2;
+  --clui-border: rgba(11, 11, 11, 0.1);
+  --clui-context: #b9b9b9;
+  --clui-context-soft: #e2e2e2;
+  --clui-total: #4b4b4b;
+  --clui-neutral: #a3a3a3;
+  --clui-s1: #257de0;
+  --clui-s2: #f47230;
+  --clui-s3: #00b894;
+  --clui-s4: #f2a600;
+  --clui-s5: #ee7fac;
+  --clui-s6: #008a17;
+  --clui-s7: #6a4ce2;
+  --clui-s8: #ec4647;
+  --clui-s1-ink: #ffffff;
+  --clui-s2-ink: #191919;
+  --clui-s3-ink: #0b0b0b;
+  --clui-s4-ink: #0b0b0b;
+  --clui-s5-ink: #0b0b0b;
+  --clui-s6-ink: #ffffff;
+  --clui-s7-ink: #ffffff;
+  --clui-s8-ink: #ffffff;
+  --clui-good: #0a9b20;
+  --clui-bad: #dc3c3d;
+  --clui-good-text: #006c10;
+  --clui-bad-text: #b3261e;
+  --clui-forecast-bg: rgba(25, 25, 25, 0.035);
+  --clui-partial-bg: rgba(25, 25, 25, 0.025);
+  --clui-tooltip-bg: #ffffff;
+  --clui-tooltip-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 20px rgba(0, 0, 0, 0.08);
+  /* sequential (blue), light -> dark */
+  --clui-seq-1: #e3effd;
+  --clui-seq-2: #b6d5f8;
+  --clui-seq-3: #84b9f3;
+  --clui-seq-4: #519ced;
+  --clui-seq-5: #257de0;
+  --clui-seq-6: #1b64be;
+  --clui-seq-7: #0e3d7e;
+  --clui-seq-ink-1: #191919;
+  --clui-seq-ink-2: #191919;
+  --clui-seq-ink-3: #191919;
+  --clui-seq-ink-4: #191919;
+  --clui-seq-ink-5: #ffffff;
+  --clui-seq-ink-6: #ffffff;
+  --clui-seq-ink-7: #ffffff;
+  /* diverging (red <- grey -> blue) */
+  --clui-div-n3: #b3262a;
+  --clui-div-n2: #e3615f;
+  --clui-div-n1: #f5b9b5;
+  --clui-div-0: #efefef;
+  --clui-div-p1: #b3d3f7;
+  --clui-div-p2: #519ced;
+  --clui-div-p3: #1b64be;
+  --clui-div-ink-n3: #ffffff;
+  --clui-div-ink-n2: #191919;
+  --clui-div-ink-n1: #191919;
+  --clui-div-ink-0: #191919;
+  --clui-div-ink-p1: #191919;
+  --clui-div-ink-p2: #191919;
+  --clui-div-ink-p3: #ffffff;
+  color-scheme: light;
+}
+
+.dark .clui,
+[data-theme="dark"] .clui,
+.clui[data-mode="dark"],
+.clui-dark,
+.clui-dark .clui {
+  --clui-surface: #191919;
+  --clui-ink: #efefef;
+  --clui-ink-2: #a6a6a6;
+  --clui-ink-3: #7f7f7f;
+  --clui-grid: #2b2b2b;
+  --clui-axis: #4a4a4a;
+  --clui-border: rgba(255, 255, 255, 0.1);
+  --clui-context: #5f5f5f;
+  --clui-context-soft: #363636;
+  --clui-total: #c9c9c9;
+  --clui-neutral: #6f6f6f;
+  --clui-s1: #338ced;
+  --clui-s2: #e76624;
+  --clui-s3: #00a888;
+  --clui-s4: #d28e05;
+  --clui-s5: #e24d8b;
+  --clui-s6: #0aac23;
+  --clui-s7: #9887ef;
+  --clui-s8: #eb6263;
+  --clui-s1-ink: #0b0b0b;
+  --clui-s2-ink: #0b0b0b;
+  --clui-s3-ink: #0b0b0b;
+  --clui-s4-ink: #0b0b0b;
+  --clui-s5-ink: #0b0b0b;
+  --clui-s6-ink: #0b0b0b;
+  --clui-s7-ink: #0b0b0b;
+  --clui-s8-ink: #0b0b0b;
+  --clui-good: #19b032;
+  --clui-bad: #eb6263;
+  --clui-good-text: #53c556;
+  --clui-bad-text: #f28b8b;
+  --clui-forecast-bg: rgba(255, 255, 255, 0.045);
+  --clui-partial-bg: rgba(255, 255, 255, 0.03);
+  --clui-tooltip-bg: #232323;
+  --clui-tooltip-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --clui-seq-1: #1c2a3c;
+  --clui-seq-2: #1d3f6b;
+  --clui-seq-3: #1b5aa6;
+  --clui-seq-4: #2f7fd9;
+  --clui-seq-5: #5aa3ee;
+  --clui-seq-6: #93c2f5;
+  --clui-seq-7: #cfe4fb;
+  --clui-seq-ink-1: #efefef;
+  --clui-seq-ink-2: #efefef;
+  --clui-seq-ink-3: #efefef;
+  --clui-seq-ink-4: #ffffff;
+  --clui-seq-ink-5: #0b0b0b;
+  --clui-seq-ink-6: #0b0b0b;
+  --clui-seq-ink-7: #0b0b0b;
+  --clui-div-n3: #f08a89;
+  --clui-div-n2: #c2474a;
+  --clui-div-n1: #6b2c2d;
+  --clui-div-0: #333333;
+  --clui-div-p1: #1f4677;
+  --clui-div-p2: #2f7fd9;
+  --clui-div-p3: #8bbcf5;
+  --clui-div-ink-n3: #0b0b0b;
+  --clui-div-ink-n2: #ffffff;
+  --clui-div-ink-n1: #efefef;
+  --clui-div-ink-0: #efefef;
+  --clui-div-ink-p1: #efefef;
+  --clui-div-ink-p2: #ffffff;
+  --clui-div-ink-p3: #0b0b0b;
+  color-scheme: dark;
+}
+
+/* Forced light inside a dark page (declared after dark so it wins). */
+.clui-light .clui,
+.clui[data-mode="light"] {
+  --clui-surface: #ffffff;
+  --clui-ink: #191919;
+  --clui-ink-2: #5e5e5e;
+  --clui-ink-3: #858585;
+  --clui-grid: #ececec;
+  --clui-axis: #c2c2c2;
+  --clui-border: rgba(11, 11, 11, 0.1);
+  --clui-context: #b9b9b9;
+  --clui-context-soft: #e2e2e2;
+  --clui-total: #4b4b4b;
+  --clui-neutral: #a3a3a3;
+  --clui-s1: #257de0;
+  --clui-s2: #f47230;
+  --clui-s3: #00b894;
+  --clui-s4: #f2a600;
+  --clui-s5: #ee7fac;
+  --clui-s6: #008a17;
+  --clui-s7: #6a4ce2;
+  --clui-s8: #ec4647;
+  --clui-s1-ink: #ffffff;
+  --clui-s2-ink: #191919;
+  --clui-s3-ink: #0b0b0b;
+  --clui-s4-ink: #0b0b0b;
+  --clui-s5-ink: #0b0b0b;
+  --clui-s6-ink: #ffffff;
+  --clui-s7-ink: #ffffff;
+  --clui-s8-ink: #ffffff;
+  --clui-good: #0a9b20;
+  --clui-bad: #dc3c3d;
+  --clui-good-text: #006c10;
+  --clui-bad-text: #b3261e;
+  --clui-forecast-bg: rgba(25, 25, 25, 0.035);
+  --clui-partial-bg: rgba(25, 25, 25, 0.025);
+  --clui-tooltip-bg: #ffffff;
+  --clui-tooltip-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 20px rgba(0, 0, 0, 0.08);
+  --clui-seq-1: #e3effd;
+  --clui-seq-2: #b6d5f8;
+  --clui-seq-3: #84b9f3;
+  --clui-seq-4: #519ced;
+  --clui-seq-5: #257de0;
+  --clui-seq-6: #1b64be;
+  --clui-seq-7: #0e3d7e;
+  --clui-seq-ink-1: #191919;
+  --clui-seq-ink-2: #191919;
+  --clui-seq-ink-3: #191919;
+  --clui-seq-ink-4: #191919;
+  --clui-seq-ink-5: #ffffff;
+  --clui-seq-ink-6: #ffffff;
+  --clui-seq-ink-7: #ffffff;
+  --clui-div-n3: #b3262a;
+  --clui-div-n2: #e3615f;
+  --clui-div-n1: #f5b9b5;
+  --clui-div-0: #efefef;
+  --clui-div-p1: #b3d3f7;
+  --clui-div-p2: #519ced;
+  --clui-div-p3: #1b64be;
+  --clui-div-ink-n3: #ffffff;
+  --clui-div-ink-n2: #191919;
+  --clui-div-ink-n1: #191919;
+  --clui-div-ink-0: #191919;
+  --clui-div-ink-p1: #191919;
+  --clui-div-ink-p2: #191919;
+  --clui-div-ink-p3: #ffffff;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  .clui[data-mode="auto"] {
+    --clui-surface: #191919;
+    --clui-ink: #efefef;
+    --clui-ink-2: #a6a6a6;
+    --clui-ink-3: #7f7f7f;
+    --clui-grid: #2b2b2b;
+    --clui-axis: #4a4a4a;
+    --clui-border: rgba(255, 255, 255, 0.1);
+    --clui-context: #5f5f5f;
+    --clui-context-soft: #363636;
+    --clui-total: #c9c9c9;
+    --clui-neutral: #6f6f6f;
+    --clui-s1: #338ced;
+    --clui-s2: #e76624;
+    --clui-s3: #00a888;
+    --clui-s4: #d28e05;
+    --clui-s5: #e24d8b;
+    --clui-s6: #0aac23;
+    --clui-s7: #9887ef;
+    --clui-s8: #eb6263;
+    --clui-s1-ink: #0b0b0b;
+    --clui-s2-ink: #0b0b0b;
+    --clui-s3-ink: #0b0b0b;
+    --clui-s4-ink: #0b0b0b;
+    --clui-s5-ink: #0b0b0b;
+    --clui-s6-ink: #0b0b0b;
+    --clui-s7-ink: #0b0b0b;
+    --clui-s8-ink: #0b0b0b;
+  --clui-s1-ink: #0b0b0b;
+  --clui-s2-ink: #0b0b0b;
+  --clui-s3-ink: #0b0b0b;
+  --clui-s4-ink: #0b0b0b;
+  --clui-s5-ink: #0b0b0b;
+  --clui-s6-ink: #0b0b0b;
+  --clui-s7-ink: #0b0b0b;
+  --clui-s8-ink: #0b0b0b;
+    --clui-good: #19b032;
+    --clui-bad: #eb6263;
+    --clui-good-text: #53c556;
+    --clui-bad-text: #f28b8b;
+    --clui-forecast-bg: rgba(255, 255, 255, 0.045);
+    --clui-partial-bg: rgba(255, 255, 255, 0.03);
+    --clui-tooltip-bg: #232323;
+    --clui-seq-1: #1c2a3c;
+    --clui-seq-2: #1d3f6b;
+    --clui-seq-3: #1b5aa6;
+    --clui-seq-4: #2f7fd9;
+    --clui-seq-5: #5aa3ee;
+    --clui-seq-6: #93c2f5;
+    --clui-seq-7: #cfe4fb;
+    --clui-seq-ink-4: #ffffff;
+    --clui-seq-ink-5: #0b0b0b;
+    --clui-seq-ink-6: #0b0b0b;
+    --clui-seq-ink-7: #0b0b0b;
+    --clui-div-n3: #f08a89;
+    --clui-div-n2: #c2474a;
+    --clui-div-n1: #6b2c2d;
+    --clui-div-0: #333333;
+    --clui-div-p1: #1f4677;
+    --clui-div-p2: #2f7fd9;
+    --clui-div-p3: #8bbcf5;
+    color-scheme: dark;
+  }
+}
+
+/* ---------- frame ---------- */
+
+.clui {
+  margin: 0;
+  font-family: var(--clui-font);
+  color: var(--clui-ink);
+  min-width: 0;
+  position: relative;
+  -webkit-font-smoothing: antialiased;
+}
+.clui *,
+.clui *::before,
+.clui *::after {
+  box-sizing: border-box;
+}
+.clui-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.clui-head-text {
+  min-width: 0;
+}
+.clui-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--clui-ink);
+}
+.clui-subtitle {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--clui-ink-2);
+}
+.clui-toolbar {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.clui-tool {
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--clui-border);
+  background: transparent;
+  color: var(--clui-ink-2);
+  cursor: pointer;
+}
+.clui-tool:hover {
+  color: var(--clui-ink);
+  border-color: var(--clui-axis);
+}
+.clui-tool[aria-pressed="true"] {
+  color: var(--clui-ink);
+  background: var(--clui-grid);
+}
+.clui-tool:focus-visible,
+.clui-legend-btn:focus-visible,
+.clui svg:focus-visible,
+.clui-table-wrap:focus-visible {
+  outline: 2px solid var(--clui-s1);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.clui svg:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.clui-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--clui-ink-2);
+}
+.clui-legend li {
+  display: flex;
+}
+.clui-legend-item,
+.clui-legend-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  color: inherit;
+}
+.clui-legend-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.clui-legend-btn[data-off] {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.clui-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.clui-key-line {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+}
+.clui-key-dot {
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+}
+.clui-key-ring {
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  background: transparent;
+  border: 2px solid;
+}
+.clui-key-band {
+  width: 14px;
+  height: 8px;
+  opacity: 0.35;
+}
+
+.clui-plot {
+  position: relative;
+  width: 100%;
+}
+.clui-plot svg {
+  display: block;
+  overflow: visible;
+}
+.clui-tick {
+  font-size: 11px;
+  fill: var(--clui-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.clui-annot {
+  font-size: 11px;
+  fill: var(--clui-ink-2);
+}
+.clui-label {
+  font-size: 11px;
+  fill: var(--clui-ink);
+  font-variant-numeric: tabular-nums;
+}
+.clui-label-strong {
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--clui-ink);
+}
+.clui-halo {
+  paint-order: stroke;
+  stroke: var(--clui-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.clui-mark {
+  transition: opacity 120ms ease;
+}
+.clui-dim {
+  opacity: 0.25;
+}
+
+.clui-tooltip {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  min-width: 140px;
+  max-width: 280px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--clui-tooltip-bg);
+  border: 1px solid var(--clui-border);
+  box-shadow: var(--clui-tooltip-shadow);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--clui-ink);
+}
+.clui-tooltip-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.clui-tooltip table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.clui-tooltip td {
+  padding: 1.5px 0;
+  vertical-align: middle;
+}
+.clui-tooltip-label {
+  color: var(--clui-ink-2);
+  padding-right: 14px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+.clui-tooltip-label > span:last-child {
+  margin-left: 6px;
+}
+.clui-tooltip-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.clui-tooltip tr[data-strong] td {
+  font-weight: 600;
+  color: var(--clui-ink);
+}
+.clui-tooltip-note {
+  color: var(--clui-ink-2);
+  font-weight: 400;
+}
+.clui-tooltip-footer {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--clui-border);
+  color: var(--clui-ink-2);
+  font-size: 11px;
+}
+
+.clui-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--clui-ink-2);
+}
+.clui-note[data-level="warning"] {
+  color: var(--clui-ink);
+}
+.clui-source {
+  color: var(--clui-ink-3);
+}
+
+.clui-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 16px;
+  border: 1px dashed var(--clui-axis);
+  border-radius: 8px;
+  color: var(--clui-ink-2);
+  font-size: 12px;
+}
+.clui-message-title {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--clui-ink);
+}
+.clui-message ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 520px;
+}
+
+.clui-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--clui-border);
+  border-radius: 8px;
+}
+.clui-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.clui-table th,
+.clui-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--clui-grid);
+  text-align: left;
+  white-space: nowrap;
+}
+.clui-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--clui-surface);
+  color: var(--clui-ink-2);
+  font-weight: 500;
+}
+.clui-table tbody th {
+  font-weight: 500;
+}
+.clui-table [data-align="right"] {
+  text-align: right;
+}
+
+.clui-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* KPI tiles */
+.clui-kpi-row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(var(--clui-kpi-min, 180px), 1fr));
+}
+.clui-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--clui-border);
+  border-radius: 10px;
+  background: var(--clui-surface);
+  min-width: 0;
+  container-type: inline-size;
+}
+.clui-kpi-label {
+  font-size: 12.5px;
+  color: var(--clui-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clui-kpi-value {
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.clui-kpi-delta {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.clui-kpi-delta-muted {
+  color: var(--clui-ink-2);
+}
+.clui-kpi-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.clui-kpi-delta > span:first-child {
+  white-space: nowrap;
+}
+/* Narrow tiles: the sparkline moves under the numbers instead of squeezing them. */
+@container (max-width: 260px) {
+  .clui-kpi-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .clui-kpi-spark {
+    width: 100% !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clui * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .clui-key {
+    forced-color-adjust: none;
+  }
+}

@@ -1,0 +1,268 @@
+<p align="center">
+  <a href="https://chartslibraryui.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/banner-dark.png">
+      <source media="(prefers-color-scheme: light)" srcset="./.github/assets/banner-light.png">
+      <img alt="ChartslibraryUI: React charts for the dashboards you are actually building" src="./.github/assets/banner-light.png" width="100%">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-111111?style=flat-square"></a>
+  <a href="https://chartslibraryui.com/docs/installation"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-111111?style=flat-square"></a>
+  <img alt="React 18 and 19" src="https://img.shields.io/badge/React-18%20%7C%2019-111111?style=flat-square">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-111111?style=flat-square">
+  <img alt="26 free charts" src="https://img.shields.io/badge/free%20charts-26-2f6bff?style=flat-square">
+  <a href="https://github.com/chartslibraryui/chartslibraryui/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/chartslibraryui/chartslibraryui?style=flat-square&color=111111"></a>
+</p>
+
+<p align="center">
+  <a href="https://chartslibraryui.com"><b>Website</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://chartslibraryui.com/charts"><b>Browse charts</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://chartslibraryui.com/docs"><b>Docs</b></a>
+  &nbsp;·&nbsp;
+  <a href="#install"><b>Install</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://chartslibraryui.com/pricing"><b>Pro</b></a>
+</p>
+
+**React charts for the dashboards you're actually building.** ChartslibraryUI is a set of 47 chart components for finance, SaaS and product analytics: trends, comparisons, parts of a whole, distributions, KPIs and tables. Every chart is **one `.tsx` file** on a small shared core, with **no chart library underneath** and React as the only dependency. Install it with the shadcn CLI or copy the file: it is source you own.
+
+This repository holds the **26 free, MIT-licensed charts**. The 21 [Pro](https://chartslibraryui.com/pricing) charts and dashboard blocks (waterfall, variance, cohort heatmap, pacing, fan chart and more) are not in this repository.
+
+## Showcase
+
+Recorded from [chartslibraryui.com](https://chartslibraryui.com); light or dark follows your GitHub theme. Items marked <sup>Pro</sup> are part of [ChartslibraryUI Pro](https://chartslibraryui.com/pricing); everything else installs from here for free.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="https://chartslibraryui.com/charts/line-chart"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/line-chart-dark.png">
+<img alt="Line chart: Trends over time for one to four series, with gaps for missing data and marked forecasts." src="./.github/assets/showcase/line-chart-light.png" width="100%">
+</picture></a>
+<br><a href="https://chartslibraryui.com/charts/line-chart"><b>Line chart</b></a><br>
+<sub>Trends over time for one to four series, with gaps for missing data and marked forecasts.</sub>
+</td>
+<td width="50%" valign="top">
+<a href="https://chartslibraryui.com/charts/waterfall-chart"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/waterfall-chart-dark.png">
+<img alt="Waterfall chart: A bridge from one total to another, with computed subtotals that always close." src="./.github/assets/showcase/waterfall-chart-light.png" width="100%">
+</picture></a>
+<br><a href="https://chartslibraryui.com/charts/waterfall-chart"><b>Waterfall chart</b></a> <sup><a href="https://chartslibraryui.com/pricing">Pro</a></sup><br>
+<sub>A bridge from one total to another, with computed subtotals that always close.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://chartslibraryui.com/charts/stacked-area-chart"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/stacked-area-chart-dark.png">
+<img alt="Stacked area chart: A total over time and what it's made of, in absolute terms or as 100% shares." src="./.github/assets/showcase/stacked-area-chart-light.png" width="100%">
+</picture></a>
+<br><a href="https://chartslibraryui.com/charts/stacked-area-chart"><b>Stacked area chart</b></a><br>
+<sub>A total over time and what it's made of, in absolute terms or as 100% shares.</sub>
+</td>
+<td width="50%" valign="top">
+<a href="https://chartslibraryui.com/charts/cohort-heatmap"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/cohort-heatmap-dark.png">
+<img alt="Cohort heatmap: Retention by cohort with incomplete cohorts left blank and a size-weighted average." src="./.github/assets/showcase/cohort-heatmap-light.png" width="100%">
+</picture></a>
+<br><a href="https://chartslibraryui.com/charts/cohort-heatmap"><b>Cohort heatmap</b></a> <sup><a href="https://chartslibraryui.com/pricing">Pro</a></sup><br>
+<sub>Retention by cohort with incomplete cohorts left blank and a size-weighted average.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://chartslibraryui.com/charts/horizontal-bar-chart"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/horizontal-bar-chart-dark.png">
+<img alt="Horizontal bar chart: Ranked bars with readable labels, the default for comparing items." src="./.github/assets/showcase/horizontal-bar-chart-light.png" width="100%">
+</picture></a>
+<br><a href="https://chartslibraryui.com/charts/horizontal-bar-chart"><b>Horizontal bar chart</b></a><br>
+<sub>Ranked bars with readable labels, the default for comparing items.</sub>
+</td>
+<td width="50%" valign="top">
+<a href="https://chartslibraryui.com/charts/donut-chart"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/donut-chart-dark.png">
+<img alt="Donut chart: One whole in up to six parts, with the total in the middle and a value legend." src="./.github/assets/showcase/donut-chart-light.png" width="100%">
+</picture></a>
+<br><a href="https://chartslibraryui.com/charts/donut-chart"><b>Donut chart</b></a><br>
+<sub>One whole in up to six parts, with the total in the middle and a value legend.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://chartslibraryui.com/charts/kpi-row"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/kpi-row-dark.png">
+<img alt="KPI row: A responsive row of KPI tiles that wraps cleanly." src="./.github/assets/showcase/kpi-row-light.png" width="100%">
+</picture></a>
+<br><a href="https://chartslibraryui.com/charts/kpi-row"><b>KPI row</b></a><br>
+<sub>A responsive row of KPI tiles that wraps cleanly.</sub>
+</td>
+<td width="50%" valign="top">
+<a href="https://chartslibraryui.com/charts/combo-chart"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/combo-chart-dark.png">
+<img alt="Combo chart: Two measures in different units on stacked panels sharing one x axis: never a dual axis." src="./.github/assets/showcase/combo-chart-light.png" width="100%">
+</picture></a>
+<br><a href="https://chartslibraryui.com/charts/combo-chart"><b>Combo chart</b></a><br>
+<sub>Two measures in different units on stacked panels sharing one x axis: never a dual axis.</sub>
+</td>
+</tr>
+</table>
+
+## Contents
+
+- [Why ChartslibraryUI](#why-chartslibraryui)
+- [Install](#install)
+- [Usage](#usage)
+- [Use it with AI tools](#use-it-with-ai-tools)
+- [Charts](#charts)
+- [ChartslibraryUI Pro](#chartslibraryui-pro)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Why ChartslibraryUI
+
+- **Built for dashboards.** Charts for the questions dashboards actually answer: is it on plan, what changed, what drives the gap, how is it spread.
+- **Honest by default.** Gaps for missing data instead of invented zeros, partial periods and forecasts marked as such, bars that always start at zero, and titles written as the takeaway.
+- **One file each.** A chart is a single `.tsx` file plus a small shared `core/`. No D3, no Recharts, no chart library to learn or upgrade.
+- **Light and dark.** Every chart follows a `dark` class or `data-theme="dark"` on any ancestor; colours are CSS variables you can retheme.
+- **Accessible.** Keyboard navigation between data points, a table view for every chart, screen-reader summaries, colour never the only cue, and `prefers-reduced-motion` respected.
+- **Tooling included.** Tooltips, crosshair, CSV export, number and currency formatting, responsive sizing.
+- **AI-ready.** `llms.txt`, a machine-readable catalogue and an [agent skill](./skills/chartslibraryui/SKILL.md) so Claude Code, Cursor or Codex pick the right chart.
+
+## Install
+
+**Requirements:** React 18 or 19. TypeScript recommended. No Tailwind or other runtime dependency.
+
+**shadcn CLI** (projects with a `components.json`):
+
+```bash
+npx shadcn@latest add https://chartslibraryui.com/r/line-chart.json
+```
+
+**chartslibraryui CLI** (any project):
+
+```bash
+npx chartslibraryui add line-chart bar-chart
+```
+
+**Copy and paste:** copy [`charts/core/`](./charts/core) and any chart file into `components/charts/`.
+
+Then import the theme once, in your root layout or entry file:
+
+```tsx
+import "@/components/charts/core/charts.css";
+```
+
+Full guide: [chartslibraryui.com/docs/installation](https://chartslibraryui.com/docs/installation).
+
+## Usage
+
+```tsx
+import { LineChart } from "@/components/charts/line-chart";
+
+const rows = [
+  { month: "Jan", mrr: 1_820_000, plan: 1_800_000 },
+  { month: "Feb", mrr: 1_910_000, plan: 1_860_000 },
+  { month: "Mar", mrr: null, plan: 1_920_000 }, // missing: drawn as a gap, not a zero
+];
+
+export function Revenue() {
+  return (
+    <LineChart
+      title="MRR is tracking above plan"
+      subtitle="Monthly recurring revenue, USD"
+      data={rows}
+      x="month"
+      series={[
+        { key: "mrr", label: "MRR" },
+        { key: "plan", label: "Plan", color: "var(--clui-context)", dashed: true },
+      ]}
+      format="currency"
+      zero={false}
+    />
+  );
+}
+```
+
+Every chart page on [the website](https://chartslibraryui.com/charts) has live examples, props, the data shape, and when (not) to use it.
+
+## Use it with AI tools
+
+- [`llms.txt`](https://chartslibraryui.com/llms.txt) and [`charts.json`](https://chartslibraryui.com/charts.json) describe every chart, its props and when to use it.
+- The [agent skill](./skills/chartslibraryui/SKILL.md) teaches Claude Code, Cursor or Codex to choose a chart and install it. Copy `skills/chartslibraryui` into `.claude/skills/` (or your agent's skills folder).
+- Guide: [chartslibraryui.com/docs/ai-agents](https://chartslibraryui.com/docs/ai-agents).
+
+## Charts
+
+26 free charts, grouped by what they show. [Browse them live →](https://chartslibraryui.com/charts)
+
+### Trend
+
+| Chart | What it's for | File |
+|---|---|---|
+| [Line chart](https://chartslibraryui.com/charts/line-chart) | Trends over time for one to four series, with gaps for missing data and marked forecasts. | [`line-chart.tsx`](./charts/line-chart.tsx) |
+| [Area chart](https://chartslibraryui.com/charts/area-chart) | A line with a light wash to zero, for volume over time. | [`area-chart.tsx`](./charts/area-chart.tsx) |
+| [Stacked area chart](https://chartslibraryui.com/charts/stacked-area-chart) | A total over time and what it's made of, in absolute terms or as 100% shares. | [`stacked-area-chart.tsx`](./charts/stacked-area-chart.tsx) |
+| [Step line chart](https://chartslibraryui.com/charts/step-line-chart) | Values that change on a date and hold: prices, rates, headcount. | [`step-line-chart.tsx`](./charts/step-line-chart.tsx) |
+| [Index chart](https://chartslibraryui.com/charts/index-chart) | Measures in different units rebased to 100, so growth compares on one honest axis. | [`index-chart.tsx`](./charts/index-chart.tsx) |
+| [Sparkline](https://chartslibraryui.com/charts/sparkline) | A word-sized trend for tiles, tables and inline text. | [`sparkline.tsx`](./charts/sparkline.tsx) |
+| [Small multiples](https://chartslibraryui.com/charts/small-multiples) | One small chart per group on a shared scale, instead of a ten-colour spaghetti chart. | [`small-multiples.tsx`](./charts/small-multiples.tsx) |
+
+### Comparison
+
+| Chart | What it's for | File |
+|---|---|---|
+| [Bar chart](https://chartslibraryui.com/charts/bar-chart) | Columns for one measure across periods or categories, always from zero. | [`bar-chart.tsx`](./charts/bar-chart.tsx) |
+| [Horizontal bar chart](https://chartslibraryui.com/charts/horizontal-bar-chart) | Ranked bars with readable labels, the default for comparing items. | [`horizontal-bar-chart.tsx`](./charts/horizontal-bar-chart.tsx) |
+| [Grouped bar chart](https://chartslibraryui.com/charts/grouped-bar-chart) | Two to four measures side by side per category. | [`grouped-bar-chart.tsx`](./charts/grouped-bar-chart.tsx) |
+| [Stacked bar chart](https://chartslibraryui.com/charts/stacked-bar-chart) | Totals and their parts, with negatives stacked below zero. | [`stacked-bar-chart.tsx`](./charts/stacked-bar-chart.tsx) |
+| [Diverging bar chart](https://chartslibraryui.com/charts/diverging-bar-chart) | Positive and negative changes either side of zero, coloured by business direction. | [`diverging-bar-chart.tsx`](./charts/diverging-bar-chart.tsx) |
+| [Dot plot](https://chartslibraryui.com/charts/dot-plot) | Many items on one scale, optionally against a comparison, with no zero required. | [`dot-plot.tsx`](./charts/dot-plot.tsx) |
+| [Slope chart](https://chartslibraryui.com/charts/slope-chart) | Two points in time per item, where both change and rank matter. | [`slope-chart.tsx`](./charts/slope-chart.tsx) |
+
+### Composition
+
+| Chart | What it's for | File |
+|---|---|---|
+| [Donut chart](https://chartslibraryui.com/charts/donut-chart) | One whole in up to six parts, with the total in the middle and a value legend. | [`donut-chart.tsx`](./charts/donut-chart.tsx) |
+| [Pie chart](https://chartslibraryui.com/charts/pie-chart) | Two to five parts of one whole, with a value-and-share legend. | [`pie-chart.tsx`](./charts/pie-chart.tsx) |
+| [Treemap](https://chartslibraryui.com/charts/treemap) | Many parts of one whole, sized by area and optionally grouped. | [`treemap.tsx`](./charts/treemap.tsx) |
+| [Waffle chart](https://chartslibraryui.com/charts/waffle-chart) | A countable part-to-whole: one square is one percent. | [`waffle-chart.tsx`](./charts/waffle-chart.tsx) |
+
+### Distribution
+
+| Chart | What it's for | File |
+|---|---|---|
+| [Scatter chart](https://chartslibraryui.com/charts/scatter-chart) | The relationship between two measures, with groups, bubbles, quadrants and a trend line. | [`scatter-chart.tsx`](./charts/scatter-chart.tsx) |
+| [Histogram](https://chartslibraryui.com/charts/histogram) | The shape of one distribution, with automatic binning and a median marker. | [`histogram.tsx`](./charts/histogram.tsx) |
+| [Strip plot](https://chartslibraryui.com/charts/strip-plot) | Every observation visible by group, with the median marked. | [`strip-plot.tsx`](./charts/strip-plot.tsx) |
+
+### KPIs & tables
+
+| Chart | What it's for | File |
+|---|---|---|
+| [KPI tile](https://chartslibraryui.com/charts/kpi-tile) | A headline number with its comparison, direction-aware colour and an optional sparkline. | [`kpi-tile.tsx`](./charts/kpi-tile.tsx) |
+| [KPI row](https://chartslibraryui.com/charts/kpi-row) | A responsive row of KPI tiles that wraps cleanly. | [`kpi-row.tsx`](./charts/kpi-row.tsx) |
+| [Target bar chart](https://chartslibraryui.com/charts/target-bar-chart) | Progress against a target per item: bar, target tick and attainment in words. | [`target-bar-chart.tsx`](./charts/target-bar-chart.tsx) |
+| [Combo chart](https://chartslibraryui.com/charts/combo-chart) | Two measures in different units on stacked panels sharing one x axis: never a dual axis. | [`combo-chart.tsx`](./charts/combo-chart.tsx) |
+| [Table chart](https://chartslibraryui.com/charts/table-chart) | A sortable table with inline bars, coloured deltas and sparklines. | [`table-chart.tsx`](./charts/table-chart.tsx) |
+
+## ChartslibraryUI Pro
+
+[Pro](https://chartslibraryui.com/pricing) adds 21 analytical and financial charts and dashboard blocks, delivered as source under a commercial license:
+
+[Waterfall chart](https://chartslibraryui.com/charts/waterfall-chart) · [Variance chart](https://chartslibraryui.com/charts/variance-chart) · [Variance trend](https://chartslibraryui.com/charts/variance-trend-chart) · [Bullet chart](https://chartslibraryui.com/charts/bullet-chart) · [Football field](https://chartslibraryui.com/charts/football-field-chart) · [Pareto chart](https://chartslibraryui.com/charts/pareto-chart) · [Actual vs forecast](https://chartslibraryui.com/charts/actual-vs-forecast-chart) · [Fan chart](https://chartslibraryui.com/charts/fan-chart) · [Pacing chart](https://chartslibraryui.com/charts/pacing-chart) · [Heatmap](https://chartslibraryui.com/charts/heatmap) · [Cohort heatmap](https://chartslibraryui.com/charts/cohort-heatmap) · [Calendar heatmap](https://chartslibraryui.com/charts/calendar-heatmap) · [Candlestick chart](https://chartslibraryui.com/charts/candlestick-chart) · [Box plot](https://chartslibraryui.com/charts/box-plot) · [Dumbbell chart](https://chartslibraryui.com/charts/dumbbell-chart) · [Funnel chart](https://chartslibraryui.com/charts/funnel-chart) · [Sankey chart](https://chartslibraryui.com/charts/sankey-chart) · [Mix shift chart](https://chartslibraryui.com/charts/mix-shift-chart) · [Budget vs actual board](https://chartslibraryui.com/charts/budget-vs-actual-board) · [SaaS metrics board](https://chartslibraryui.com/charts/saas-metrics-board) · [P&L summary](https://chartslibraryui.com/charts/pnl-summary)
+
+One-time payment, no subscription. Pro code is not in this repository.
+
+## Contributing
+
+The files here are generated from the ChartslibraryUI source on every release, so pull requests against them would be overwritten. Bugs and chart requests go through issues: see [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+## License
+
+The charts in this repository are [MIT](./LICENSE). ChartslibraryUI Pro is licensed separately: see [chartslibraryui.com/license](https://chartslibraryui.com/license).

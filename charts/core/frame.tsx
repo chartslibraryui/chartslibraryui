@@ -1,0 +1,528 @@
+// core/frame.tsx · ChartslibraryUI 1.0.0 · MIT License · https://chartslibraryui.com
+"use client";
+
+import {
+  Component,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ErrorInfo,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import { hasError, toCSV, type Issue, type Row } from "./data";
+
+// ---------- size ----------
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** Width of an element, tracked with ResizeObserver. Falls back to `fallback` where ResizeObserver is missing. */
+export function useWidth<T extends HTMLElement>(fixed?: number, fallback = 640) {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(fixed ?? 0);
+  useIsoLayoutEffect(() => {
+    if (fixed) return setWidth(fixed);
+    const el = ref.current;
+    if (!el) return;
+    if (typeof ResizeObserver === "undefined") return setWidth(el.clientWidth || fallback);
+    const measure = () => setWidth(Math.floor(el.clientWidth || el.getBoundingClientRect().width || 0));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fixed, fallback]);
+  return [ref, width] as const;
+}
+
+// ---------- legend ----------
+
+export type KeyShape = "line" | "dash" | "square" | "dot" | "ring" | "band";
+
+export interface LegendItem {
+  key: string;
+  label: string;
+  color: string;
+  shape?: KeyShape;
+}
+
+export function KeySwatch({ color, shape = "square" }: { color: string; shape?: KeyShape }) {
+  const s: CSSProperties = { background: color };
+  if (shape === "line") return <span className="clui-key clui-key-line" style={s} aria-hidden />;
+  if (shape === "dash")
+    return (
+      <span
+        className="clui-key clui-key-line"
+        style={{ background: `repeating-linear-gradient(90deg, ${color} 0 4px, transparent 4px 7px)` }}
+        aria-hidden
+      />
+    );
+  if (shape === "dot") return <span className="clui-key clui-key-dot" style={s} aria-hidden />;
+  if (shape === "ring") return <span className="clui-key clui-key-ring" style={{ borderColor: color }} aria-hidden />;
+  if (shape === "band") return <span className="clui-key clui-key-band" style={s} aria-hidden />;
+  return <span className="clui-key" style={s} aria-hidden />;
+}
+
+export function Legend({
+  items,
+  hidden,
+  onToggle,
+  onHover,
+}: {
+  items: LegendItem[];
+  hidden?: Set<string>;
+  onToggle?: (key: string) => void;
+  onHover?: (key: string | null) => void;
+}) {
+  if (!items.length) return null;
+  return (
+    <ul className="clui-legend" aria-label="Legend">
+      {items.map((it) => {
+        const off = hidden?.has(it.key);
+        const content = (
+          <>
+            <KeySwatch color={it.color} shape={it.shape} />
+            <span>{it.label}</span>
+          </>
+        );
+        return (
+          <li key={it.key} onPointerEnter={() => onHover?.(it.key)} onPointerLeave={() => onHover?.(null)}>
+            {onToggle ? (
+              <button
+                type="button"
+                className="clui-legend-btn"
+                aria-pressed={!off}
+                data-off={off || undefined}
+                onClick={() => onToggle(it.key)}
+                onFocus={() => onHover?.(it.key)}
+                onBlur={() => onHover?.(null)}
+                title={off ? `Show ${it.label}` : `Hide ${it.label}`}
+              >
+                {content}
+              </button>
+            ) : (
+              <span className="clui-legend-item">{content}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Legend state: hidden series and the hovered (highlighted) series. Colours never change when toggling. */
+export function useSeriesToggle(keys: string[]) {
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const [focus, setFocus] = useState<string | null>(null);
+  const toggle = useCallback(
+    (key: string) =>
+      setHidden((prev) => {
+        const next = new Set(prev);
+        if (next.has(key)) next.delete(key);
+        else if (keys.length - next.size > 1) next.add(key); // always keep one series visible
+        return next;
+      }),
+    [keys.length],
+  );
+  return { hidden, toggle, focus, setFocus };
+}
+
+// ---------- tooltip ----------
+
+export interface TooltipRow {
+  label: string;
+  value: string;
+  color?: string;
+  shape?: KeyShape;
+  strong?: boolean;
+  note?: string;
+}
+
+export interface TooltipData {
+  title?: string;
+  rows: TooltipRow[];
+  footer?: string;
+}
+
+/** Tooltip positioned inside the plot. Flips to the left of the pointer on the right half. */
+export function ChartTooltip({
+  x,
+  y,
+  width,
+  height,
+  data,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  data: TooltipData | null;
+}) {
+  if (!data) return null;
+  const flip = x > width * 0.55;
+  const top = Math.max(8, Math.min(height - 8, y));
+  const style: CSSProperties = {
+    left: x,
+    top,
+    transform: `translate(${flip ? "calc(-100% - 14px)" : "14px"}, ${top > height * 0.6 ? "-100%" : top < height * 0.3 ? "0" : "-50%"})`,
+  };
+  return (
+    <div className="clui-tooltip" style={style} role="status" aria-live="polite">
+      {data.title && <div className="clui-tooltip-title">{data.title}</div>}
+      {data.rows.length > 0 && (
+        <table>
+          <tbody>
+            {data.rows.map((r, i) => (
+              <tr key={i} data-strong={r.strong || undefined}>
+                <td className="clui-tooltip-label">
+                  {r.color && <KeySwatch color={r.color} shape={r.shape} />}
+                  <span>{r.label}</span>
+                </td>
+                <td className="clui-tooltip-value">
+                  {r.value}
+                  {r.note && <span className="clui-tooltip-note"> {r.note}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {data.footer && <div className="clui-tooltip-footer">{data.footer}</div>}
+    </div>
+  );
+}
+
+/** Pointer position relative to the element that received the event. */
+export function localPoint(e: PointerEvent<Element>) {
+  const rect = (e.currentTarget as Element).getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+/**
+ * The active (hovered or keyboard-focused) item. Spread `keyProps` on the focusable SVG: arrow keys move,
+ * Home/End jump, Escape clears.
+ */
+export function useActiveIndex(count: number, opts: { columns?: number } = {}) {
+  const [active, setActive] = useState<number | null>(null);
+  const cols = opts.columns;
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!count) return;
+    const cur = active ?? -1;
+    let next: number | null = cur;
+    switch (e.key) {
+      case "ArrowRight":
+        next = Math.min(count - 1, cur + 1);
+        break;
+      case "ArrowLeft":
+        next = Math.max(0, cur < 0 ? 0 : cur - 1);
+        break;
+      case "ArrowDown":
+        next = cols ? Math.min(count - 1, cur < 0 ? 0 : cur + cols) : Math.min(count - 1, cur + 1);
+        break;
+      case "ArrowUp":
+        next = cols ? Math.max(0, cur - cols) : Math.max(0, cur < 0 ? 0 : cur - 1);
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = count - 1;
+        break;
+      case "Escape":
+        next = null;
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    setActive(next);
+  };
+  const keyProps = {
+    tabIndex: 0,
+    onKeyDown,
+    onBlur: () => setActive(null),
+  };
+  return { active, setActive, keyProps };
+}
+
+// ---------- table ----------
+
+export interface TableColumn {
+  key: string;
+  label: string;
+  align?: "left" | "right";
+  /** Display formatter. The raw value is used for CSV. */
+  format?: (value: unknown, row: Row) => string;
+}
+
+export interface TableData {
+  columns: TableColumn[];
+  rows: Row[];
+  caption?: string;
+}
+
+export function DataTable({ table, maxHeight }: { table: TableData; maxHeight?: number }) {
+  return (
+    <div className="clui-table-wrap" style={maxHeight ? { maxHeight } : undefined} tabIndex={0}>
+      <table className="clui-table">
+        {table.caption && <caption className="clui-sr">{table.caption}</caption>}
+        <thead>
+          <tr>
+            {table.columns.map((c) => (
+              <th key={c.key} scope="col" data-align={c.align ?? "left"}>
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map((row, i) => (
+            <tr key={i}>
+              {table.columns.map((c, j) => {
+                const v = row[c.key];
+                const text = c.format ? c.format(v, row) : v === null || v === undefined ? "–" : String(v);
+                return j === 0 ? (
+                  <th key={c.key} scope="row" data-align={c.align ?? "left"}>
+                    {text}
+                  </th>
+                ) : (
+                  <td key={c.key} data-align={c.align ?? "left"}>
+                    {text}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function downloadCSV(table: TableData, filename = "chart-data.csv") {
+  const csv = toCSV(table.columns, table.rows);
+  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ---------- messages ----------
+
+export function ChartMessage({ issues, height }: { issues: Issue[]; height: number }) {
+  const errors = issues.filter((i) => i.level === "error");
+  const empty = errors.length === 1 && errors[0].message === "No data to display.";
+  return (
+    <div className="clui-message" style={{ minHeight: height }} role="alert" data-kind={empty ? "empty" : "error"}>
+      <div className="clui-message-title">{empty ? "No data to display" : "This chart can’t be drawn"}</div>
+      {!empty && (
+        <ul>
+          {errors.slice(0, 4).map((e, i) => (
+            <li key={i}>{e.message}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+class ChartBoundary extends Component<{ height: number; children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    if (typeof console !== "undefined") console.error("[chart] render failed", error, info.componentStack);
+  }
+  render() {
+    if (this.state.error)
+      return (
+        <ChartMessage
+          height={this.props.height}
+          issues={[{ level: "error", message: `Rendering failed: ${this.state.error.message}` }]}
+        />
+      );
+    return this.props.children;
+  }
+}
+
+// ---------- frame ----------
+
+export type ChartMode = "light" | "dark" | "auto";
+
+export interface FrameProps {
+  /** The takeaway, e.g. "Revenue passed plan in Q3". */
+  title?: ReactNode;
+  /** What is measured: metric, unit, basis, period. */
+  subtitle?: ReactNode;
+  /** Data source, shown in the footer. */
+  source?: ReactNode;
+  /** Extra footnote text. */
+  footnote?: ReactNode;
+  /** Height of the plot area in px. 0 lets the content set its own height. */
+  height?: number;
+  /** Fixed width in px. Defaults to the container width. */
+  width?: number;
+  /** Light/dark override. By default the chart follows `.dark` / `[data-theme="dark"]` on an ancestor. */
+  mode?: ChartMode;
+  /** Show the table/CSV toolbar. */
+  toolbar?: boolean;
+  /** Show data notes (missing values, duplicates) under the chart. */
+  showNotes?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  /** Heading element for the title. */
+  titleAs?: "h2" | "h3" | "h4" | "div";
+}
+
+export interface ChartFrameProps extends FrameProps {
+  legend?: LegendItem[];
+  legendHidden?: Set<string>;
+  onLegendToggle?: (key: string) => void;
+  onLegendHover?: (key: string | null) => void;
+  issues?: Issue[];
+  table?: TableData;
+  /** Screen-reader summary of what the chart shows. */
+  summary: string;
+  /** Name used for the CSV file. */
+  csvName?: string;
+  /** Minimum width before the plot scrolls horizontally instead of compressing further. */
+  minWidth?: number;
+  /** Start in table view. */
+  defaultView?: "chart" | "table";
+  children: (size: { width: number; height: number }) => ReactNode;
+}
+
+export function ChartFrame(props: ChartFrameProps) {
+  const {
+    title,
+    subtitle,
+    source,
+    footnote,
+    height = 280,
+    width: fixedWidth,
+    mode,
+    toolbar = true,
+    showNotes = true,
+    className,
+    style,
+    titleAs: TitleTag = "h3",
+    legend,
+    legendHidden,
+    onLegendToggle,
+    onLegendHover,
+    issues = [],
+    table,
+    summary,
+    csvName,
+    minWidth = 0,
+    defaultView = "chart",
+    children,
+  } = props;
+  const [ref, measured] = useWidth<HTMLDivElement>(fixedWidth);
+  const [view, setView] = useState<"chart" | "table">(defaultView);
+  const id = useId();
+  const failed = hasError(issues);
+  const notes = issues.filter((i) => i.level !== "error");
+  const plotWidth = Math.max(measured, minWidth);
+
+  return (
+    <figure
+      className={["clui", className].filter(Boolean).join(" ")}
+      data-mode={mode}
+      style={{ ...(fixedWidth ? { width: fixedWidth } : null), ...style }}
+      aria-labelledby={title ? `${id}-t` : undefined}
+      aria-describedby={`${id}-s`}
+    >
+      {(title || subtitle || (toolbar && table && !failed)) && (
+        <div className="clui-head">
+          <div className="clui-head-text">
+            {title && (
+              <TitleTag className="clui-title" id={`${id}-t`}>
+                {title}
+              </TitleTag>
+            )}
+            {subtitle && <p className="clui-subtitle">{subtitle}</p>}
+          </div>
+          {toolbar && table && !failed && (
+            <div className="clui-toolbar">
+              <button
+                type="button"
+                className="clui-tool"
+                aria-pressed={view === "table"}
+                onClick={() => setView((v) => (v === "chart" ? "table" : "chart"))}
+              >
+                {view === "chart" ? "Table" : "Chart"}
+              </button>
+              <button
+                type="button"
+                className="clui-tool"
+                onClick={() => downloadCSV(table, csvName ?? (typeof title === "string" ? slug(title) : "chart-data") + ".csv")}
+                aria-label="Download data as CSV"
+              >
+                CSV
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {legend && legend.length > 0 && !failed && view === "chart" && (
+        <Legend items={legend} hidden={legendHidden} onToggle={onLegendToggle} onHover={onLegendHover} />
+      )}
+      <p className="clui-sr" id={`${id}-s`}>
+        {summary}
+      </p>
+      <div
+        ref={ref}
+        className="clui-plot"
+        style={{ minHeight: height || 120, overflowX: minWidth && measured < minWidth ? "auto" : undefined }}
+      >
+        {failed ? (
+          <ChartMessage issues={issues} height={height} />
+        ) : view === "table" && table ? (
+          <DataTable table={table} maxHeight={Math.max(height, 200)} />
+        ) : measured > 0 ? (
+          <ChartBoundary height={height}>
+            <div style={{ position: "relative", width: plotWidth, height: height || undefined }}>
+              {children({ width: plotWidth, height })}
+            </div>
+          </ChartBoundary>
+        ) : (
+          <div style={{ height: height || 120 }} aria-hidden />
+        )}
+      </div>
+      {((showNotes && notes.length > 0) || source || footnote) && (
+        <figcaption className="clui-foot">
+          {showNotes &&
+            notes.map((n, i) => (
+              <span key={i} className="clui-note" data-level={n.level}>
+                {n.level === "warning" ? "Check: " : "Note: "}
+                {n.message}
+              </span>
+            ))}
+          {footnote && <span className="clui-note">{footnote}</span>}
+          {source && <span className="clui-source">Source: {source}</span>}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+function slug(s: string) {
+  return (
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 60) || "chart-data"
+  );
+}

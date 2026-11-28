@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://chartslibraryui.com/docs
+    about: Installation, theming, formatting and every chart's props.
+  - name: Questions and ideas
+    url: https://github.com/chartslibraryui/chartslibraryui/discussions
+    about: Ask anything about using the charts.

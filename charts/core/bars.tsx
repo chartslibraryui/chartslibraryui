@@ -1,0 +1,566 @@
+// core/bars.tsx · ChartslibraryUI 1.0.0 · MIT License · https://chartslibraryui.com
+"use client";
+
+/**
+ * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
+ * Bars always start at zero. Bars are at most 24px thick, with a rounded data end and a square baseline.
+ */
+
+import { useMemo, type PointerEvent } from "react";
+import { AXIS_FONT, RefLine, XGrid, XLabels, YGrid, axisWidth } from "./axis";
+import { PALETTE_SIZE, seriesColors, toneColor, toneOf, type Favorable } from "./color";
+import { checkRows, column, type Issue, type Row } from "./data";
+import { formatValue, labelFormatter, tickFormatter, type FormatInput } from "./format";
+import {
+  ChartFrame,
+  ChartTooltip,
+  localPoint,
+  useActiveIndex,
+  useSeriesToggle,
+  type FrameProps,
+  type LegendItem,
+  type TooltipRow,
+} from "./frame";
+import { barPath } from "./path";
+import { bandScale, linearScale, valueDomain } from "./scale";
+import { textWidth, truncate } from "./text";
+import { normalizeSeries, type Reference, type SeriesInput } from "./series";
+
+export interface BarChartBaseProps extends FrameProps {
+  data: Row[];
+  /** Key of the category label in each row. */
+  x: string;
+  series: SeriesInput[];
+  format?: FormatInput;
+  /** Category values to emphasise (single series). Others are grey. */
+  highlight?: string | string[];
+  /** Sort categories by value (single series) or total (stacked). */
+  sort?: "none" | "asc" | "desc";
+  /** Value labels at bar ends. "auto" shows them when they fit. */
+  labels?: boolean | "auto";
+  /** First category that is an incomplete period; drawn lighter and marked. */
+  partialFrom?: string;
+  /** Categories that are forecasts; drawn hollow and marked. */
+  forecastFrom?: string;
+  references?: Reference[];
+  /** Colour bars by sign using `favorable` (diverging bars). */
+  colorBySign?: boolean;
+  favorable?: Favorable;
+  /** Show the legend. Default: on for 2+ series. */
+  legend?: boolean;
+  /** Max bar thickness in px. */
+  maxBarSize?: number;
+}
+
+export type BarLayout = "single" | "grouped" | "stacked" | "stacked100";
+
+const GAP = 2;
+
+export function BarsChart(
+  props: BarChartBaseProps & { layout: BarLayout; orientation: "vertical" | "horizontal"; summaryName?: string },
+) {
+  const {
+    data,
+    x,
+    series: seriesInput,
+    format,
+    highlight,
+    sort = "none",
+    labels = "auto",
+    partialFrom,
+    forecastFrom,
+    references = [],
+    colorBySign = false,
+    favorable = "up",
+    legend,
+    maxBarSize = 24,
+    layout,
+    orientation,
+    summaryName,
+    height: heightProp,
+    ...frame
+  } = props;
+  const series = useMemo(() => normalizeSeries(seriesInput), [seriesInput]);
+  const keys = series.map((s) => s.key);
+  const toggle = useSeriesToggle(keys);
+  const visible = series.filter((s) => !toggle.hidden.has(s.key));
+  const stacked = layout === "stacked" || layout === "stacked100";
+
+  const keySig = keys.join("|");
+  const prep = useMemo(() => {
+    const issues: Issue[] = checkRows(data, { xKey: x, valueKeys: keys, maxSeries: PALETTE_SIZE, allowMissing: false });
+    let rows = Array.isArray(data) ? [...data] : [];
+    if (layout === "stacked100") {
+      const neg = rows.some((r) => keys.some((k) => typeof r?.[k] === "number" && (r[k] as number) < 0));
+      if (neg)
+        issues.push({ level: "error", message: "100% stacked bars can't show negative values. Use stacked or grouped bars." });
+    }
+    if (sort !== "none") {
+      const val = (r: Row) => keys.reduce((a, k) => a + (typeof r?.[k] === "number" ? (r[k] as number) : 0), 0);
+      rows = rows.sort((a, b) => (sort === "asc" ? val(a) - val(b) : val(b) - val(a)));
+    }
+    const cols = Object.fromEntries(keys.map((k) => [k, column(rows, k).values]));
+    return { issues, rows, cols };
+  }, [data, x, keySig, sort, layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { issues, rows, cols } = prep;
+  const n = rows.length;
+  const cats = rows.map((r) => String(r?.[x] ?? ""));
+
+  const horizontal = orientation === "horizontal";
+  const rowSize = layout === "grouped" ? Math.min(maxBarSize, 20) * visible.length + 14 : Math.min(maxBarSize, 22) + 12;
+  const height = heightProp ?? (horizontal ? Math.max(120, n * rowSize + 30) : 280);
+
+  const colors = seriesColors(series);
+  const hl = highlight === undefined ? null : new Set(Array.isArray(highlight) ? highlight : [highlight]);
+
+  const partialIndex = partialFrom !== undefined ? cats.indexOf(String(partialFrom)) : -1;
+  const forecastIndex = forecastFrom !== undefined ? cats.indexOf(String(forecastFrom)) : -1;
+
+  // per category segments
+  const visibleSig = visible.map((s) => s.key).join("|");
+  const segs = useMemo(() => {
+    return rows.map((_, i) => {
+      const total = visible.reduce((a, s) => a + Math.max(0, cols[s.key][i] ?? 0), 0);
+      let pos = 0;
+      let neg = 0;
+      return visible.map((s, j) => {
+        let v = cols[s.key][i];
+        if (v === null) return { key: s.key, j, v: null as number | null, a: 0, b: 0, raw: null as number | null };
+        const raw = v;
+        if (layout === "stacked100") v = total === 0 ? 0 : v / total;
+        if (!stacked) return { key: s.key, j, v, a: 0, b: v, raw };
+        if (v >= 0) {
+          const a = pos;
+          pos += v;
+          return { key: s.key, j, v, a, b: pos, raw };
+        }
+        const a = neg;
+        neg += v;
+        return { key: s.key, j, v, a, b: neg, raw };
+      });
+    });
+  }, [rows, cols, visibleSig, layout]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const values: number[] = [];
+  for (const cat of segs) for (const s of cat) if (s.v !== null) values.push(s.a, s.b);
+  for (const r of references) values.push(r.value);
+
+  const legendItems: LegendItem[] =
+    legend === false || (legend === undefined && series.length < 2)
+      ? []
+      : series.map((s) => ({ key: s.key, label: s.label!, color: colors[s.key], shape: "square" }));
+  if (colorBySign && legend !== false && series.length === 1) {
+    legendItems.push(
+      { key: "__good", label: favorable === "down" ? "Decrease (favorable)" : "Increase (favorable)", color: "var(--clui-good)" },
+      { key: "__bad", label: favorable === "down" ? "Increase (unfavorable)" : "Decrease (unfavorable)", color: "var(--clui-bad)" },
+    );
+  }
+
+  const fmtTable = (v: unknown) => formatValue(v as number, format, { context: "table" });
+  const table = {
+    columns: [
+      { key: "__x", label: x },
+      ...series.map((s) => ({ key: s.key, label: s.label!, align: "right" as const, format: fmtTable })),
+      ...(stacked && series.length > 1 ? [{ key: "__total", label: "Total", align: "right" as const, format: fmtTable }] : []),
+    ],
+    rows: rows.map((r, i) => ({
+      __x: cats[i],
+      ...Object.fromEntries(series.map((s) => [s.key, cols[s.key][i]])),
+      __total: series.reduce((a, s) => a + (cols[s.key][i] ?? 0), 0),
+    })),
+  };
+
+  const summary = (() => {
+    if (!n) return "Bar chart with no data.";
+    const s0 = series[0];
+    const vals = cols[s0?.key] ?? [];
+    let maxI = 0;
+    let minI = 0;
+    vals.forEach((v, i) => {
+      if ((v ?? -Infinity) > (vals[maxI] ?? -Infinity)) maxI = i;
+      if ((v ?? Infinity) < (vals[minI] ?? Infinity)) minI = i;
+    });
+    return `${summaryName ?? "Bar chart"} of ${series.map((s) => s.label).join(", ")} across ${n} categories. ${
+      s0?.label
+    } is highest for ${cats[maxI]} (${formatValue(vals[maxI], format)}) and lowest for ${cats[minI]} (${formatValue(
+      vals[minI],
+      format,
+    )}). Use arrow keys to read values.`;
+  })();
+
+  return (
+    <ChartFrame
+      {...frame}
+      height={height}
+      issues={issues}
+      table={table}
+      summary={summary}
+      legend={legendItems}
+      legendHidden={toggle.hidden}
+      onLegendToggle={series.length > 1 ? toggle.toggle : undefined}
+      onLegendHover={(k) => toggle.setFocus(k && !k.startsWith("__") ? k : null)}
+    >
+      {({ width }) => {
+        const p = {
+          width,
+          height,
+          n,
+          cats,
+          segs,
+          values,
+          visible,
+          colors,
+          hl,
+          layout,
+          stacked,
+          format,
+          labels,
+          partialIndex,
+          forecastIndex,
+          references,
+          colorBySign,
+          favorable,
+          maxBarSize,
+          focus: toggle.focus,
+          rawCols: cols,
+        };
+        return horizontal ? <HorizontalPlot {...p} /> : <VerticalPlot {...p} />;
+      }}
+    </ChartFrame>
+  );
+}
+
+type Seg = { key: string; j: number; v: number | null; a: number; b: number; raw: number | null };
+
+interface PlotP {
+  width: number;
+  height: number;
+  n: number;
+  cats: string[];
+  segs: Seg[][];
+  values: number[];
+  visible: { key: string; label?: string }[];
+  colors: Record<string, string>;
+  hl: Set<string> | null;
+  layout: BarLayout;
+  stacked: boolean;
+  format?: FormatInput;
+  labels: boolean | "auto";
+  partialIndex: number;
+  forecastIndex: number;
+  references: Reference[];
+  colorBySign: boolean;
+  favorable: Favorable;
+  maxBarSize: number;
+  focus: string | null;
+  rawCols: Record<string, (number | null)[]>;
+}
+
+function fillFor(p: PlotP, seg: Seg, cat: string) {
+  if (p.colorBySign) return toneColor(toneOf(seg.raw, p.favorable));
+  if (p.hl && p.visible.length === 1) return p.hl.has(cat) ? p.colors[seg.key] : "var(--clui-context)";
+  return p.colors[seg.key];
+}
+
+function tooltipFor(p: PlotP, i: number) {
+  const rows: TooltipRow[] = p.segs[i].map((s) => ({
+    label: p.visible[s.j].label ?? s.key,
+    value: formatValue(s.raw, p.format, { context: "tooltip" }),
+    note:
+      p.layout === "stacked100" && s.v !== null ? `(${formatValue(s.v, { kind: "percent", decimals: 0 })})` : undefined,
+    color: fillFor(p, s, p.cats[i]),
+    shape: "square",
+  }));
+  if (p.stacked && p.visible.length > 1) {
+    rows.reverse();
+    rows.push({
+      label: "Total",
+      value: formatValue(
+        p.segs[i].reduce((a, s) => a + (s.raw ?? 0), 0),
+        p.format,
+        { context: "tooltip" },
+      ),
+      strong: true,
+    });
+  }
+  const tags = [
+    p.partialIndex >= 0 && i >= p.partialIndex ? "Partial period" : null,
+    p.forecastIndex >= 0 && i >= p.forecastIndex ? "Forecast" : null,
+  ].filter(Boolean);
+  return { title: p.cats[i], rows, footer: tags.length ? tags.join(" · ") : undefined };
+}
+
+/** One label formatter per plot so every bar label shares a magnitude. */
+function labelFmt(p: PlotP) {
+  return labelFormatter(p.format, p.segs.map((cat) => cat.reduce((a, s) => a + (s.raw ?? 0), 0)));
+}
+
+function markStyle(p: PlotP, i: number, fill: string) {
+  const forecast = p.forecastIndex >= 0 && i >= p.forecastIndex;
+  const partial = p.partialIndex >= 0 && i >= p.partialIndex;
+  if (forecast) return { fill: "transparent", stroke: fill, strokeWidth: 1.5, strokeDasharray: "3 2" };
+  if (partial) return { fill, opacity: 0.45 };
+  return { fill };
+}
+
+function VerticalPlot(p: PlotP) {
+  const fmtLabel = labelFmt(p);
+  const { width, height, n, cats } = p;
+  const { active, setActive, keyProps } = useActiveIndex(n);
+  const tickCount = Math.max(2, Math.min(6, Math.floor(height / 50)));
+  const { domain, ticks } = valueDomain(p.values, {
+    includeZero: true,
+    ticks: tickCount,
+    domain: p.layout === "stacked100" ? [0, 1] : undefined,
+  });
+  const yFmt = p.layout === "stacked100" ? { kind: "percent" as const, decimals: 0 } : p.format;
+  const fmtTick = tickFormatter(yFmt, ticks);
+  const left = axisWidth(ticks.map(fmtTick));
+  const right = width - 8;
+  const hasMarkerRow = p.partialIndex >= 0 || p.forecastIndex >= 0;
+  const top = hasMarkerRow ? 22 : 16;
+  const bottom = height - 24;
+  const y = linearScale(domain, [bottom, top]);
+  const band = bandScale(n, [left, right], { paddingInner: 0.3, paddingOuter: 0.15 });
+  const groups = p.layout === "grouped" ? p.visible.length : 1;
+  const groupW = Math.min(band.bandwidth, p.maxBarSize * groups + GAP * (groups - 1));
+  const barW = Math.max(1, (groupW - GAP * (groups - 1)) / groups);
+  const zeroY = y(0);
+
+  const mixedSigns = p.stacked && p.segs.some((cat) => cat.some((s) => (s.v ?? 0) < 0) && cat.some((s) => (s.v ?? 0) > 0));
+  const labelFits =
+    p.labels === true ||
+    (p.labels === "auto" &&
+      p.layout !== "grouped" &&
+      p.layout !== "stacked100" &&
+      !mixedSigns &&
+      n <= 16 &&
+      cats.every((_, i) => {
+        const total = p.segs[i].reduce((a, s) => a + (s.raw ?? 0), 0);
+        return textWidth(fmtLabel(total), 10.5) <= band.step - 4;
+      }));
+
+  const onMove = (e: PointerEvent<SVGRectElement>) => setActive(band.indexAt(localPoint(e).x + left));
+
+  return (
+    <>
+      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Bar chart. Use arrow keys to read values." {...keyProps}>
+        <YGrid ticks={ticks} y={y} x0={left} x1={right} format={fmtTick} />
+        <XLabels
+          positions={cats.map((_, i) => band(i) + band.bandwidth / 2)}
+          labels={cats}
+          y={bottom + 17}
+          maxLabelWidth={Math.max(40, band.step * 3)}
+          anchorEnds
+          x0={left - 8}
+          x1={width}
+        />
+        {hasMarkerRow &&
+          (() => {
+            const mi = Math.min(...[p.partialIndex, p.forecastIndex].filter((v) => v >= 0));
+            return (
+              <text x={right} y={11} textAnchor="end" className="clui-annot">
+                {mi === p.forecastIndex ? "Forecast (outlined)" : "Partial period (faded)"}
+              </text>
+            );
+          })()}
+        {active !== null && (
+          <rect x={band(active) - (band.step - band.bandwidth) / 2} y={top} width={band.step} height={bottom - top} style={{ fill: "var(--clui-grid)", opacity: 0.6 }} />
+        )}
+        {p.segs.map((cat, i) => {
+          const cx = band(i) + (band.bandwidth - groupW) / 2;
+          const outer = (s: Seg) => {
+            if (!p.stacked) return true;
+            const sameSide = cat.filter((o) => o.v !== null && o.v !== 0 && Math.sign(o.v) === Math.sign(s.v ?? 0));
+            return sameSide[sameSide.length - 1] === s;
+          };
+          return (
+            <g key={i}>
+              {cat.map((s) => {
+                if (s.v === null || s.a === s.b) return null;
+                const bx = p.layout === "grouped" ? cx + s.j * (barW + GAP) : cx;
+                const w = p.layout === "grouped" ? barW : groupW;
+                const ya = y(s.a);
+                const yb = y(s.b);
+                const up = s.b > s.a || (s.b === s.a && s.v >= 0);
+                const isOuter = outer(s);
+                // 2px surface gap between stacked segments
+                const gapA = p.stacked && s.a !== 0 ? GAP / 2 : 0;
+                const gapB = p.stacked && !isOuter ? GAP / 2 : 0;
+                let y0 = Math.min(ya, yb);
+                let h = Math.abs(yb - ya);
+                if (up) {
+                  y0 += gapB;
+                  h -= gapA + gapB;
+                } else {
+                  y0 += gapA;
+                  h -= gapA + gapB;
+                }
+                h = Math.max(h, s.v !== 0 ? 1 : 0);
+                const fill = fillFor(p, s, cats[i]);
+                const style = markStyle(p, i, fill);
+                const d = isOuter ? barPath(bx, y0, w, h, 4, up ? "up" : "down") : `M${bx},${y0}h${w}v${h}h${-w}Z`;
+                const dim = p.focus !== null && p.focus !== s.key;
+                return <path key={s.key} d={d} style={style} className={`clui-mark${dim ? " clui-dim" : ""}`} />;
+              })}
+              {labelFits &&
+                (() => {
+                  const total = cat.reduce((a, s) => a + (s.raw ?? 0), 0);
+                  if (cat.every((s) => s.v === null)) return null;
+                  const end = p.stacked ? (total >= 0 ? Math.max(0, ...cat.map((s) => s.b)) : Math.min(0, ...cat.map((s) => s.b))) : total;
+                  const ly = total >= 0 ? y(end) - 5 : y(end) + 13;
+                  return (
+                    <text x={band(i) + band.bandwidth / 2} y={ly} textAnchor="middle" className="clui-label">
+                      {fmtLabel(total)}
+                    </text>
+                  );
+                })()}
+            </g>
+          );
+        })}
+        <line x1={left} x2={right} y1={Math.round(zeroY) + 0.5} y2={Math.round(zeroY) + 0.5} style={{ stroke: "var(--clui-axis)" }} />
+        {p.references.map((r, i) => (
+          <RefLine key={i} y={y(r.value)} x0={left} x1={right} label={r.label} />
+        ))}
+        <rect
+          x={left}
+          y={0}
+          width={Math.max(0, right - left)}
+          height={bottom}
+          fill="transparent"
+          onPointerMove={onMove}
+          onPointerDown={onMove}
+          onPointerLeave={() => setActive(null)}
+        />
+      </svg>
+      {active !== null && (
+        <ChartTooltip
+          x={band(active) + band.bandwidth / 2}
+          y={y(Math.max(0, ...p.segs[active].map((s) => s.b)))}
+          width={width}
+          height={height}
+          data={tooltipFor(p, active)}
+        />
+      )}
+    </>
+  );
+}
+
+function HorizontalPlot(p: PlotP) {
+  const fmtLabel = labelFmt(p);
+  const { width, height, n, cats } = p;
+  const { active, setActive, keyProps } = useActiveIndex(n);
+  const labelCol = Math.min(Math.max(...cats.map((c) => textWidth(c, AXIS_FONT)), 20) + 12, Math.max(80, width * 0.38));
+  const left = labelCol;
+  const hasNeg = p.values.some((v) => v < 0);
+  const showAxis = p.labels === false || p.layout === "grouped" || p.layout === "stacked100";
+  const labelRoom = showAxis ? 10 : 56;
+  const right = width - labelRoom;
+  const top = 4;
+  const bottom = showAxis ? height - 22 : height - 4;
+  const tickCount = Math.max(2, Math.min(6, Math.floor((right - left) / 90)));
+  const { domain, ticks } = valueDomain(p.values, {
+    includeZero: true,
+    ticks: tickCount,
+    domain: p.layout === "stacked100" ? [0, 1] : undefined,
+  });
+  const xFmt = p.layout === "stacked100" ? { kind: "percent" as const, decimals: 0 } : p.format;
+  const fmtTick = tickFormatter(xFmt, ticks);
+  // with negative values, leave room for labels on the left of negative bars
+  const negRoom = hasNeg && !showAxis ? 52 : 0;
+  const xs = linearScale(domain, [left + negRoom, right]);
+  const band = bandScale(n, [top, bottom], { paddingInner: 0.3, paddingOuter: 0.1 });
+  const groups = p.layout === "grouped" ? p.visible.length : 1;
+  const groupH = Math.min(band.bandwidth, p.maxBarSize * groups + GAP * (groups - 1));
+  const barH = Math.max(1, (groupH - GAP * (groups - 1)) / groups);
+  const zeroX = xs(0);
+  const onMove = (e: PointerEvent<SVGRectElement>) => setActive(band.indexAt(localPoint(e).y));
+
+  return (
+    <>
+      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Bar chart. Use arrow keys to read values." {...keyProps}>
+        {showAxis && <XGrid ticks={ticks} x={xs} y0={top} y1={bottom} format={fmtTick} />}
+        {active !== null && (
+          <rect x={0} y={band(active) - (band.step - band.bandwidth) / 2} width={width} height={band.step} style={{ fill: "var(--clui-grid)", opacity: 0.6 }} />
+        )}
+        {cats.map((c, i) => (
+          <text key={i} x={left - 10} y={band(i) + band.bandwidth / 2} dy="0.32em" textAnchor="end" className="clui-tick" style={{ fill: "var(--clui-ink)" }}>
+            {truncate(c, left - 14, AXIS_FONT)}
+            <title>{c}</title>
+          </text>
+        ))}
+        {p.segs.map((cat, i) => {
+          const cy = band(i) + (band.bandwidth - groupH) / 2;
+          const outer = (s: Seg) => {
+            if (!p.stacked) return true;
+            const same = cat.filter((o) => o.v !== null && o.v !== 0 && Math.sign(o.v) === Math.sign(s.v ?? 0));
+            return same[same.length - 1] === s;
+          };
+          const total = cat.reduce((a, s) => a + (s.raw ?? 0), 0);
+          const endVal = p.stacked ? (total >= 0 ? Math.max(0, ...cat.map((s) => s.b)) : Math.min(0, ...cat.map((s) => s.b))) : total;
+          return (
+            <g key={i}>
+              {cat.map((s) => {
+                if (s.v === null || s.a === s.b) return null;
+                const by = p.layout === "grouped" ? cy + s.j * (barH + GAP) : cy;
+                const h = p.layout === "grouped" ? barH : groupH;
+                const xa = xs(s.a);
+                const xb = xs(s.b);
+                const rightward = s.b >= s.a;
+                const isOuter = outer(s);
+                const gapA = p.stacked && s.a !== 0 ? GAP / 2 : 0;
+                const gapB = p.stacked && !isOuter ? GAP / 2 : 0;
+                let x0 = Math.min(xa, xb);
+                let w = Math.abs(xb - xa);
+                if (rightward) {
+                  x0 += gapA;
+                  w -= gapA + gapB;
+                } else {
+                  x0 += gapB;
+                  w -= gapA + gapB;
+                }
+                w = Math.max(w, 1);
+                const fill = fillFor(p, s, cats[i]);
+                const d = isOuter ? barPath(x0, by, w, h, 4, rightward ? "right" : "left") : `M${x0},${by}h${w}v${h}h${-w}Z`;
+                const dim = p.focus !== null && p.focus !== s.key;
+                return <path key={s.key} d={d} style={markStyle(p, i, fill)} className={`clui-mark${dim ? " clui-dim" : ""}`} />;
+              })}
+              {!showAxis && cat.some((s) => s.v !== null) && (
+                <text
+                  x={endVal >= 0 ? xs(endVal) + 6 : xs(endVal) - 6}
+                  y={band(i) + band.bandwidth / 2}
+                  dy="0.32em"
+                  textAnchor={endVal >= 0 ? "start" : "end"}
+                  className="clui-label"
+                >
+                  {fmtLabel(total)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        <line x1={Math.round(zeroX) + 0.5} x2={Math.round(zeroX) + 0.5} y1={top} y2={bottom} style={{ stroke: "var(--clui-axis)" }} />
+        {p.references.map((r, i) => (
+          <g key={i} aria-hidden>
+            <line x1={xs(r.value)} x2={xs(r.value)} y1={top} y2={bottom} style={{ stroke: "var(--clui-ink-2)" }} strokeDasharray="4 3" />
+            {r.label && (
+              <text x={xs(r.value) + 4} y={bottom - 4} className="clui-annot clui-halo">
+                {r.label}
+              </text>
+            )}
+          </g>
+        ))}
+        <rect x={0} y={top} width={width} height={bottom - top} fill="transparent" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setActive(null)} />
+      </svg>
+      {active !== null && (
+        <ChartTooltip
+          x={Math.min(right, xs(Math.max(0, ...p.segs[active].map((s) => s.b))))}
+          y={band(active) + band.bandwidth / 2}
+          width={width}
+          height={height}
+          data={tooltipFor(p, active)}
+        />
+      )}
+    </>
+  );
+}

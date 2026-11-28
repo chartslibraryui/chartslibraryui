@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in a chart doesn't work or looks wrong
+labels: [bug]
+body:
+  - type: dropdown
+    id: chart
+    attributes:
+      label: Chart
+      options:
+        - Line chart
+        - Area chart
+        - Stacked area chart
+        - Step line chart
+        - Index chart
+        - Sparkline
+        - Bar chart
+        - Horizontal bar chart
+        - Grouped bar chart
+        - Stacked bar chart
+        - Diverging bar chart
+        - Dot plot
+        - Slope chart
+        - Donut chart
+        - Pie chart
+        - Treemap
+        - Waffle chart
+        - Scatter chart
+        - Histogram
+        - Strip plot
+        - KPI tile
+        - KPI row
+        - Target bar chart
+        - Combo chart
+        - Table chart
+        - Small multiples
+        - Core / theme
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal example
+      description: The props and a small data sample, or a link to a sandbox.
+      render: tsx
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      placeholder: React 19, Next.js 16, Chrome 142

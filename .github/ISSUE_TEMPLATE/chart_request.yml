@@ -1,0 +1,16 @@
+name: Chart request
+description: Suggest a chart or a feature for an existing chart
+labels: [request]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What question should the chart answer?
+      placeholder: "Which regions are behind their quarterly target, and by how much?"
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Reference (optional)
+      description: A link to an example you like.
