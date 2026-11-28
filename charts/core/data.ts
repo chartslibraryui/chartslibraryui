@@ -55,7 +55,8 @@ export function checkRows(
   const issues: Issue[] = [];
   if (!Array.isArray(rows)) return [{ level: "error", message: "`data` must be an array of rows." }];
   if (rows.length === 0) return [{ level: "error", message: "No data to display." }];
-  if (opts.valueKeys.length === 0) return [{ level: "error", message: "No series to draw. Pass at least one key." }];
+  if (opts.valueKeys.length === 0)
+    return [{ level: "error", message: "No series to draw. Pass at least one key." }];
   if (opts.xKey && !rows.some((r) => r && (r as Row)[opts.xKey!] !== undefined)) {
     issues.push({ level: "error", message: `No row has the x key "${opts.xKey}".` });
   }
@@ -79,9 +80,15 @@ export function checkRows(
     if (c.missing && c.missing === rows.length) {
       issues.push({ level: "warning", message: `"${key}" has no values.` });
     } else if (c.missing && opts.allowMissing !== false) {
-      issues.push({ level: "note", message: `"${key}": ${plural(c.missing, "missing value")}, shown as gaps.` });
+      issues.push({
+        level: "note",
+        message: `"${key}": ${plural(c.missing, "missing value")}, shown as gaps.`,
+      });
     } else if (c.missing) {
-      issues.push({ level: "warning", message: `"${key}": ${plural(c.missing, "missing value")} not drawn.` });
+      issues.push({
+        level: "warning",
+        message: `"${key}": ${plural(c.missing, "missing value")} not drawn.`,
+      });
     }
   }
   if (opts.xKey) {
@@ -97,7 +104,9 @@ export function checkRows(
         message: `Duplicate ${opts.xKey} values: ${dups
           .slice(0, 3)
           .map(([k]) => `"${k}"`)
-          .join(", ")}${dups.length > 3 ? "…" : ""}. Each row is drawn separately; aggregate first if that is not intended.`,
+          .join(
+            ", ",
+          )}${dups.length > 3 ? "…" : ""}. Each row is drawn separately; aggregate first if that is not intended.`,
       });
     }
   }
@@ -158,7 +167,8 @@ export function toCSV(columns: { key: string; label: string }[], rows: Row[]): s
   const cell = (v: unknown) => {
     if (v === null || v === undefined) return "";
     let s = v instanceof Date ? v.toISOString() : String(v);
-    if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    // numbers (e.g. -5) are data, not formulas; anything else is checked by its text
+    if (typeof v !== "number" && typeof v !== "bigint" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = [columns.map((c) => cell(c.label)).join(",")];
