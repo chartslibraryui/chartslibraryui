@@ -26,16 +26,23 @@ export interface TableChartColumn {
 }
 
 export interface TableChartProps {
+  /** Rows to draw, one object per row. See the Data section for the shape. */
   data: Row[];
+  /** Column definitions: key, label, type ("text", "number", "bar", "delta", "sparkline") and format. */
   columns: TableChartColumn[];
+  /** Chart title. State the takeaway; it is also the accessible name. */
   title?: ReactNode;
+  /** What is measured: metric, unit and period. */
   subtitle?: ReactNode;
+  /** Data source, shown in the footer. */
   source?: ReactNode;
   /** Initial sort. */
   sortBy?: { key: string; dir: "asc" | "desc" };
   /** Optional totals row (pass the row object). */
   totals?: Row;
+  /** Extra class names on the chart's outer element. */
   className?: string;
+  /** Inline styles on the chart's outer element. */
   style?: CSSProperties;
   /** Show a CSV download button. */
   csv?: boolean;

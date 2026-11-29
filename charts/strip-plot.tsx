@@ -11,11 +11,13 @@ import { linearScale, valueDomain } from "./core/scale";
 import { textWidth, truncate } from "./core/text";
 
 export interface StripPlotProps extends FrameProps {
+  /** Rows to draw, one object per row. See the Data section for the shape. */
   data: Row[];
   /** Key of the group (one row of dots per group). */
   group: string;
   /** Key of the numeric value. */
   value: string;
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
   /** Draw the median as a tick. Default true. */
   median?: boolean;

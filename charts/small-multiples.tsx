@@ -15,9 +15,13 @@ export interface SmallMultiplesProps extends FrameProps {
   data: Row[];
   /** Key that splits rows into panels. */
   facet: string;
+  /** Key of the x-axis value (category or date) in each row. */
   x: string;
+  /** Key of the value in each row. */
   y: string;
+  /** Mark used in every panel. Default "line". */
   kind?: "line" | "area" | "bar";
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
   /** Same y scale in every panel (default true). Turn off only when shapes matter more than levels, and say so. */
   sharedScale?: boolean;

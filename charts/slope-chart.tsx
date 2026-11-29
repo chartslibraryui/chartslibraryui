@@ -11,6 +11,7 @@ import { linearScale, valueDomain } from "./core/scale";
 import { textWidth, truncate } from "./core/text";
 
 export interface SlopeChartProps extends FrameProps {
+  /** Rows to draw, one object per row. See the Data section for the shape. */
   data: Row[];
   /** Key of the item name. */
   label: string;
@@ -18,11 +19,15 @@ export interface SlopeChartProps extends FrameProps {
   from: string;
   /** Key of the end value. */
   to: string;
+  /** Text for the from values in the legend, tooltip and table. */
   fromLabel?: string;
+  /** Text for the to values in the legend, tooltip and table. */
   toLabel?: string;
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
   /** Items to emphasise; the rest are grey. Default: colour by direction of change. */
   highlight?: string[];
+  /** Which direction is good. Use "down" when lower is better (costs, churn, latency). */
   favorable?: Favorable;
   /** Include zero. Default false (slopes show change in rank and level). */
   zero?: boolean;

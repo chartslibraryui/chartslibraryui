@@ -11,8 +11,11 @@ import { linearScale, valueDomain } from "./core/scale";
 import { textWidth } from "./core/text";
 
 export interface ScatterChartProps extends FrameProps {
+  /** Rows to draw, one object per row. See the Data section for the shape. */
   data: Row[];
+  /** Key of the x value (a number) in each row. */
   x: string;
+  /** Key of the y value (a number) in each row. */
   y: string;
   /** Optional bubble size key (area is proportional to the value). */
   size?: string;
@@ -20,15 +23,21 @@ export interface ScatterChartProps extends FrameProps {
   group?: string;
   /** Key used to name points in tooltips and labels. */
   name?: string;
+  /** Text for the x values in the legend, tooltip and table. */
   xLabel?: string;
+  /** Text for the y values in the legend, tooltip and table. */
   yLabel?: string;
+  /** Number format for the x axis. */
   xFormat?: FormatInput;
+  /** Number format for the y axis. */
   yFormat?: FormatInput;
+  /** Number format for the bubble size in the tooltip and table. */
   sizeFormat?: FormatInput;
   /** Names of points to label directly. */
   labelPoints?: string[];
   /** Reference lines splitting the plot into quadrants. */
   xRef?: number;
+  /** Optional y value for a horizontal reference line (e.g. the average). */
   yRef?: number;
   /** Least-squares trend line. */
   trend?: boolean;

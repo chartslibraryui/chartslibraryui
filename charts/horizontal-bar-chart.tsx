@@ -4,7 +4,9 @@
 import { BarsChart, type BarChartBaseProps } from "./core/bars";
 
 export interface HorizontalBarChartProps extends Omit<BarChartBaseProps, "series"> {
+  /** Key of the value in each row (the bar length). */
   y: string;
+  /** Name of the value in the legend, tooltip and table. Default: the key. */
   label?: string;
 }
 

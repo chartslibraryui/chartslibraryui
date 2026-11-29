@@ -11,6 +11,7 @@ export interface SparklineProps {
   data: (number | null)[];
   /** Height in px. Width fills the container unless `width` is set. */
   height?: number;
+  /** Fixed width in px. Default: fills the container. */
   width?: number;
   /** Line colour. Default: the context grey with the last point in the accent. */
   color?: string;
@@ -22,7 +23,9 @@ export interface SparklineProps {
   zero?: boolean;
   /** Used in the accessible label. */
   label?: string;
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
+  /** Extra class names on the chart's outer element. */
   className?: string;
 }
 

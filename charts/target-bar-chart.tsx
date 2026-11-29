@@ -12,6 +12,7 @@ import { bandScale, linearScale } from "./core/scale";
 import { textWidth, truncate } from "./core/text";
 
 export interface TargetBarChartProps extends FrameProps {
+  /** Rows to draw, one object per row. See the Data section for the shape. */
   data: Row[];
   /** Key of the item label. */
   x: string;
@@ -19,10 +20,13 @@ export interface TargetBarChartProps extends FrameProps {
   actual: string;
   /** Key of the target value. */
   target: string;
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
   /** "up" when reaching or beating the target is good (sales), "down" when staying under it is (spend). */
   favorable?: Favorable;
+  /** Text for the actual values in the legend, tooltip and table. */
   actualLabel?: string;
+  /** Text for the target values in the legend, tooltip and table. */
   targetLabel?: string;
 }
 

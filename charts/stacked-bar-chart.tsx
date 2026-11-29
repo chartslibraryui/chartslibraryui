@@ -4,6 +4,7 @@
 import { BarsChart, type BarChartBaseProps } from "./core/bars";
 
 export interface StackedBarChartProps extends BarChartBaseProps {
+  /** "vertical" bars (default) or "horizontal" bars for long category names. */
   orientation?: "vertical" | "horizontal";
   /** Show each category as 100% (composition, not size). */
   normalize?: boolean;

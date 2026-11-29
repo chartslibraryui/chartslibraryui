@@ -10,6 +10,7 @@ import { roundedRect } from "./core/path";
 import { textWidth, truncate } from "./core/text";
 
 export interface TreemapProps extends FrameProps {
+  /** Rows to draw, one object per row. See the Data section for the shape. */
   data: Row[];
   /** Key of the item name. */
   label: string;
@@ -17,6 +18,7 @@ export interface TreemapProps extends FrameProps {
   value: string;
   /** Optional key that groups items one level (each group gets a colour). */
   group?: string;
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
 }
 

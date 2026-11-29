@@ -9,7 +9,9 @@ import { Sparkline } from "./sparkline";
 export interface KpiTileProps {
   /** Sentence case, no trailing colon: "Annual recurring revenue". */
   label: string;
+  /** The headline number. null or undefined shows a missing value, never 0. */
   value: number | null | undefined;
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
   /** Comparison value (prior period, plan, target). */
   compare?: number | null;
@@ -23,6 +25,7 @@ export interface KpiTileProps {
   trend?: (number | null)[];
   /** Extra line under the delta (e.g. "Target $20M"). */
   footnote?: ReactNode;
+  /** Extra class names on the chart's outer element. */
   className?: string;
   /** Mark the value as a forecast or partial period. */
   status?: "forecast" | "partial";

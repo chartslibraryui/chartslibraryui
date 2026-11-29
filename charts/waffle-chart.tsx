@@ -8,11 +8,15 @@ import { formatShare, formatValue, type FormatInput } from "./core/format";
 import { ChartFrame, useActiveIndex, type FrameProps } from "./core/frame";
 
 export interface WaffleChartProps extends FrameProps {
+  /** Rows to draw, one object per row. See the Data section for the shape. */
   data: Row[];
+  /** Key of the category name in each row. */
   label: string;
+  /** Key of the category value in each row. */
   value: string;
   /** The whole. Default: the sum of values. With a larger total, the remainder is drawn as empty squares. */
   total?: number;
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
   /** Grid size per side. Default 10 (one square = 1%). */
   grid?: number;

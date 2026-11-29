@@ -4,7 +4,9 @@
 import { BarsChart, type BarChartBaseProps } from "./core/bars";
 
 export interface DivergingBarChartProps extends Omit<BarChartBaseProps, "series" | "colorBySign"> {
+  /** Key of the signed value in each row. */
   y: string;
+  /** Name of the value in the legend, tooltip and table. Default: the key. */
   label?: string;
 }
 

@@ -19,6 +19,7 @@ export interface HistogramProps extends FrameProps {
   bins?: number;
   /** Exact bin width. Overrides `bins`. */
   binWidth?: number;
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
   /** Mark the median or mean. */
   marker?: "median" | "mean" | "none";

@@ -11,6 +11,7 @@ import { bandScale, linearScale, valueDomain } from "./core/scale";
 import { textWidth, truncate } from "./core/text";
 
 export interface DotPlotProps extends FrameProps {
+  /** Rows to draw, one object per row. See the Data section for the shape. */
   data: Row[];
   /** Key of the item label. */
   x: string;
@@ -18,9 +19,13 @@ export interface DotPlotProps extends FrameProps {
   y: string;
   /** Optional comparison key (prior period, plan). Drawn as a hollow dot joined to the current value. */
   compare?: string;
+  /** Name of the current value in the legend, tooltip and table. Default: the key. */
   label?: string;
+  /** Text for the compare values in the legend, tooltip and table. */
   compareLabel?: string;
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
+  /** Sort rows by value. Default "desc"; "none" keeps the data order. */
   sort?: "none" | "asc" | "desc";
   /** Colour the connector by whether the change is favorable. */
   favorable?: Favorable;

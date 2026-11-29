@@ -6,9 +6,11 @@ import { KpiTile, type KpiTileProps } from "./kpi-tile";
 import { ChartMessage } from "./core/frame";
 
 export interface KpiRowProps {
+  /** The tiles, each with the same props as KpiTile (label, value, compare, format, trend…). */
   items: (KpiTileProps & { id?: string })[];
   /** Minimum tile width before tiles wrap to a new row. Default 200. */
   minTileWidth?: number;
+  /** Extra class names on the chart's outer element. */
   className?: string;
   /** Accessible name for the group. */
   label?: string;

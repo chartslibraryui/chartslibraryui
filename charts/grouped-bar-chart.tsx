@@ -4,6 +4,7 @@
 import { BarsChart, type BarChartBaseProps } from "./core/bars";
 
 export interface GroupedBarChartProps extends BarChartBaseProps {
+  /** "vertical" bars (default) or "horizontal" bars for long category names. */
   orientation?: "vertical" | "horizontal";
 }
 

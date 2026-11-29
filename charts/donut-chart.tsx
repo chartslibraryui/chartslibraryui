@@ -9,11 +9,13 @@ import { ChartFrame, ChartTooltip, KeySwatch, useActiveIndex, type FrameProps } 
 import { arcPath } from "./core/path";
 
 export interface DonutChartProps extends FrameProps {
+  /** Rows to draw, one object per row. See the Data section for the shape. */
   data: Row[];
   /** Key of the slice name. */
   label: string;
   /** Key of the slice value. Must be zero or positive. */
   value: string;
+  /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
   /** Fold the smallest slices into "Other" beyond this many. Default 6. The fold is stated in a note. */
   maxSlices?: number;

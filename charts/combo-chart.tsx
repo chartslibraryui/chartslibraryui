@@ -21,7 +21,9 @@ export interface ComboMeasure {
 }
 
 export interface ComboChartProps extends FrameProps {
+  /** Rows to draw, one object per row. See the Data section for the shape. */
   data: Row[];
+  /** Key of the x-axis value (category or date) in each row. */
   x: string;
   /** Top panel. Default type "line". */
   top: ComboMeasure;
