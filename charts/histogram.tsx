@@ -1,5 +1,5 @@
 "use client";
-// histogram.tsx · ChartslibraryUI 1.0.0 · MIT License · https://chartslibraryui.com
+// histogram.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo, type PointerEvent } from "react";
 import { XLabels, YGrid, axisWidth } from "./core/axis";

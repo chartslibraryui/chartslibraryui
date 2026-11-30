@@ -1,5 +1,5 @@
 "use client";
-// donut-chart.tsx · ChartslibraryUI 1.0.0 · MIT License · https://chartslibraryui.com
+// donut-chart.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo } from "react";
 import { color as tokens } from "./core/color";

@@ -1,5 +1,5 @@
 "use client";
-// area-chart.tsx · ChartslibraryUI 1.0.0 · MIT License · https://chartslibraryui.com
+// area-chart.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
 
 import { SeriesChart, type SeriesChartProps } from "./core/series";
 

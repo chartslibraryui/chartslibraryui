@@ -1,4 +1,4 @@
-// core/series.tsx · ChartslibraryUI 1.0.0 · MIT License · https://chartslibraryui.com
+// core/series.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
 "use client";
 
 /**

@@ -1,0 +1,92 @@
+"use client";
+// gauge-chart.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
+
+import { color as tokens, toneOf, toneText, type Favorable } from "./core/color";
+import { isNum, type Issue } from "./core/data";
+import { formatDelta, formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { ChartFrame, type FrameProps } from "./core/frame";
+import { arcPath } from "./core/path";
+
+export interface GaugeChartProps extends FrameProps {
+  /** The current value. */
+  value: number | null;
+  /** Start of the scale. Default 0. */
+  min?: number;
+  /** End of the scale. Default 100, or 1 for percent formats. */
+  max?: number;
+  /** Optional target, drawn as a tick on the arc and compared in the caption. */
+  target?: number;
+  /** What the number is, shown under it, e.g. "of quarterly quota". */
+  caption?: string;
+  /** Number format: "currency", "percent", "integer", "compact" or a format object. */
+  format?: FormatInput;
+  /** Which direction is good, for colouring the gap to target. Default "up". */
+  favorable?: Favorable;
+}
+
+/**
+ * One number on a half-circle scale, with an optional target. Use it for progress toward a fixed limit
+ * (quota, budget used, capacity). For trends or several numbers, use KPI tiles or bars.
+ */
+export function GaugeChart({ value, min = 0, max: maxProp, target, caption, format, favorable = "up", height: hProp, ...frame }: GaugeChartProps) {
+  const isPct = format === "percent" || (typeof format === "object" && format !== null && "kind" in format && format.kind === "percent");
+  const max = maxProp ?? (isPct ? 1 : 100);
+  const issues: Issue[] = [];
+  if (!isNum(value)) issues.push({ level: "error", message: "No value to display." });
+  else if (max <= min) issues.push({ level: "error", message: "max must be greater than min." });
+  else if (value < min || value > max) issues.push({ level: "note", message: `The value ${formatValue(value, format)} is outside the scale and is drawn at the end.` });
+  const height = hProp ?? 210;
+  const share = isNum(value) && max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
+  const gap = isNum(value) && isNum(target) ? value - target : null;
+  const tone = gap === null ? "neutral" : toneOf(gap, favorable);
+  const table = {
+    columns: [
+      { key: "k", label: "Measure" },
+      { key: "v", label: "Value", align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
+    ],
+    rows: [{ k: "Value", v: value }, { k: "Min", v: min }, { k: "Max", v: max }, ...(isNum(target) ? [{ k: "Target", v: target }] : [])],
+  };
+  const summary = `Gauge: ${formatValue(value, format)} on a scale from ${formatValue(min, format)} to ${formatValue(max, format)}${isNum(target) ? `, target ${formatValue(target, format)}` : ""}.`;
+  return (
+    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}>
+      {({ width }) => {
+        const r = Math.max(40, Math.min(width / 2 - 12, height - 50));
+        const inner = r * 0.74;
+        const cx = width / 2;
+        const cy = r + 10;
+        const a = (s: number) => -Math.PI / 2 + s * Math.PI;
+        const tShare = isNum(target) && max > min ? Math.max(0, Math.min(1, (target - min) / (max - min))) : null;
+        const tick = (s: number, r0: number, r1: number) => {
+          const ang = a(s);
+          return { x1: cx + r0 * Math.sin(ang), y1: cy - r0 * Math.cos(ang), x2: cx + r1 * Math.sin(ang), y2: cy - r1 * Math.cos(ang) };
+        };
+        return (
+          <svg width={width} height={height} role="img" aria-label={summary}>
+            <path d={arcPath(cx, cy, inner, r, a(0), a(1))} style={{ fill: "var(--clui-grid)" }} />
+            {share > 0 && <path d={arcPath(cx, cy, inner, r, a(0), a(share))} style={{ fill: tokens.series(0) }} />}
+            {tShare !== null && <line {...tick(tShare, inner - 6, r + 6)} style={{ stroke: "var(--clui-ink)" }} strokeWidth={2} strokeLinecap="round" />}
+            <text x={cx} y={cy - 6} textAnchor="middle" className="clui-kpi-value" style={{ fontSize: Math.max(22, Math.min(40, r * 0.36)), fontWeight: 600, fill: "var(--clui-ink)" }}>
+              {formatValue(value, format)}
+            </text>
+            {caption && (
+              <text x={cx} y={cy + 14} textAnchor="middle" className="clui-label" style={{ fill: "var(--clui-ink-2)" }}>
+                {caption}
+              </text>
+            )}
+            <text x={cx - (r + inner) / 2} y={cy + 16} textAnchor="middle" className="clui-tick">
+              {tickFormatter(format, [min, max])(min)}
+            </text>
+            <text x={cx + (r + inner) / 2} y={cy + 16} textAnchor="middle" className="clui-tick">
+              {tickFormatter(format, [min, max])(max)}
+            </text>
+            {isNum(target) && (
+              <text x={cx} y={cy + 34} textAnchor="middle" className="clui-label" style={{ fill: toneText(tone), fontWeight: 500 }}>
+                {gap === null ? "" : gap === 0 ? "On target" : `${formatDelta(Math.abs(gap), format).replace(/^[+−-]/, "")} ${gap > 0 ? "above" : "below"} target of ${formatValue(target, format)}`}
+              </text>
+            )}
+          </svg>
+        );
+      }}
+    </ChartFrame>
+  );
+}

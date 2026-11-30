@@ -1,5 +1,5 @@
 "use client";
-// index-chart.tsx · ChartslibraryUI 1.0.0 · MIT License · https://chartslibraryui.com
+// index-chart.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo } from "react";
 import { SeriesChart, normalizeSeries, type SeriesChartProps } from "./core/series";

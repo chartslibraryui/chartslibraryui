@@ -33,6 +33,9 @@ body:
         - Combo chart
         - Table chart
         - Small multiples
+        - Lollipop chart
+        - Gauge chart
+        - Radar chart
         - Core / theme
         - Other
     validations:

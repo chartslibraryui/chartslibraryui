@@ -13,7 +13,7 @@
   <a href="https://chartslibraryui.com/docs/installation"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-111111?style=flat-square"></a>
   <img alt="React 18 and 19" src="https://img.shields.io/badge/React-18%20%7C%2019-111111?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-111111?style=flat-square">
-  <img alt="26 free charts" src="https://img.shields.io/badge/free%20charts-26-2f6bff?style=flat-square">
+  <img alt="29 free charts" src="https://img.shields.io/badge/free%20charts-29-2f6bff?style=flat-square">
   <a href="https://github.com/chartslibraryui/chartslibraryui/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/chartslibraryui/chartslibraryui?style=flat-square&color=111111"></a>
 </p>
 
@@ -29,9 +29,9 @@
   <a href="https://chartslibraryui.com/pricing"><b>Pro</b></a>
 </p>
 
-**React charts for the dashboards you're actually building.** ChartslibraryUI is a set of 47 chart components for finance, SaaS and product analytics: trends, comparisons, parts of a whole, distributions, KPIs and tables. Every chart is **one `.tsx` file** on a small shared core, with **no chart library underneath** and React as the only dependency. Install it with the shadcn CLI or copy the file: it is source you own.
+**React charts for the dashboards you're actually building.** ChartslibraryUI is a set of 54 chart components for finance, SaaS and product analytics: trends, comparisons, parts of a whole, distributions, KPIs and tables. Every chart is **one `.tsx` file** on a small shared core, with **no chart library underneath** and React as the only dependency. Install it with the shadcn CLI or copy the file: it is source you own.
 
-This repository holds the **26 free, MIT-licensed charts**. The 21 [Pro](https://chartslibraryui.com/pricing) charts and dashboard blocks (waterfall, variance, cohort heatmap, pacing, fan chart and more) are not in this repository.
+This repository holds the **29 free, MIT-licensed charts**. The 25 [Pro](https://chartslibraryui.com/pricing) charts and dashboard blocks (waterfall, variance, cohort heatmap, pacing, fan chart and more) are not in this repository.
 
 ## Showcase
 
@@ -198,7 +198,7 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 
 ## Charts
 
-26 free charts, grouped by what they show. [Browse them live →](https://chartslibraryui.com/charts)
+29 free charts, grouped by what they show. [Browse them live →](https://chartslibraryui.com/charts)
 
 ### Trend
 
@@ -223,6 +223,8 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 | [Diverging bar chart](https://chartslibraryui.com/charts/diverging-bar-chart) | Positive and negative changes either side of zero, coloured by business direction. | [`diverging-bar-chart.tsx`](./charts/diverging-bar-chart.tsx) |
 | [Dot plot](https://chartslibraryui.com/charts/dot-plot) | Many items on one scale, optionally against a comparison, with no zero required. | [`dot-plot.tsx`](./charts/dot-plot.tsx) |
 | [Slope chart](https://chartslibraryui.com/charts/slope-chart) | Two points in time per item, where both change and rank matter. | [`slope-chart.tsx`](./charts/slope-chart.tsx) |
+| [Lollipop chart](https://chartslibraryui.com/charts/lollipop-chart) | A ranked list drawn as thin stems with a dot at each value, lighter than bars. | [`lollipop-chart.tsx`](./charts/lollipop-chart.tsx) |
+| [Radar chart](https://chartslibraryui.com/charts/radar-chart) | A profile of several measures on one scale, for one to three items. | [`radar-chart.tsx`](./charts/radar-chart.tsx) |
 
 ### Composition
 
@@ -250,12 +252,13 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 | [Target bar chart](https://chartslibraryui.com/charts/target-bar-chart) | Progress against a target per item: bar, target tick and attainment in words. | [`target-bar-chart.tsx`](./charts/target-bar-chart.tsx) |
 | [Combo chart](https://chartslibraryui.com/charts/combo-chart) | Two measures in different units on stacked panels sharing one x axis: never a dual axis. | [`combo-chart.tsx`](./charts/combo-chart.tsx) |
 | [Table chart](https://chartslibraryui.com/charts/table-chart) | A sortable table with inline bars, coloured deltas and sparklines. | [`table-chart.tsx`](./charts/table-chart.tsx) |
+| [Gauge chart](https://chartslibraryui.com/charts/gauge-chart) | One number on a half-circle scale against a fixed limit, with an optional target. | [`gauge-chart.tsx`](./charts/gauge-chart.tsx) |
 
 ## ChartslibraryUI Pro
 
-[Pro](https://chartslibraryui.com/pricing) adds 21 analytical and financial charts and dashboard blocks, delivered as source under a commercial license:
+[Pro](https://chartslibraryui.com/pricing) adds 25 analytical and financial charts and dashboard blocks, delivered as source under a commercial license:
 
-[Waterfall chart](https://chartslibraryui.com/charts/waterfall-chart) · [Variance chart](https://chartslibraryui.com/charts/variance-chart) · [Variance trend](https://chartslibraryui.com/charts/variance-trend-chart) · [Bullet chart](https://chartslibraryui.com/charts/bullet-chart) · [Football field](https://chartslibraryui.com/charts/football-field-chart) · [Pareto chart](https://chartslibraryui.com/charts/pareto-chart) · [Actual vs forecast](https://chartslibraryui.com/charts/actual-vs-forecast-chart) · [Fan chart](https://chartslibraryui.com/charts/fan-chart) · [Pacing chart](https://chartslibraryui.com/charts/pacing-chart) · [Heatmap](https://chartslibraryui.com/charts/heatmap) · [Cohort heatmap](https://chartslibraryui.com/charts/cohort-heatmap) · [Calendar heatmap](https://chartslibraryui.com/charts/calendar-heatmap) · [Candlestick chart](https://chartslibraryui.com/charts/candlestick-chart) · [Box plot](https://chartslibraryui.com/charts/box-plot) · [Dumbbell chart](https://chartslibraryui.com/charts/dumbbell-chart) · [Funnel chart](https://chartslibraryui.com/charts/funnel-chart) · [Sankey chart](https://chartslibraryui.com/charts/sankey-chart) · [Mix shift chart](https://chartslibraryui.com/charts/mix-shift-chart) · [Budget vs actual board](https://chartslibraryui.com/charts/budget-vs-actual-board) · [SaaS metrics board](https://chartslibraryui.com/charts/saas-metrics-board) · [P&L summary](https://chartslibraryui.com/charts/pnl-summary)
+[Waterfall chart](https://chartslibraryui.com/charts/waterfall-chart) · [Variance chart](https://chartslibraryui.com/charts/variance-chart) · [Variance trend](https://chartslibraryui.com/charts/variance-trend-chart) · [Bullet chart](https://chartslibraryui.com/charts/bullet-chart) · [Football field](https://chartslibraryui.com/charts/football-field-chart) · [Pareto chart](https://chartslibraryui.com/charts/pareto-chart) · [Actual vs forecast](https://chartslibraryui.com/charts/actual-vs-forecast-chart) · [Fan chart](https://chartslibraryui.com/charts/fan-chart) · [Pacing chart](https://chartslibraryui.com/charts/pacing-chart) · [Heatmap](https://chartslibraryui.com/charts/heatmap) · [Cohort heatmap](https://chartslibraryui.com/charts/cohort-heatmap) · [Calendar heatmap](https://chartslibraryui.com/charts/calendar-heatmap) · [Candlestick chart](https://chartslibraryui.com/charts/candlestick-chart) · [Box plot](https://chartslibraryui.com/charts/box-plot) · [Dumbbell chart](https://chartslibraryui.com/charts/dumbbell-chart) · [Funnel chart](https://chartslibraryui.com/charts/funnel-chart) · [Sankey chart](https://chartslibraryui.com/charts/sankey-chart) · [Mix shift chart](https://chartslibraryui.com/charts/mix-shift-chart) · [Budget vs actual board](https://chartslibraryui.com/charts/budget-vs-actual-board) · [SaaS metrics board](https://chartslibraryui.com/charts/saas-metrics-board) · [P&L summary](https://chartslibraryui.com/charts/pnl-summary) · [Bump chart](https://chartslibraryui.com/charts/bump-chart) · [Marimekko chart](https://chartslibraryui.com/charts/marimekko-chart) · [Gantt chart](https://chartslibraryui.com/charts/gantt-chart) · [Ridgeline plot](https://chartslibraryui.com/charts/ridgeline-plot)
 
 One-time payment, no subscription. Pro code is not in this repository.
 

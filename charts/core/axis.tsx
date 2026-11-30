@@ -1,4 +1,4 @@
-// core/axis.tsx · ChartslibraryUI 1.0.0 · MIT License · https://chartslibraryui.com
+// core/axis.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
 "use client";
 
 import type { ReactNode, SVGProps } from "react";

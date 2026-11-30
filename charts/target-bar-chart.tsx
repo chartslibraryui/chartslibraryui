@@ -1,5 +1,5 @@
 "use client";
-// target-bar-chart.tsx · ChartslibraryUI 1.0.0 · MIT License · https://chartslibraryui.com
+// target-bar-chart.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo, type PointerEvent } from "react";
 import { AXIS_FONT } from "./core/axis";
