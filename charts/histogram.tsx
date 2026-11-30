@@ -52,7 +52,9 @@ export function binValues(values: number[], opts: { bins?: number; binWidth?: nu
   }
   const start = Math.floor(lo / width) * width;
   const count = Math.max(1, Math.ceil((hi - start) / width + 1e-9) + (hi === start ? 1 : 0));
-  const bins: Bin[] = Array.from({ length: count }, (_, i) => ({ x0: start + i * width!, x1: start + (i + 1) * width!, count: 0 }));
+  // Round away float noise (0.1 * 3 = 0.30000000000000004) so edges read cleanly in the table and CSV.
+  const edge = (i: number) => Number((start + i * width!).toPrecision(12));
+  const bins: Bin[] = Array.from({ length: count }, (_, i) => ({ x0: edge(i), x1: edge(i + 1), count: 0 }));
   for (const v of values) {
     let i = Math.floor((v - start) / width);
     if (i >= count) i = count - 1;
