@@ -5,8 +5,11 @@ import type { ReactNode } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";
 import { formatChange, formatDelta, formatValue, type FormatInput } from "./core/format";
 import { Sparkline } from "./sparkline";
+import { useWords, type ChartWords } from "./core/words";
 
 export interface KpiTileProps {
+  /** Translate the tile's own words ("Forecast", "Partial"). See ChartWordsProvider. */
+  words?: Partial<ChartWords>;
   /** Sentence case, no trailing colon: "Annual recurring revenue". */
   label: string;
   /** The headline number. null or undefined shows a missing value, never 0. */
@@ -47,7 +50,9 @@ export function KpiTile({
   footnote,
   className,
   status,
+  words,
 }: KpiTileProps) {
+  const L = useWords(words);
   const isPercent = typeof format === "object" ? format.kind === "percent" : format === "percent";
   const mode = deltaMode ?? (isPercent ? "absolute" : "both");
   const hasCompare = typeof compare === "number" && Number.isFinite(compare) && typeof value === "number";
@@ -66,7 +71,7 @@ export function KpiTile({
     <div className={["clui clui-kpi", className].filter(Boolean).join(" ")} role="group" aria-label={sr}>
       <div className="clui-kpi-label" title={label}>
         {label}
-        {status && <span style={{ marginLeft: 6, color: "var(--clui-ink-3)" }}>· {status === "forecast" ? "Forecast" : "Partial"}</span>}
+        {status && <span style={{ marginLeft: 6, color: "var(--clui-ink-3)" }}>· {status === "forecast" ? L.forecast : L.partial}</span>}
       </div>
       <div className="clui-kpi-foot">
         <div style={{ minWidth: 0 }}>

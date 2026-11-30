@@ -9,6 +9,7 @@ import { formatDelta, formatValue, tickFormatter, type FormatInput } from "./cor
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { bandScale, linearScale, valueDomain } from "./core/scale";
 import { textWidth, truncate } from "./core/text";
+import { useWords } from "./core/words";
 
 export interface DotPlotProps extends FrameProps {
   /** Rows to draw, one object per row. See the Data section for the shape. */
@@ -54,6 +55,7 @@ export function DotPlot({
   height: hProp,
   ...frame
 }: DotPlotProps) {
+  const L = useWords(frame.words);
   const { rows, issues, cur, cmp } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { rows: [] as Row[], issues: [{ level: "error", message: "No data to display." }] as Issue[], cur: [] as (number | null)[], cmp: [] as (number | null)[] };
@@ -80,7 +82,7 @@ export function DotPlot({
       ...(compare
         ? [
             { key: "c", label: compareLabel, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
-            { key: "d", label: "Change", align: "right" as const, format: (v: unknown) => formatDelta(v as number, format, "table") },
+            { key: "d", label: L.change, align: "right" as const, format: (v: unknown) => formatDelta(v as number, format, "table") },
           ]
         : []),
     ],
@@ -112,9 +114,10 @@ function DotInner(p: {
   label: string;
   compareLabel: string;
 }) {
+  const L = useWords();
   const { width, height, rows, cur, cmp } = p;
   const n = rows.length;
-  const { active, setActive, keyProps } = useActiveIndex(n);
+  const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: String(names[i]) }) });
   const names = rows.map((r) => String(r?.[p.x] ?? ""));
   const left = Math.min(Math.max(...names.map((s) => textWidth(s, AXIS_FONT)), 20) + 14, width * 0.36);
   const right = width - (p.labels ? 52 : 14);
@@ -175,7 +178,7 @@ function DotInner(p: {
               ...(p.compare
                 ? [
                     { label: p.compareLabel, value: formatValue(cmp[active], p.format, { context: "tooltip" }), color: "var(--clui-ink-3)", shape: "ring" as const },
-                    { label: "Change", value: cur[active] != null && cmp[active] != null ? formatDelta(cur[active]! - cmp[active]!, p.format, "tooltip") : "–", strong: true },
+                    { label: L.change, value: cur[active] != null && cmp[active] != null ? formatDelta(cur[active]! - cmp[active]!, p.format, "tooltip") : "–", strong: true },
                   ]
                 : []),
             ],

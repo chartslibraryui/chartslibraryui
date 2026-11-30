@@ -9,6 +9,7 @@ import { formatDelta, formatValue, type FormatInput } from "./core/format";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
 import { linearScale, valueDomain } from "./core/scale";
 import { textWidth, truncate } from "./core/text";
+import { useWords } from "./core/words";
 
 export interface SlopeChartProps extends FrameProps {
   /** Rows to draw, one object per row. See the Data section for the shape. */
@@ -51,6 +52,7 @@ export function SlopeChart({
   height = 320,
   ...frame
 }: SlopeChartProps) {
+  const L = useWords(frame.words);
   const { items, issues } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { items: [] as { name: string; a: number; b: number }[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
@@ -73,7 +75,7 @@ export function SlopeChart({
       { key: "name", label },
       { key: "a", label: fromLabel, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
       { key: "b", label: toLabel, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
-      { key: "d", label: "Change", align: "right" as const, format: (v: unknown) => formatDelta(v as number, format, "table") },
+      { key: "d", label: L.change, align: "right" as const, format: (v: unknown) => formatDelta(v as number, format, "table") },
     ],
     rows: items.map((d) => ({ name: d.name, a: d.a, b: d.b, d: d.b - d.a })),
   };
@@ -100,8 +102,9 @@ function SlopeInner(p: {
   fromLabel: string;
   toLabel: string;
 }) {
+  const L = useWords();
   const { width, height, items } = p;
-  const { active, setActive, keyProps } = useActiveIndex(items.length);
+  const { active, setActive, keyProps } = useActiveIndex(items.length, { describe: (i) => ({ label: String(items[i].name) }) });
   const top = 28;
   const bottom = height - 10;
   const { domain } = valueDomain(items.flatMap((d) => [d.a, d.b]), { includeZero: p.zero, ticks: 4 });
@@ -164,7 +167,7 @@ function SlopeInner(p: {
             rows: [
               { label: p.fromLabel, value: formatValue(items[active].a, p.format, { context: "tooltip" }) },
               { label: p.toLabel, value: formatValue(items[active].b, p.format, { context: "tooltip" }) },
-              { label: "Change", value: formatDelta(items[active].b - items[active].a, p.format, "tooltip"), strong: true },
+              { label: L.change, value: formatDelta(items[active].b - items[active].a, p.format, "tooltip"), strong: true },
             ],
           }}
         />

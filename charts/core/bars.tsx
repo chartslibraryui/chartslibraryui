@@ -25,6 +25,8 @@ import { barPath } from "./path";
 import { bandScale, linearScale, valueDomain } from "./scale";
 import { textWidth, truncate } from "./text";
 import { normalizeSeries, type Reference, type SeriesInput } from "./series";
+import type { ChartWords } from "./words";
+import { useWords } from "./words";
 
 export interface BarChartBaseProps extends FrameProps {
   data: Row[];
@@ -59,6 +61,7 @@ const GAP = 2;
 export function BarsChart(
   props: BarChartBaseProps & { layout: BarLayout; orientation: "vertical" | "horizontal"; summaryName?: string },
 ) {
+  const L = useWords(props.words);
   const {
     data,
     x,
@@ -161,7 +164,7 @@ export function BarsChart(
     columns: [
       { key: "__x", label: x },
       ...series.map((s) => ({ key: s.key, label: s.label!, align: "right" as const, format: fmtTable })),
-      ...(stacked && series.length > 1 ? [{ key: "__total", label: "Total", align: "right" as const, format: fmtTable }] : []),
+      ...(stacked && series.length > 1 ? [{ key: "__total", label: L.total, align: "right" as const, format: fmtTable }] : []),
     ],
     rows: rows.map((r, i) => ({
       __x: cats[i],
@@ -206,6 +209,7 @@ export function BarsChart(
           height,
           n,
           cats,
+          rows,
           segs,
           values,
           visible,
@@ -237,6 +241,7 @@ interface PlotP {
   height: number;
   n: number;
   cats: string[];
+  rows: Row[];
   segs: Seg[][];
   values: number[];
   visible: { key: string; label?: string }[];
@@ -262,7 +267,7 @@ function fillFor(p: PlotP, seg: Seg, cat: string) {
   return p.colors[seg.key];
 }
 
-function tooltipFor(p: PlotP, i: number) {
+function tooltipFor(p: PlotP, i: number, L: ChartWords) {
   const rows: TooltipRow[] = p.segs[i].map((s) => ({
     label: p.visible[s.j].label ?? s.key,
     value: formatValue(s.raw, p.format, { context: "tooltip" }),
@@ -274,7 +279,7 @@ function tooltipFor(p: PlotP, i: number) {
   if (p.stacked && p.visible.length > 1) {
     rows.reverse();
     rows.push({
-      label: "Total",
+      label: L.total,
       value: formatValue(
         p.segs[i].reduce((a, s) => a + (s.raw ?? 0), 0),
         p.format,
@@ -285,7 +290,7 @@ function tooltipFor(p: PlotP, i: number) {
   }
   const tags = [
     p.partialIndex >= 0 && i >= p.partialIndex ? "Partial period" : null,
-    p.forecastIndex >= 0 && i >= p.forecastIndex ? "Forecast" : null,
+    p.forecastIndex >= 0 && i >= p.forecastIndex ? L.forecast : null,
   ].filter(Boolean);
   return { title: p.cats[i], rows, footer: tags.length ? tags.join(" · ") : undefined };
 }
@@ -304,9 +309,10 @@ function markStyle(p: PlotP, i: number, fill: string) {
 }
 
 function VerticalPlot(p: PlotP) {
+  const L = useWords();
   const fmtLabel = labelFmt(p);
   const { width, height, n, cats } = p;
-  const { active, setActive, keyProps } = useActiveIndex(n);
+  const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
   const tickCount = Math.max(2, Math.min(6, Math.floor(height / 50)));
   const { domain, ticks } = valueDomain(p.values, {
     includeZero: true,
@@ -439,7 +445,7 @@ function VerticalPlot(p: PlotP) {
           y={y(Math.max(0, ...p.segs[active].map((s) => s.b)))}
           width={width}
           height={height}
-          data={tooltipFor(p, active)}
+          data={tooltipFor(p, active, L)}
         />
       )}
     </>
@@ -447,9 +453,10 @@ function VerticalPlot(p: PlotP) {
 }
 
 function HorizontalPlot(p: PlotP) {
+  const L = useWords();
   const fmtLabel = labelFmt(p);
   const { width, height, n, cats } = p;
-  const { active, setActive, keyProps } = useActiveIndex(n);
+  const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
   const labelCol = Math.min(Math.max(...cats.map((c) => textWidth(c, AXIS_FONT)), 20) + 12, Math.max(80, width * 0.38));
   const left = labelCol;
   const hasNeg = p.values.some((v) => v < 0);
@@ -558,7 +565,7 @@ function HorizontalPlot(p: PlotP) {
           y={band(active) + band.bandwidth / 2}
           width={width}
           height={height}
-          data={tooltipFor(p, active)}
+          data={tooltipFor(p, active, L)}
         />
       )}
     </>

@@ -78,7 +78,7 @@ function ComboInner(p: {
 }) {
   const { width, height, rows } = p;
   const n = rows.length;
-  const { active, setActive, keyProps } = useActiveIndex(n);
+  const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: String(rows[i]?.[p.x] ?? ""), row: rows[i] }) });
   const gapBetween = 34;
   const plotTop = 16;
   const plotBottom = height - 24;

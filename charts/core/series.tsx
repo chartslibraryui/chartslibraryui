@@ -26,6 +26,7 @@ import {
 import { areaPath, isolatedPoints, linePath, type Curve, type MaybePoint } from "./path";
 import { linearScale, nearestIndex, pointScale, timeTicks, valueDomain } from "./scale";
 import { textWidth } from "./text";
+import { useWords } from "./words";
 
 export interface SeriesDef {
   key: string;
@@ -358,8 +359,9 @@ interface PlotProps {
 }
 
 function SeriesPlot(p: PlotProps) {
+  const L = useWords();
   const { width, height, n, times, cols, stack, kind, colors, curve, visible } = p;
-  const { active, setActive, keyProps } = useActiveIndex(n);
+  const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: p.xLabel(i), row: p.rows[i] }) });
   const stacked = !!stack;
 
   const tickCount = Math.max(2, Math.min(6, Math.floor(height / 50)));
@@ -557,13 +559,13 @@ function SeriesPlot(p: PlotProps) {
     });
     if (stacked && visible.length > 1) {
       rows.push({
-        label: "Total",
+        label: L.total,
         value: formatValue(stack!.totals[active], p.format, { context: "tooltip" }),
         strong: true,
       });
     }
     const tags = [
-      p.fIndex > 0 && active >= p.fIndex ? "Forecast" : null,
+      p.fIndex > 0 && active >= p.fIndex ? L.forecast : null,
       p.pIndex > 0 && active >= p.pIndex ? "Partial period" : null,
     ].filter(Boolean);
     const anyVal = visible.map((s) => (stacked ? stack!.tops[s.key][active] : cols[s.key]?.[active])).find((v) => v !== null && v !== undefined);
@@ -581,7 +583,7 @@ function SeriesPlot(p: PlotProps) {
   return (
     <>
       <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Chart. Use arrow keys to read values." {...keyProps}>
-        {fx !== null && <PeriodShade x0={fx} x1={right} top={top - 14} bottom={bottom} label="Forecast" />}
+        {fx !== null && <PeriodShade x0={fx} x1={right} top={top - 14} bottom={bottom} label={L.forecast} />}
         {px !== null && (fx === null || px < fx) && (
           <PeriodShade x0={px} x1={fx ?? right} top={top - 14} bottom={bottom} label="Partial" kind="partial" />
         )}

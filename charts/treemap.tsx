@@ -8,6 +8,7 @@ import { formatShare, formatValue, labelFormatter, type FormatInput } from "./co
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
 import { roundedRect } from "./core/path";
 import { textWidth, truncate } from "./core/text";
+import { useWords } from "./core/words";
 
 export interface TreemapProps extends FrameProps {
   /** Rows to draw, one object per row. See the Data section for the shape. */
@@ -92,6 +93,7 @@ export function squarify(values: number[], box: Rect): Rect[] {
  * dominate. Poor for precise comparison; use a bar chart when the exact ranking matters.
  */
 export function Treemap({ data, label, value, group, format, height = 320, ...frame }: TreemapProps) {
+  const L = useWords(frame.words);
   const { nodes, issues, groups, total } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length)
@@ -124,7 +126,7 @@ export function Treemap({ data, label, value, group, format, height = 320, ...fr
       ...(group ? [{ key: "group", label: group }] : []),
       { key: "name", label },
       { key: "value", label: value, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
-      { key: "share", label: "Share", align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
+      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
     ],
     rows: nodes.map((n) => ({ group: n.group, name: n.name, value: n.value, share: n.value / (total || 1) })),
   };
@@ -162,7 +164,8 @@ function TreemapPlot({
   groupInk: (g?: string) => string;
   grouped: boolean;
 }) {
-  const { active, setActive, keyProps } = useActiveIndex(nodes.length);
+  const L = useWords();
+  const { active, setActive, keyProps } = useActiveIndex(nodes.length, { describe: (i) => ({ label: String(nodes[i].name) }) });
   const GAP = 2;
   const fmtLabel = labelFormatter(format, nodes.map((n) => n.value));
   const rects: Rect[] = new Array(nodes.length);
@@ -226,7 +229,7 @@ function TreemapPlot({
             title: nodes[active].name,
             rows: [
               ...(nodes[active].group ? [{ label: "Group", value: nodes[active].group! }] : []),
-              { label: "Value", value: formatValue(nodes[active].value, format, { context: "tooltip" }) },
+              { label: L.value, value: formatValue(nodes[active].value, format, { context: "tooltip" }) },
               { label: "Share of total", value: formatShare(nodes[active].value / (total || 1), 1) },
             ],
           }}

@@ -6,6 +6,7 @@ import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, type FormatInput } from "./core/format";
 import { ChartFrame, useActiveIndex, type FrameProps } from "./core/frame";
+import { useWords } from "./core/words";
 
 export interface WaffleChartProps extends FrameProps {
   /** Rows to draw, one object per row. See the Data section for the shape. */
@@ -39,6 +40,7 @@ export function WaffleChart({
   height,
   ...frame
 }: WaffleChartProps) {
+  const L = useWords(frame.words);
   const cells = grid * grid;
   const { parts, issues } = useMemo(() => {
     const issues: Issue[] = [];
@@ -91,7 +93,7 @@ export function WaffleChart({
     columns: [
       { key: "name", label },
       { key: "value", label: value, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
-      { key: "share", label: "Share", align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
+      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
     ],
     rows: parts.map((p) => ({ name: p.name, value: p.value, share: p.share })),
   };

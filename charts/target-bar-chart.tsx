@@ -10,6 +10,7 @@ import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, 
 import { barPath } from "./core/path";
 import { bandScale, linearScale } from "./core/scale";
 import { textWidth, truncate } from "./core/text";
+import { useWords } from "./core/words";
 
 export interface TargetBarChartProps extends FrameProps {
   /** Rows to draw, one object per row. See the Data section for the shape. */
@@ -41,11 +42,14 @@ export function TargetBarChart({
   target,
   format,
   favorable = "up",
-  actualLabel = "Actual",
-  targetLabel = "Target",
+  actualLabel: actualLabelProp,
+  targetLabel: targetLabelProp,
   height: hProp,
   ...frame
 }: TargetBarChartProps) {
+  const L = useWords(frame.words);
+  const actualLabel = actualLabelProp ?? L.actual;
+  const targetLabel = targetLabelProp ?? L.target;
   const { rows, issues } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { rows: [] as { name: string; a: number | null; t: number | null }[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
@@ -97,7 +101,7 @@ function TargetInner(p: {
   att: (r: { a: number | null; t: number | null }) => number | null;
 }) {
   const { width, height, rows } = p;
-  const { active, setActive, keyProps } = useActiveIndex(rows.length);
+  const { active, setActive, keyProps } = useActiveIndex(rows.length, { describe: (i) => ({ label: String(rows[i].name) }) });
   const labelW = Math.min(Math.max(...rows.map((r) => textWidth(r.name, AXIS_FONT)), 20) + 14, width * 0.34);
   const right = width - 120;
   const max = Math.max(1e-9, ...rows.flatMap((r) => [r.a ?? 0, r.t ?? 0])) * 1.04;

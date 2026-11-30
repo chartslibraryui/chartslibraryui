@@ -7,6 +7,7 @@ import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, labelFormatter, type FormatInput } from "./core/format";
 import { ChartFrame, ChartTooltip, KeySwatch, useActiveIndex, type FrameProps } from "./core/frame";
 import { arcPath } from "./core/path";
+import { useWords } from "./core/words";
 
 export interface DonutChartProps extends FrameProps {
   /** Rows to draw, one object per row. See the Data section for the shape. */
@@ -53,10 +54,12 @@ export function DonutChart({
   centerCaption,
   innerRadius = 0.62,
   highlight,
-  otherLabel = "Other",
+  otherLabel: otherLabelProp,
   height = 240,
   ...frame
 }: DonutChartProps) {
+  const L = useWords(frame.words);
+  const otherLabel = otherLabelProp ?? L.other;
   const { slices, issues, total } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || data.length === 0)
@@ -121,7 +124,7 @@ export function DonutChart({
     columns: [
       { key: "name", label },
       { key: "value", label: value, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
-      { key: "share", label: "Share", align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
+      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
     ],
     rows: slices.map((s) => ({ name: s.name, value: s.value, share: s.share })),
   };
@@ -170,7 +173,8 @@ function DonutPlot({
   centerLabel?: string | null;
   centerCaption?: string;
 }) {
-  const { active, setActive, keyProps } = useActiveIndex(slices.length);
+  const L = useWords();
+  const { active, setActive, keyProps } = useActiveIndex(slices.length, { describe: (i) => ({ label: String(arcs[i].name) }) });
   const stacked = width < 440;
   const size = stacked ? Math.min(width, height) : Math.min(height, width * 0.45);
   const outer = size / 2 - 4;
@@ -226,8 +230,8 @@ function DonutPlot({
             data={{
               title: arcs[active].name,
               rows: [
-                { label: "Value", value: formatValue(arcs[active].value, format, { context: "tooltip" }) },
-                { label: "Share", value: formatShare(arcs[active].share, 1) },
+                { label: L.value, value: formatValue(arcs[active].value, format, { context: "tooltip" }) },
+                { label: L.share, value: formatShare(arcs[active].share, 1) },
               ],
               footer: arcs[active].folded ? `${arcs[active].folded} smaller parts combined` : undefined,
             }}

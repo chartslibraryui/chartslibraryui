@@ -332,6 +332,11 @@
   gap: 4px;
   flex-shrink: 0;
 }
+/* Charts with an onSelect handler: marks are clickable. */
+.clui svg[data-selectable] {
+  cursor: pointer;
+}
+
 .clui-tool {
   font: inherit;
   font-size: 11px;

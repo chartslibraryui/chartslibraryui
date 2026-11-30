@@ -9,6 +9,7 @@ import { formatValue, labelFormatter, tickFormatter, type FormatInput } from "./
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
 import { bandScale, linearScale, valueDomain } from "./core/scale";
 import { textWidth, truncate } from "./core/text";
+import { useWords } from "./core/words";
 
 export interface LollipopChartProps extends FrameProps {
   /** Rows to draw, one object per row. See the Data section for the shape. */
@@ -64,8 +65,9 @@ export function LollipopChart({ data, label, value, format, sort = "desc", highl
 }
 
 function Inner(p: { width: number; height: number; items: Item[]; format?: FormatInput; hl: Set<string> | null; reference?: { value: number; label: string }; showValues: boolean }) {
+  const L = useWords();
   const { width, height, items } = p;
-  const { active, setActive, keyProps } = useActiveIndex(items.length);
+  const { active, setActive, keyProps } = useActiveIndex(items.length, { describe: (i) => ({ label: String(items[i].name) }) });
   const labelW = Math.min(Math.max(...items.map((i) => textWidth(i.name, AXIS_FONT)), 20) + 18, width * 0.32);
   const lf = labelFormatter(p.format, items.map((i) => i.value));
   const valueW = p.showValues ? Math.max(...items.map((i) => textWidth(lf(i.value), AXIS_FONT)), 0) + 10 : 8;
@@ -119,8 +121,8 @@ function Inner(p: { width: number; height: number; items: Item[]; format?: Forma
           data={{
             title: items[active].name,
             rows: [
-              { label: "Value", value: formatValue(items[active].value, p.format, { context: "tooltip" }), color: tokens.series(0), shape: "dot", strong: true },
-              { label: "Rank", value: `${active + 1} of ${items.length}` },
+              { label: L.value, value: formatValue(items[active].value, p.format, { context: "tooltip" }), color: tokens.series(0), shape: "dot", strong: true },
+              { label: L.rank, value: `${active + 1} ${L.of} ${items.length}` },
             ],
           }}
         />

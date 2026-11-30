@@ -6,6 +6,7 @@ import { isNum, type Issue } from "./core/data";
 import { formatDelta, formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { ChartFrame, type FrameProps } from "./core/frame";
 import { arcPath } from "./core/path";
+import { useWords } from "./core/words";
 
 export interface GaugeChartProps extends FrameProps {
   /** The current value. */
@@ -29,6 +30,7 @@ export interface GaugeChartProps extends FrameProps {
  * (quota, budget used, capacity). For trends or several numbers, use KPI tiles or bars.
  */
 export function GaugeChart({ value, min = 0, max: maxProp, target, caption, format, favorable = "up", height: hProp, ...frame }: GaugeChartProps) {
+  const L = useWords(frame.words);
   const isPct = format === "percent" || (typeof format === "object" && format !== null && "kind" in format && format.kind === "percent");
   const max = maxProp ?? (isPct ? 1 : 100);
   const issues: Issue[] = [];
@@ -42,9 +44,9 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
   const table = {
     columns: [
       { key: "k", label: "Measure" },
-      { key: "v", label: "Value", align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
+      { key: "v", label: L.value, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
     ],
-    rows: [{ k: "Value", v: value }, { k: "Min", v: min }, { k: "Max", v: max }, ...(isNum(target) ? [{ k: "Target", v: target }] : [])],
+    rows: [{ k: L.value, v: value }, { k: L.min, v: min }, { k: L.max, v: max }, ...(isNum(target) ? [{ k: L.target, v: target }] : [])],
   };
   const summary = `Gauge: ${formatValue(value, format)} on a scale from ${formatValue(min, format)} to ${formatValue(max, format)}${isNum(target) ? `, target ${formatValue(target, format)}` : ""}.`;
   return (

@@ -16,6 +16,9 @@ import {
   type ReactNode,
 } from "react";
 import { hasError, toCSV, type Issue, type Row } from "./data";
+import { ChartScope, useWords, useSelectHandler, type ChartWords, type ChartSelectEvent } from "./words";
+
+export { ChartWordsProvider, DEFAULT_WORDS, useWords, type ChartWords, type ChartSelectEvent } from "./words";
 
 // ---------- size ----------
 
@@ -78,9 +81,10 @@ export function Legend({
   onToggle?: (key: string) => void;
   onHover?: (key: string | null) => void;
 }) {
+  const L = useWords();
   if (!items.length) return null;
   return (
-    <ul className="clui-legend" aria-label="Legend">
+    <ul className="clui-legend" aria-label={L.legend}>
       {items.map((it) => {
         const off = hidden?.has(it.key);
         const content = (
@@ -100,7 +104,7 @@ export function Legend({
                 onClick={() => onToggle(it.key)}
                 onFocus={() => onHover?.(it.key)}
                 onBlur={() => onHover?.(null)}
-                title={off ? `Show ${it.label}` : `Hide ${it.label}`}
+                title={`${off ? L.show : L.hide} ${it.label}`}
               >
                 {content}
               </button>
@@ -206,11 +210,28 @@ export function localPoint(e: PointerEvent<Element>) {
  * The active (hovered or keyboard-focused) item. Spread `keyProps` on the focusable SVG: arrow keys move,
  * Home/End jump, Escape clears.
  */
-export function useActiveIndex(count: number, opts: { columns?: number } = {}) {
+export function useActiveIndex(
+  count: number,
+  opts: {
+    columns?: number;
+    /** What a click on mark i reports to the chart's onSelect (label and data row). */
+    describe?: (i: number) => Omit<ChartSelectEvent, "index">;
+  } = {},
+) {
   const [active, setActive] = useState<number | null>(null);
+  const onSelect = useSelectHandler();
   const cols = opts.columns;
+  const select = (i: number | null) => {
+    if (!onSelect || i === null || i < 0 || i >= count) return;
+    onSelect({ index: i, ...opts.describe?.(i) });
+  };
   const onKeyDown = (e: KeyboardEvent) => {
     if (!count) return;
+    if ((e.key === "Enter" || e.key === " ") && onSelect && active !== null) {
+      e.preventDefault();
+      select(active);
+      return;
+    }
     const cur = active ?? -1;
     let next: number | null = cur;
     switch (e.key) {
@@ -245,6 +266,8 @@ export function useActiveIndex(count: number, opts: { columns?: number } = {}) {
     tabIndex: 0,
     onKeyDown,
     onBlur: () => setActive(null),
+    onClick: onSelect ? () => select(active) : undefined,
+    "data-selectable": onSelect ? "" : undefined,
   };
   return { active, setActive, keyProps };
 }
@@ -382,6 +405,10 @@ export interface FrameProps {
   style?: CSSProperties;
   /** Heading element for the title. */
   titleAs?: "h2" | "h3" | "h4" | "div";
+  /** Translate the words the chart draws itself ("Total", "Forecast", "Table"…). See ChartWordsProvider. */
+  words?: Partial<ChartWords>;
+  /** Called when someone clicks a mark (or presses Enter on it): its index, label and data row. */
+  onSelect?: (e: ChartSelectEvent) => void;
 }
 
 export interface ChartFrameProps extends FrameProps {
@@ -403,6 +430,15 @@ export interface ChartFrameProps extends FrameProps {
 }
 
 export function ChartFrame(props: ChartFrameProps) {
+  return (
+    <ChartScope labels={props.words} onSelect={props.onSelect}>
+      <FrameBody {...props} />
+    </ChartScope>
+  );
+}
+
+function FrameBody(props: ChartFrameProps) {
+  const L = useWords();
   const {
     title,
     subtitle,
@@ -461,15 +497,15 @@ export function ChartFrame(props: ChartFrameProps) {
                 aria-pressed={view === "table"}
                 onClick={() => setView((v) => (v === "chart" ? "table" : "chart"))}
               >
-                {view === "chart" ? "Table" : "Chart"}
+                {view === "chart" ? L.table : L.chart}
               </button>
               <button
                 type="button"
                 className="clui-tool"
                 onClick={() => downloadCSV(table, csvName ?? (typeof title === "string" ? slug(title) : "chart-data") + ".csv")}
-                aria-label="Download data as CSV"
+                aria-label={L.downloadCsv}
               >
-                CSV
+                {L.csv}
               </button>
             </div>
           )}
@@ -505,12 +541,12 @@ export function ChartFrame(props: ChartFrameProps) {
           {showNotes &&
             notes.map((n, i) => (
               <span key={i} className="clui-note" data-level={n.level}>
-                {n.level === "warning" ? "Check: " : "Note: "}
+                {`${n.level === "warning" ? L.check : L.note}: `}
                 {n.message}
               </span>
             ))}
           {footnote && <span className="clui-note">{footnote}</span>}
-          {source && <span className="clui-source">Source: {source}</span>}
+          {source && <span className="clui-source">{L.source}: {source}</span>}
         </figcaption>
       )}
     </figure>

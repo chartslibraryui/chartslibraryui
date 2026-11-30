@@ -9,6 +9,7 @@ import { formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
 import { barPath } from "./core/path";
 import { linearScale, niceTicks, valueDomain } from "./core/scale";
+import { useWords } from "./core/words";
 
 export interface HistogramProps extends FrameProps {
   /** Raw observations: numbers, or rows with `value` key. */
@@ -68,7 +69,9 @@ export function binValues(values: number[], opts: { bins?: number; binWidth?: nu
  * The shape of one distribution: where values cluster, how spread they are, whether there is a long tail.
  * Needs at least ~30 observations to say anything; for fewer, show the points (strip plot).
  */
-export function Histogram({ data, value, bins: binCount, binWidth, format, marker = "median", countLabel = "Count", height = 260, ...frame }: HistogramProps) {
+export function Histogram({ data, value, bins: binCount, binWidth, format, marker = "median", countLabel: countLabelProp, height = 260, ...frame }: HistogramProps) {
+  const L = useWords(frame.words);
+  const countLabel = countLabelProp ?? L.count;
   const { values, issues } = useMemo(() => {
     const issues: Issue[] = [];
     const raw: unknown[] = Array.isArray(data) ? data.map((d) => (typeof d === "object" && d !== null ? (d as Row)[value ?? "value"] : d)) : [];
@@ -95,7 +98,7 @@ export function Histogram({ data, value, bins: binCount, binWidth, format, marke
 
   const table = {
     columns: [
-      { key: "range", label: "Range" },
+      { key: "range", label: L.range },
       { key: "count", label: countLabel, align: "right" as const },
     ],
     rows: bins.map((b) => ({ range: `${formatValue(b.x0, format, { context: "table" })} – ${formatValue(b.x1, format, { context: "table" })}`, count: b.count })),
@@ -114,6 +117,7 @@ export function Histogram({ data, value, bins: binCount, binWidth, format, marke
 }
 
 function HistPlot({ width, height, bins, format, mark, markLabel, countLabel }: { width: number; height: number; bins: Bin[]; format?: FormatInput; mark: number | null; markLabel: string; countLabel: string }) {
+  const L = useWords();
   const { active, setActive, keyProps } = useActiveIndex(bins.length);
   const { domain, ticks } = valueDomain(bins.map((b) => b.count), { includeZero: true, ticks: Math.max(2, Math.floor(height / 55)) });
   const fy = tickFormatter("integer", ticks);
@@ -153,7 +157,7 @@ function HistPlot({ width, height, bins, format, mark, markLabel, countLabel }: 
           <g aria-hidden>
             <line x1={sx(mark)} x2={sx(mark)} y1={top - 6} y2={bottom} style={{ stroke: "var(--clui-ink)" }} strokeWidth={1.25} strokeDasharray="3 3" />
             <text x={sx(mark) + 5} y={top - 6} className="clui-annot clui-halo">
-              {markLabel === "mean" ? "Mean" : "Median"} {formatValue(mark, format)}
+              {markLabel === "mean" ? L.mean : L.median} {formatValue(mark, format)}
             </text>
           </g>
         )}

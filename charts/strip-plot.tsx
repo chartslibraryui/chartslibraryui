@@ -9,6 +9,7 @@ import { formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
 import { linearScale, valueDomain } from "./core/scale";
 import { textWidth, truncate } from "./core/text";
+import { useWords } from "./core/words";
 
 export interface StripPlotProps extends FrameProps {
   /** Rows to draw, one object per row. See the Data section for the shape. */
@@ -30,6 +31,7 @@ export interface StripPlotProps extends FrameProps {
  * how few points there are. Points are jittered vertically (deterministically) to reduce overlap.
  */
 export function StripPlot({ data, group, value, format, median = true, zero = false, height: hProp, ...frame }: StripPlotProps) {
+  const L = useWords(frame.words);
   const { groups, issues } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { groups: [] as { name: string; values: number[] }[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
@@ -57,8 +59,8 @@ export function StripPlot({ data, group, value, format, median = true, zero = fa
   const table = {
     columns: [
       { key: "group", label: group },
-      { key: "n", label: "Count", align: "right" as const },
-      { key: "median", label: "Median", align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
+      { key: "n", label: L.count, align: "right" as const },
+      { key: "median", label: L.median, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
       { key: "min", label: "Min", align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
       { key: "max", label: "Max", align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
     ],
@@ -79,6 +81,7 @@ export function StripPlot({ data, group, value, format, median = true, zero = fa
 }
 
 function StripInner({ width, height, groups, format, median, zero }: { width: number; height: number; groups: { name: string; values: number[] }[]; format?: FormatInput; median: boolean; zero: boolean }) {
+  const L = useWords();
   const pts = useMemo(
     () =>
       groups.flatMap((g, gi) =>
@@ -142,7 +145,7 @@ function StripInner({ width, height, groups, format, median, zero }: { width: nu
           y={cy(ap.gi)}
           width={width}
           height={height}
-          data={{ title: groups[ap.gi].name, rows: [{ label: "Value", value: formatValue(ap.v, format, { context: "tooltip" }) }], footer: median ? "Vertical tick = median" : undefined }}
+          data={{ title: groups[ap.gi].name, rows: [{ label: L.value, value: formatValue(ap.v, format, { context: "tooltip" }) }], footer: median ? "Vertical tick = median" : undefined }}
         />
       )}
     </>

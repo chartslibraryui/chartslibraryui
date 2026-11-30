@@ -75,7 +75,7 @@ export function RadarChart({ data, axis, series, format, max: maxProp, height: h
 
 function Inner(p: { width: number; height: number; axes: string[]; values: (number | null)[][]; shown: RadarSeries[]; hidden: Set<string>; focus: string | null; max: number; ticks: number[]; format?: FormatInput }) {
   const { width, height, axes } = p;
-  const { active, setActive, keyProps } = useActiveIndex(axes.length);
+  const { active, setActive, keyProps } = useActiveIndex(axes.length, { describe: (i) => ({ label: String(axes[i]) }) });
   const cx = width / 2;
   const cy = height / 2;
   const r = Math.max(30, Math.min(width / 2 - 70, height / 2 - 28));
