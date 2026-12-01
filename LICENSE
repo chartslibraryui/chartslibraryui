@@ -1,8 +1,5 @@
 MIT License
 
-This license applies to the free ChartslibraryUI components: the files in registry/charts/core/ and every chart
-listed with tier "free" in content/catalog.ts. Pro components are licensed separately (see LICENSE-PRO.md).
-
 Copyright (c) 2026 ChartslibraryUI
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
