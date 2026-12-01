@@ -195,7 +195,10 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 
 - [`llms.txt`](https://chartslibraryui.com/llms.txt) and [`charts.json`](https://chartslibraryui.com/charts.json) describe every chart, its props and when to use it.
 - The [agent skill](./skills/chartslibraryui/SKILL.md) teaches Claude Code, Cursor or Codex to choose a chart and install it. Copy `skills/chartslibraryui` into `.claude/skills/` (or your agent's skills folder).
+- **MCP server:** `https://chartslibraryui.com/api/mcp` (Streamable HTTP, free, no sign-in). Tools: `search_charts`, `list_charts`, `get_chart`, `get_source`. Setup for Claude Code, Cursor, VS Code and Codex: [chartslibraryui.com/docs/mcp](https://chartslibraryui.com/docs/mcp). Listed in the official MCP Registry as `com.chartslibraryui/charts`.
 - Guide: [chartslibraryui.com/docs/ai-agents](https://chartslibraryui.com/docs/ai-agents).
+
+<a href="https://serverdex.io/server/com-chartslibraryui-charts?utm_source=badge"><img src="https://serverdex.io/brand/badge.svg" alt="ChartslibraryUI — listed on Serverdex" width="123" height="40" loading="lazy"></a>
 
 ## Charts
 
@@ -279,6 +282,7 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 
 How each chart type works, when to use it and how to build one:
 
+- [Better Charts in Lovable, Bolt and v0: How to Add ChartslibraryUI](https://chartslibraryui.com/guides/charts-in-lovable-bolt-v0)
 - [shadcn Combo Chart: Bars and a Line Together, Without a Dual Axis](https://chartslibraryui.com/guides/shadcn-combo-chart)
 - [shadcn Candlestick Chart: OHLC Prices in a shadcn Project](https://chartslibraryui.com/guides/shadcn-candlestick-chart)
 - [shadcn Waterfall Chart: Options, Pitfalls and How to Install One](https://chartslibraryui.com/guides/shadcn-waterfall-chart)
@@ -306,6 +310,7 @@ Building dashboards:
 - [Data Visualization in the Age of AI: When Anyone Can Make a Chart, Trust Is the Hard Part](https://chartslibraryui.com/guides/data-visualization-in-the-age-of-ai)
 - [How to Make an AI-Built Dashboard Look Professional](https://chartslibraryui.com/guides/make-ai-built-dashboards-look-professional)
 - [Build a React Dashboard with Claude Code or Cursor (Charts That Stay Consistent)](https://chartslibraryui.com/guides/build-a-dashboard-with-claude-code)
+- [The Best Chart MCP Servers in 2027 (Images, Videos and React Code)](https://chartslibraryui.com/guides/best-chart-mcp-servers-2027)
 - [Recharts Waterfall Chart: Why the Transparent-Bar Trick Breaks Below Zero](https://chartslibraryui.com/guides/recharts-waterfall-chart-negative-values)
 
 ## ChartslibraryUI Pro
