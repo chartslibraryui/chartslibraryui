@@ -1,5 +1,5 @@
 "use client";
-// radar-chart.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
+// radar-chart.tsx · ChartslibraryUI 1.3.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo, type PointerEvent } from "react";
 import { color as tokens } from "./core/color";

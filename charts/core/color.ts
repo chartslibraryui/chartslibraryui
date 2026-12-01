@@ -1,4 +1,4 @@
-// core/color.ts · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
+// core/color.ts · ChartslibraryUI 1.3.0 · MIT License · https://chartslibraryui.com
 /**
  * Colour roles. Every colour is a CSS variable defined in charts.css, so light/dark and brand changes happen in CSS.
  *
@@ -27,6 +27,9 @@ export const color = {
   bad: "var(--clui-bad)",
   goodText: "var(--clui-good-text)",
   badText: "var(--clui-bad-text)",
+  /** Status colour for "degraded" / "at risk"; always pair it with a word or a mark, never colour alone. */
+  warn: "var(--clui-warn)",
+  warnText: "var(--clui-warn-text)",
   neutral: "var(--clui-neutral)",
   total: "var(--clui-total)",
   forecast: "var(--clui-forecast-bg)",

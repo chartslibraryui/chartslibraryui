@@ -1,5 +1,5 @@
 "use client";
-// step-line-chart.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
+// step-line-chart.tsx · ChartslibraryUI 1.3.0 · MIT License · https://chartslibraryui.com
 
 import { SeriesChart, type SeriesChartProps } from "./core/series";
 

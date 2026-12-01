@@ -13,7 +13,7 @@
   <a href="https://chartslibraryui.com/docs/installation"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-111111?style=flat-square"></a>
   <img alt="React 18 and 19" src="https://img.shields.io/badge/React-18%20%7C%2019-111111?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-111111?style=flat-square">
-  <img alt="35 free charts" src="https://img.shields.io/badge/free%20charts-35-2f6bff?style=flat-square">
+  <img alt="39 free charts" src="https://img.shields.io/badge/free%20charts-39-2f6bff?style=flat-square">
   <a href="https://github.com/chartslibraryui/chartslibraryui/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/chartslibraryui/chartslibraryui?style=flat-square&color=111111"></a>
 </p>
 
@@ -29,9 +29,9 @@
   <a href="https://chartslibraryui.com/pricing"><b>Pro</b></a>
 </p>
 
-**React charts for the dashboards you're actually building.** ChartslibraryUI is a set of 65 chart components for finance, SaaS and product analytics: trends, comparisons, parts of a whole, distributions, KPIs and tables. Every chart is **one `.tsx` file** on a small shared core, with **no chart library underneath** and React as the only dependency. Install it with the shadcn CLI or copy the file: it is source you own.
+**React charts for the dashboards you're actually building.** ChartslibraryUI is a set of 71 chart components for finance, SaaS and product analytics: trends, comparisons, parts of a whole, distributions, KPIs and tables. Every chart is **one `.tsx` file** on a small shared core, with **no chart library underneath** and React as the only dependency. Install it with the shadcn CLI or copy the file: it is source you own.
 
-This repository holds the **35 free, MIT-licensed charts**. The 30 [Pro](https://chartslibraryui.com/pricing) charts and dashboard blocks (waterfall, variance, cohort heatmap, pacing, fan chart and more) are not in this repository.
+This repository holds the **39 free, MIT-licensed charts**. The 32 [Pro](https://chartslibraryui.com/pricing) charts and dashboard blocks (waterfall, variance, cohort heatmap, pacing, fan chart and more) are not in this repository.
 
 ## Showcase
 
@@ -198,7 +198,7 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 
 ## Charts
 
-35 free charts, grouped by what they show. [Browse them live →](https://chartslibraryui.com/charts)
+39 free charts, grouped by what they show. [Browse them live →](https://chartslibraryui.com/charts)
 
 ### Trend
 
@@ -246,6 +246,8 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 | [Histogram](https://chartslibraryui.com/charts/histogram) | The shape of one distribution, with automatic binning and a median marker. | [`histogram.tsx`](./charts/histogram.tsx) |
 | [Strip plot](https://chartslibraryui.com/charts/strip-plot) | Every observation visible by group, with the median marked. | [`strip-plot.tsx`](./charts/strip-plot.tsx) |
 | [Population pyramid](https://chartslibraryui.com/charts/population-pyramid) | Two distributions back to back on one shared scale, such as headcount by age and gender. | [`population-pyramid.tsx`](./charts/population-pyramid.tsx) |
+| [Violin plot](https://chartslibraryui.com/charts/violin-plot) | The shape of a distribution per group, with median and middle half inside; shows two peaks a box plot hides. | [`violin-plot.tsx`](./charts/violin-plot.tsx) |
+| [Correlation matrix](https://chartslibraryui.com/charts/correlation-matrix) | How strongly each pair of metrics moves together, from -1 to +1, computed from your raw rows. | [`correlation-matrix.tsx`](./charts/correlation-matrix.tsx) |
 
 ### KPIs & tables
 
@@ -265,11 +267,18 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 |---|---|---|
 | [Burndown chart](https://chartslibraryui.com/charts/burndown-chart) | Work remaining (or done) against the ideal pace, with the finish projected from the pace so far. | [`burndown-chart.tsx`](./charts/burndown-chart.tsx) |
 
+### Grids & calendars
+
+| Chart | What it's for | File |
+|---|---|---|
+| [Confusion matrix](https://chartslibraryui.com/charts/confusion-matrix) | Actual vs predicted classes for a classifier, with recall per row, precision per column and accuracy. | [`confusion-matrix.tsx`](./charts/confusion-matrix.tsx) |
+| [Uptime chart](https://chartslibraryui.com/charts/uptime-chart) | Status-page bars per service per day, operational, degraded or down, with uptime and an SLO target. | [`uptime-chart.tsx`](./charts/uptime-chart.tsx) |
+
 ## ChartslibraryUI Pro
 
-[Pro](https://chartslibraryui.com/pricing) adds 30 analytical and financial charts and dashboard blocks, delivered as source under a commercial license:
+[Pro](https://chartslibraryui.com/pricing) adds 32 analytical and financial charts and dashboard blocks, delivered as source under a commercial license:
 
-[Waterfall chart](https://chartslibraryui.com/charts/waterfall-chart) · [Variance chart](https://chartslibraryui.com/charts/variance-chart) · [Variance trend](https://chartslibraryui.com/charts/variance-trend-chart) · [Bullet chart](https://chartslibraryui.com/charts/bullet-chart) · [Football field](https://chartslibraryui.com/charts/football-field-chart) · [Pareto chart](https://chartslibraryui.com/charts/pareto-chart) · [Actual vs forecast](https://chartslibraryui.com/charts/actual-vs-forecast-chart) · [Fan chart](https://chartslibraryui.com/charts/fan-chart) · [Pacing chart](https://chartslibraryui.com/charts/pacing-chart) · [Heatmap](https://chartslibraryui.com/charts/heatmap) · [Cohort heatmap](https://chartslibraryui.com/charts/cohort-heatmap) · [Calendar heatmap](https://chartslibraryui.com/charts/calendar-heatmap) · [Candlestick chart](https://chartslibraryui.com/charts/candlestick-chart) · [Box plot](https://chartslibraryui.com/charts/box-plot) · [Dumbbell chart](https://chartslibraryui.com/charts/dumbbell-chart) · [Funnel chart](https://chartslibraryui.com/charts/funnel-chart) · [Sankey chart](https://chartslibraryui.com/charts/sankey-chart) · [Mix shift chart](https://chartslibraryui.com/charts/mix-shift-chart) · [Budget vs actual board](https://chartslibraryui.com/charts/budget-vs-actual-board) · [SaaS metrics board](https://chartslibraryui.com/charts/saas-metrics-board) · [P&L summary](https://chartslibraryui.com/charts/pnl-summary) · [Bump chart](https://chartslibraryui.com/charts/bump-chart) · [Marimekko chart](https://chartslibraryui.com/charts/marimekko-chart) · [Gantt chart](https://chartslibraryui.com/charts/gantt-chart) · [Ridgeline plot](https://chartslibraryui.com/charts/ridgeline-plot) · [Retention curve](https://chartslibraryui.com/charts/retention-curve) · [Runway chart](https://chartslibraryui.com/charts/runway-chart) · [Break-even chart](https://chartslibraryui.com/charts/break-even-chart) · [Control chart](https://chartslibraryui.com/charts/control-chart) · [Concentration curve](https://chartslibraryui.com/charts/concentration-curve)
+[Waterfall chart](https://chartslibraryui.com/charts/waterfall-chart) · [Variance chart](https://chartslibraryui.com/charts/variance-chart) · [Variance trend](https://chartslibraryui.com/charts/variance-trend-chart) · [Bullet chart](https://chartslibraryui.com/charts/bullet-chart) · [Football field](https://chartslibraryui.com/charts/football-field-chart) · [Pareto chart](https://chartslibraryui.com/charts/pareto-chart) · [Actual vs forecast](https://chartslibraryui.com/charts/actual-vs-forecast-chart) · [Fan chart](https://chartslibraryui.com/charts/fan-chart) · [Pacing chart](https://chartslibraryui.com/charts/pacing-chart) · [Heatmap](https://chartslibraryui.com/charts/heatmap) · [Cohort heatmap](https://chartslibraryui.com/charts/cohort-heatmap) · [Calendar heatmap](https://chartslibraryui.com/charts/calendar-heatmap) · [Candlestick chart](https://chartslibraryui.com/charts/candlestick-chart) · [Box plot](https://chartslibraryui.com/charts/box-plot) · [Dumbbell chart](https://chartslibraryui.com/charts/dumbbell-chart) · [Funnel chart](https://chartslibraryui.com/charts/funnel-chart) · [Sankey chart](https://chartslibraryui.com/charts/sankey-chart) · [Mix shift chart](https://chartslibraryui.com/charts/mix-shift-chart) · [Budget vs actual board](https://chartslibraryui.com/charts/budget-vs-actual-board) · [SaaS metrics board](https://chartslibraryui.com/charts/saas-metrics-board) · [P&L summary](https://chartslibraryui.com/charts/pnl-summary) · [Bump chart](https://chartslibraryui.com/charts/bump-chart) · [Marimekko chart](https://chartslibraryui.com/charts/marimekko-chart) · [Gantt chart](https://chartslibraryui.com/charts/gantt-chart) · [Ridgeline plot](https://chartslibraryui.com/charts/ridgeline-plot) · [Retention curve](https://chartslibraryui.com/charts/retention-curve) · [Runway chart](https://chartslibraryui.com/charts/runway-chart) · [Break-even chart](https://chartslibraryui.com/charts/break-even-chart) · [Control chart](https://chartslibraryui.com/charts/control-chart) · [Concentration curve](https://chartslibraryui.com/charts/concentration-curve) · [ROC curve](https://chartslibraryui.com/charts/roc-curve) · [Cumulative flow diagram](https://chartslibraryui.com/charts/cumulative-flow-chart)
 
 One-time payment, no subscription. Pro code is not in this repository.
 

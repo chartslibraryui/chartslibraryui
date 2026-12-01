@@ -1,5 +1,5 @@
 "use client";
-// table-chart.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
+// table-chart.tsx · ChartslibraryUI 1.3.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";

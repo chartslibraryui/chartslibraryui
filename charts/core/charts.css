@@ -1,4 +1,4 @@
-/* ChartslibraryUI 1.2.0 · MIT License */
+/* ChartslibraryUI 1.3.0 · MIT License */
 /*
  * ChartslibraryUI chart theme. Import once, e.g. in your root layout:
  *   import "@/components/charts/core/charts.css";
@@ -45,6 +45,8 @@
   --clui-bad: #dc3c3d;
   --clui-good-text: #006c10;
   --clui-bad-text: #b3261e;
+  --clui-warn: #e8a800;
+  --clui-warn-text: #8a6100;
   --clui-forecast-bg: rgba(25, 25, 25, 0.035);
   --clui-partial-bg: rgba(25, 25, 25, 0.025);
   --clui-tooltip-bg: #ffffff;
@@ -118,6 +120,8 @@
   --clui-bad: #eb6263;
   --clui-good-text: #53c556;
   --clui-bad-text: #f28b8b;
+  --clui-warn: #f5c04a;
+  --clui-warn-text: #f5c04a;
   --clui-forecast-bg: rgba(255, 255, 255, 0.045);
   --clui-partial-bg: rgba(255, 255, 255, 0.03);
   --clui-tooltip-bg: #232323;
@@ -187,6 +191,8 @@
   --clui-bad: #dc3c3d;
   --clui-good-text: #006c10;
   --clui-bad-text: #b3261e;
+  --clui-warn: #e8a800;
+  --clui-warn-text: #8a6100;
   --clui-forecast-bg: rgba(25, 25, 25, 0.035);
   --clui-partial-bg: rgba(25, 25, 25, 0.025);
   --clui-tooltip-bg: #ffffff;
@@ -263,6 +269,8 @@
     --clui-bad: #eb6263;
     --clui-good-text: #53c556;
     --clui-bad-text: #f28b8b;
+  --clui-warn: #f5c04a;
+  --clui-warn-text: #f5c04a;
     --clui-forecast-bg: rgba(255, 255, 255, 0.045);
     --clui-partial-bg: rgba(255, 255, 255, 0.03);
     --clui-tooltip-bg: #232323;

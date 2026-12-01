@@ -42,6 +42,10 @@ body:
         - Population pyramid
         - Burndown chart
         - Likert chart
+        - Violin plot
+        - Correlation matrix
+        - Confusion matrix
+        - Uptime chart
         - Core / theme
         - Other
     validations:

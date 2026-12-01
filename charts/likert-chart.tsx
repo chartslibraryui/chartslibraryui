@@ -1,5 +1,5 @@
 "use client";
-// likert-chart.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
+// likert-chart.tsx · ChartslibraryUI 1.3.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo, type PointerEvent } from "react";
 import { AXIS_FONT } from "./core/axis";

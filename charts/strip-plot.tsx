@@ -1,5 +1,5 @@
 "use client";
-// strip-plot.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
+// strip-plot.tsx · ChartslibraryUI 1.3.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo, type PointerEvent } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
