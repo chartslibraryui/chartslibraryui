@@ -1,5 +1,5 @@
 "use client";
-// slope-chart.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
+// slope-chart.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo } from "react";
 import { AXIS_FONT, placeEndLabels } from "./core/axis";

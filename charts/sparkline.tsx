@@ -1,5 +1,5 @@
 "use client";
-// sparkline.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
+// sparkline.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
 
 import { useWidth } from "./core/frame";
 import { linePath, areaPath, type MaybePoint } from "./core/path";

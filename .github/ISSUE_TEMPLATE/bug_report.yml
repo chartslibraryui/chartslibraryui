@@ -36,6 +36,12 @@ body:
         - Lollipop chart
         - Gauge chart
         - Radar chart
+        - Sunburst chart
+        - Radial bar chart
+        - Timeline chart
+        - Population pyramid
+        - Burndown chart
+        - Likert chart
         - Core / theme
         - Other
     validations:

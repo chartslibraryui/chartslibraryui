@@ -1,5 +1,5 @@
 "use client";
-// kpi-tile.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
+// kpi-tile.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
 
 import type { ReactNode } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";

@@ -1,4 +1,4 @@
-// core/format.ts · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
+// core/format.ts · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
 /**
  * Number and date formatting shared by every chart: axes, tooltips, labels, legends, tables and KPI tiles.
  *

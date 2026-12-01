@@ -1,5 +1,5 @@
 "use client";
-// stacked-area-chart.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
+// stacked-area-chart.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
 
 import { SeriesChart, type SeriesChartProps } from "./core/series";
 

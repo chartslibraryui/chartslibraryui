@@ -1,5 +1,5 @@
 "use client";
-// diverging-bar-chart.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
+// diverging-bar-chart.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
 
 import { BarsChart, type BarChartBaseProps } from "./core/bars";
 

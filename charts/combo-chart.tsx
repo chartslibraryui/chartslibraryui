@@ -1,5 +1,5 @@
 "use client";
-// combo-chart.tsx · ChartslibraryUI 1.1.0 · MIT License · https://chartslibraryui.com
+// combo-chart.tsx · ChartslibraryUI 1.2.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo, type PointerEvent } from "react";
 import { XLabels, YGrid, axisWidth } from "./core/axis";
