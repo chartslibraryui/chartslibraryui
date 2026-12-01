@@ -528,7 +528,7 @@ function FrameBody(props: ChartFrameProps) {
           <DataTable table={table} maxHeight={Math.max(height, 200)} />
         ) : measured > 0 ? (
           <ChartBoundary height={height}>
-            <div style={{ position: "relative", width: plotWidth, height: height || undefined }}>
+            <div style={{ position: "relative", width: plotWidth, minHeight: height || undefined }}>
               {children({ width: plotWidth, height })}
             </div>
           </ChartBoundary>
