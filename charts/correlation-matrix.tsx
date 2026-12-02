@@ -1,5 +1,5 @@
 "use client";
-// correlation-matrix.tsx · ChartslibraryUI 1.3.0 · MIT License · https://chartslibraryui.com
+// correlation-matrix.tsx · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
 
 import { useMemo } from "react";
 import { AXIS_FONT } from "./core/axis";
