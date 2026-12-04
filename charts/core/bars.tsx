@@ -1,4 +1,4 @@
-// core/bars.tsx · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// core/bars.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 "use client";
 
 /**
@@ -7,7 +7,7 @@
  */
 
 import { useMemo, type PointerEvent } from "react";
-import { AXIS_FONT, RefLine, XGrid, XLabels, YGrid, axisWidth } from "./axis";
+import { AXIS_FONT, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels, type LabelMode } from "./axis";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf, type Favorable } from "./color";
 import { checkRows, column, type Issue, type Row } from "./data";
 import { formatValue, labelFormatter, tickFormatter, type FormatInput } from "./format";
@@ -34,8 +34,13 @@ export interface BarChartBaseProps extends FrameProps {
   x: string;
   series: SeriesInput[];
   format?: FormatInput;
-  /** Category values to emphasise (single series). Others are grey. */
+  /**
+   * Categories to emphasise, e.g. the selected month. With one series the others turn grey; with several
+   * series (or colour by sign) the other categories are muted.
+   */
   highlight?: string | string[];
+  /** Category labels on a crowded axis: "auto" wraps, then rotates, then skips (vertical bars). See LabelMode. */
+  labelMode?: LabelMode;
   /** Sort categories by value (single series) or total (stacked). */
   sort?: "none" | "asc" | "desc";
   /** Value labels at bar ends. "auto" shows them when they fit. */
@@ -77,6 +82,7 @@ export function BarsChart(
     favorable = "up",
     legend,
     maxBarSize = 24,
+    labelMode = "auto",
     layout,
     orientation,
     summaryName,
@@ -225,6 +231,7 @@ export function BarsChart(
           colorBySign,
           favorable,
           maxBarSize,
+          labelMode,
           focus: toggle.focus,
           rawCols: cols,
         };
@@ -257,15 +264,20 @@ interface PlotP {
   colorBySign: boolean;
   favorable: Favorable;
   maxBarSize: number;
+  labelMode: LabelMode;
   focus: string | null;
   rawCols: Record<string, (number | null)[]>;
 }
 
 function fillFor(p: PlotP, seg: Seg, cat: string) {
+  if (p.hl && !p.hl.has(cat) && (p.visible.length === 1 || p.colorBySign)) return "var(--clui-context)";
   if (p.colorBySign) return toneColor(toneOf(seg.raw, p.favorable));
-  if (p.hl && p.visible.length === 1) return p.hl.has(cat) ? p.colors[seg.key] : "var(--clui-context)";
   return p.colors[seg.key];
 }
+
+/** Muted when another series is focused (legend hover) or, with several series, another category is highlighted. */
+const isDim = (p: PlotP, s: Seg, cat: string) =>
+  (p.focus !== null && p.focus !== s.key) || (!!p.hl && !p.hl.has(cat) && p.visible.length > 1 && !p.colorBySign);
 
 function tooltipFor(p: PlotP, i: number, L: ChartWords) {
   const rows: TooltipRow[] = p.segs[i].map((s) => ({
@@ -325,7 +337,8 @@ function VerticalPlot(p: PlotP) {
   const right = width - 8;
   const hasMarkerRow = p.partialIndex >= 0 || p.forecastIndex >= 0;
   const top = hasMarkerRow ? 22 : 16;
-  const bottom = height - 24;
+  const plan = planXLabels(cats, ((right - left) / Math.max(1, n + 0.15)), p.labelMode);
+  const bottom = height - 24 - plan.extra;
   const y = linearScale(domain, [bottom, top]);
   const band = bandScale(n, [left, right], { paddingInner: 0.3, paddingOuter: 0.15 });
   const groups = p.layout === "grouped" ? p.visible.length : 1;
@@ -356,6 +369,7 @@ function VerticalPlot(p: PlotP) {
           positions={cats.map((_, i) => band(i) + band.bandwidth / 2)}
           labels={cats}
           y={bottom + 17}
+          plan={plan}
           maxLabelWidth={Math.max(40, band.step * 3)}
           anchorEnds
           x0={left - 8}
@@ -406,7 +420,7 @@ function VerticalPlot(p: PlotP) {
                 const fill = fillFor(p, s, cats[i]);
                 const style = markStyle(p, i, fill);
                 const d = isOuter ? barPath(bx, y0, w, h, 4, up ? "up" : "down") : `M${bx},${y0}h${w}v${h}h${-w}Z`;
-                const dim = p.focus !== null && p.focus !== s.key;
+                const dim = isDim(p, s, cats[i]);
                 return <path key={s.key} d={d} style={style} className={`clui-mark${dim ? " clui-dim" : ""}`} />;
               })}
               {labelFits &&
@@ -457,7 +471,8 @@ function HorizontalPlot(p: PlotP) {
   const fmtLabel = labelFmt(p);
   const { width, height, n, cats } = p;
   const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
-  const labelCol = Math.min(Math.max(...cats.map((c) => textWidth(c, AXIS_FONT)), 20) + 12, Math.max(80, width * 0.38));
+  // the label column takes what the longest label needs, up to half a narrow chart (a little less on wide ones)
+  const labelCol = Math.min(Math.max(...cats.map((c) => textWidth(c, AXIS_FONT)), 20) + 16, Math.max(96, width * (width < 560 ? 0.5 : 0.42)));
   const left = labelCol;
   const hasNeg = p.values.some((v) => v < 0);
   const showAxis = p.labels === false || p.layout === "grouped" || p.layout === "stacked100";
@@ -529,7 +544,7 @@ function HorizontalPlot(p: PlotP) {
                 w = Math.max(w, 1);
                 const fill = fillFor(p, s, cats[i]);
                 const d = isOuter ? barPath(x0, by, w, h, 4, rightward ? "right" : "left") : `M${x0},${by}h${w}v${h}h${-w}Z`;
-                const dim = p.focus !== null && p.focus !== s.key;
+                const dim = isDim(p, s, cats[i]);
                 return <path key={s.key} d={d} style={markStyle(p, i, fill)} className={`clui-mark${dim ? " clui-dim" : ""}`} />;
               })}
               {!showAxis && cat.some((s) => s.v !== null) && (

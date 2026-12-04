@@ -1,4 +1,4 @@
-// core/series.tsx · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// core/series.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 "use client";
 
 /**
@@ -58,6 +58,8 @@ export interface SeriesChartProps extends FrameProps {
   curve?: Curve;
   /** Series key(s) to emphasise; others are drawn as grey context. */
   highlight?: string | string[];
+  /** x value(s) to emphasise, e.g. the selected month: shaded behind the lines and marked in the tooltip. */
+  highlightX?: string | number | Date | (string | number | Date)[];
   /** First x value that is a forecast. From there on lines are dashed and the region is shaded. */
   forecastFrom?: string | number | Date;
   /** First x value that is an incomplete period (e.g. month to date). */
@@ -120,6 +122,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     format,
     curve = "linear",
     highlight,
+    highlightX,
     forecastFrom,
     partialFrom,
     zero = true,
@@ -217,6 +220,15 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
 
   const fIndex = indexFrom(rows.map((r) => r?.[x]), times, forecastFrom);
   const pIndex = indexFrom(rows.map((r) => r?.[x]), times, partialFrom);
+  const hxIndexes = (highlightX === undefined ? [] : Array.isArray(highlightX) ? highlightX : [highlightX])
+    .map((v) => {
+      if (times) {
+        const t = parseDate(v);
+        return t === null ? -1 : times.indexOf(t);
+      }
+      return rows.findIndex((r) => String(r?.[x]) === String(v));
+    })
+    .filter((i) => i >= 0);
   const splitAt = fIndex > 0 ? fIndex : pIndex > 0 ? pIndex : -1;
 
   const allValues: number[] = [];
@@ -297,6 +309,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
           xLabel={xLabel}
           focus={toggle.focus}
           highlight={highlight}
+          highlightX={hxIndexes}
         />
       )}
     </ChartFrame>
@@ -356,6 +369,7 @@ interface PlotProps {
   xLabel: (i: number) => string;
   focus: string | null;
   highlight?: string | string[];
+  highlightX: number[];
 }
 
 function SeriesPlot(p: PlotProps) {
@@ -378,7 +392,7 @@ function SeriesPlot(p: PlotProps) {
   const wantEnd =
     p.endLabels ?? (kind === "line" && visible.length >= 2 && visible.length <= 4 && width >= 420);
   const endLabelWidth = wantEnd
-    ? Math.min(140, Math.max(...visible.map((s) => textWidth(s.label!, AXIS_FONT))) + 14)
+    ? Math.min(146, Math.max(...visible.map((s) => textWidth(s.label!, AXIS_FONT))) + 20)
     : 0;
 
   const forecastLabel = p.fIndex > 0 || p.pIndex > 0;
@@ -520,24 +534,34 @@ function SeriesPlot(p: PlotProps) {
         const v = stacked ? stack!.tops[o.s.key][o.i]! : cols[o.s.key][o.i]!;
         return { ...o, y: y(v) };
       });
+    // Lines that end close together get their labels spread apart, each tied to its line by a short leader.
     const placed = placeEndLabels(
       items.map((o) => o.y),
-      13,
+      14,
       top,
       bottom,
+      48,
     );
     if (placed) {
-      endLabelEls = items.map((o, k) => (
-        <text
-          key={o.s.key}
-          x={xs[o.i] + 8}
-          y={placed[k]}
-          dy="0.32em"
-          className={`clui-label clui-halo${isDim(o.s.key) ? " clui-dim" : ""}`}
-        >
-          {o.s.label}
-        </text>
-      ));
+      const moved = items.some((o, k) => Math.abs(placed[k] - o.y) > 3);
+      endLabelEls = items.map((o, k) => {
+        const x0 = xs[o.i];
+        const tx = x0 + (moved ? 14 : 8);
+        return (
+          <g key={o.s.key} className={isDim(o.s.key) ? "clui-dim" : undefined}>
+            {moved && (
+              <path
+                d={`M${x0 + 3},${o.y}C${x0 + 8},${o.y} ${x0 + 6},${placed[k]} ${tx - 2},${placed[k]}`}
+                fill="none"
+                style={{ stroke: colors[o.s.key], strokeWidth: 1, opacity: 0.7 }}
+              />
+            )}
+            <text x={tx} y={placed[k]} dy="0.32em" className="clui-label clui-halo">
+              {o.s.label}
+            </text>
+          </g>
+        );
+      });
     }
   }
 
@@ -588,6 +612,11 @@ function SeriesPlot(p: PlotProps) {
           <PeriodShade x0={px} x1={fx ?? right} top={top - 14} bottom={bottom} label="Partial" kind="partial" />
         )}
         <YGrid ticks={ticks} y={y} x0={left} x1={right} format={fmtTick} />
+        {p.highlightX.map((i) => {
+          const half = n > 1 ? Math.abs((xs[Math.min(n - 1, i + 1)] - xs[Math.max(0, i - 1)]) / (i === 0 || i === n - 1 ? 2 : 4)) : 12;
+          const w = Math.max(10, Math.min(half * 2, 48));
+          return <rect key={`hx${i}`} x={xs[i] - w / 2} y={top} width={w} height={bottom - top} rx={3} style={{ fill: "var(--clui-grid)" }} aria-hidden />;
+        })}
         {xAxis}
         {p.references.map((r, i) => (
           <RefLine key={i} y={y(r.value)} x0={left} x1={right} label={r.label} />

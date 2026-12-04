@@ -1,4 +1,4 @@
-// core/scale.ts · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// core/scale.ts · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 /** Minimal scales: linear, band, point and UTC time. Pure functions, no dependencies. */
 import type { DateGrain } from "./format";
 

@@ -1,5 +1,5 @@
 "use client";
-// small-multiples.tsx · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// small-multiples.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo, useState } from "react";
 import { color as tokens } from "./core/color";

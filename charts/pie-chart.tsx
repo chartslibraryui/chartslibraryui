@@ -1,5 +1,5 @@
 "use client";
-// pie-chart.tsx · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// pie-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 
 import { DonutChart, type DonutChartProps } from "./donut-chart";
 

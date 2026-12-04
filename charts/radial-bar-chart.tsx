@@ -1,5 +1,5 @@
 "use client";
-// radial-bar-chart.tsx · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// radial-bar-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo } from "react";
 import { color as tokens } from "./core/color";

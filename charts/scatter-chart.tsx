@@ -1,5 +1,5 @@
 "use client";
-// scatter-chart.tsx · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// scatter-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 
 import { useMemo, type PointerEvent } from "react";
 import { AXIS_FONT, XGrid, YGrid, axisWidth } from "./core/axis";

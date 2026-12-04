@@ -1,4 +1,4 @@
-// core/format.ts · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// core/format.ts · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 /**
  * Number and date formatting shared by every chart: axes, tooltips, labels, legends, tables and KPI tiles.
  *
@@ -39,20 +39,54 @@ const MINUS = "−";
 const MAGNITUDE_UNITS = new Set(["k", "K", "m", "M", "mm", "MM", "bn", "b", "B", "tn", "T"]);
 const TIGHT_UNITS = new Set(["x", "×", "%", "‰", "°"]);
 
+/** App-wide format defaults (locale, currency), set once by <ChartsProvider> or setFormatDefaults(). */
+export interface FormatDefaults {
+  locale?: string;
+  currency?: string;
+}
+let DEFAULTS: FormatDefaults = {};
+
+/** Sets the locale and currency every chart uses unless its format says otherwise. <ChartsProvider> calls this. */
+export function setFormatDefaults(d: FormatDefaults) {
+  DEFAULTS = { ...d };
+}
+export const formatDefaults = (): FormatDefaults => DEFAULTS;
+
+const withDefaults = (spec: FormatSpec): FormatSpec => ({
+  ...spec,
+  locale: spec.locale ?? DEFAULTS.locale,
+  currency: spec.currency ?? DEFAULTS.currency,
+});
+
 export function resolveFormat(input?: FormatInput): FormatSpec | ((value: number) => string) {
   if (typeof input === "function") return input;
-  if (!input) return { kind: "number" };
+  if (!input) return withDefaults({ kind: "number" });
   if (typeof input === "string") {
     switch (input) {
       case "compact":
-        return { kind: "number", compact: true };
+        return withDefaults({ kind: "number", compact: true });
       case "currency-compact":
-        return { kind: "currency", compact: true };
+        return withDefaults({ kind: "currency", compact: true });
       default:
-        return { kind: input };
+        return withDefaults({ kind: input });
     }
   }
-  return { kind: "number", ...input };
+  return withDefaults({ kind: "number", ...input });
+}
+
+const minorCache = new Map<string, number>();
+/** Decimals a currency uses for cents: 2 for USD and EUR, 0 for JPY. */
+function currencyDigits(currency = "USD"): number {
+  let d = minorCache.get(currency);
+  if (d === undefined) {
+    try {
+      d = new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+    } catch {
+      d = 2;
+    }
+    minorCache.set(currency, d);
+  }
+  return d;
 }
 
 interface Magnitude {
@@ -94,6 +128,14 @@ function defaultDecimals(spec: FormatSpec, scaledAbs: number, compacted: boolean
       return 1;
     case "pp":
       return 1;
+    case "currency": {
+      // Money keeps its own decimals, so one chart never mixes "€386.6" and "€7.15": cents in tooltips and
+      // tables, whole amounts on labels from 100 up, and never a single decimal.
+      if (compacted) return scaledAbs < 100 ? 1 : 0;
+      if (Number.isInteger(scaledAbs)) return 0;
+      if (context === "table" || context === "tooltip") return currencyDigits(spec.currency);
+      return scaledAbs >= 100 ? 0 : currencyDigits(spec.currency);
+    }
     default: {
       if (compacted) return scaledAbs < 100 ? 1 : 0;
       // whole numbers are written whole: "$40", not "$40.0"
@@ -300,7 +342,8 @@ export function formatDate(ms: number, grain: DateGrain = "day", style: "short" 
     case "quarter":
       return `Q${Math.floor(m / 3) + 1} ${y}`;
     case "month":
-      return style === "long" ? `${MONTHS[m]} ${y}` : `${MONTHS[m]} ${String(y).slice(2)}`;
+      // "Mar ’26", never "Mar 26", which reads as a day
+      return style === "long" ? `${MONTHS[m]} ${y}` : `${MONTHS[m]} ’${String(y).slice(2)}`;
     case "week":
     case "day":
     default:

@@ -1,4 +1,4 @@
-// core/axis.tsx · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// core/axis.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 "use client";
 
 import type { ReactNode, SVGProps } from "react";
@@ -102,8 +102,58 @@ export function XGrid({
 }
 
 /**
- * Category or date labels along the bottom. Labels are thinned so they never overlap; hidden labels stay
- * available in the tooltip and the table.
+ * How category labels along the bottom handle a crowded axis. "auto" (default): keep every label on one line if it
+ * fits, else wrap onto two lines, else rotate 45°, and only skip labels as a last resort. "thin" skips labels
+ * (the right choice for dates); "wrap" and "rotate" force that layout.
+ */
+export type LabelMode = "auto" | "thin" | "wrap" | "rotate";
+
+export interface XLabelPlan {
+  mode: "plain" | "thin" | "wrap" | "rotate";
+  /** Extra height the labels need below the usual one-line row (subtract it from the plot's bottom). */
+  extra: number;
+  lines?: string[][];
+}
+
+const ROTATED_MAX = 96;
+
+/** Split a label into at most two lines that each fit `room`; null when it can't be done without cutting words. */
+function wrapTwo(label: string, room: number, force = false): string[] | null {
+  if (textWidth(label, AXIS_FONT) <= room) return [label];
+  const words = label.split(/(?<=[\s/–-])/);
+  let first = "";
+  let k = 0;
+  while (k < words.length && textWidth((first + words[k]).trimEnd(), AXIS_FONT) <= room) first += words[k++];
+  const rest = words.slice(k).join("").trim();
+  if (!first.trim()) return force ? [truncate(label, room, AXIS_FONT)] : null;
+  if (textWidth(rest, AXIS_FONT) <= room) return [first.trim(), rest];
+  return force ? [first.trim(), truncate(rest, room, AXIS_FONT)] : null;
+}
+
+/** Decide how to lay out category labels for bands `step` px apart. Call it before placing the plot's bottom. */
+export function planXLabels(labels: string[], step: number, mode: LabelMode = "auto"): XLabelPlan {
+  const room = Math.max(8, step - 10);
+  const plain = labels.every((l) => textWidth(l, AXIS_FONT) <= room);
+  if (mode === "thin") return { mode: "thin", extra: 0 };
+  if (mode === "auto" && plain) return { mode: "plain", extra: 0 };
+  if (mode === "auto" || mode === "wrap") {
+    const lines = labels.map((l) => wrapTwo(l, room, mode === "wrap"));
+    if (lines.every((l): l is string[] => !!l)) {
+      const two = lines.some((l) => l.length > 1);
+      return { mode: two ? "wrap" : "plain", extra: two ? AXIS_FONT + 2 : 0, lines };
+    }
+  }
+  if (step >= AXIS_FONT + 2 || mode === "rotate") {
+    const longest = Math.min(ROTATED_MAX, Math.max(0, ...labels.map((l) => textWidth(l, AXIS_FONT))));
+    return { mode: "rotate", extra: Math.max(0, Math.ceil(longest * Math.SQRT1_2) - 6) };
+  }
+  return { mode: "thin", extra: 0 };
+}
+
+/**
+ * Category or date labels along the bottom. With a `plan` from planXLabels, crowded labels wrap or rotate;
+ * otherwise (or in "thin" mode) they are thinned so they never overlap. Hidden labels stay available in the
+ * tooltip and the table, and a shortened label keeps its full text as a hover title.
  */
 export function XLabels({
   positions,
@@ -115,10 +165,12 @@ export function XLabels({
   x1,
   ticks = false,
   tickTop,
+  plan,
 }: {
   positions: number[];
   labels: string[];
   y: number;
+  plan?: XLabelPlan;
   maxLabelWidth?: number;
   /** Align first/last label to the plot edges so they don't overflow. */
   anchorEnds?: boolean;
@@ -127,6 +179,36 @@ export function XLabels({
   ticks?: boolean;
   tickTop?: number;
 }) {
+  if (plan?.mode === "wrap" && plan.lines)
+    return (
+      <g className="clui-axis" aria-hidden>
+        {positions.map((px, i) => (
+          <text key={i} x={px} y={y} textAnchor="middle" className="clui-tick">
+            {plan.lines![i].map((line, k) => (
+              <tspan key={k} x={px} dy={k === 0 ? 0 : AXIS_FONT + 2}>
+                {line}
+              </tspan>
+            ))}
+            {plan.lines![i].join(" ") !== labels[i] && <title>{labels[i]}</title>}
+          </text>
+        ))}
+      </g>
+    );
+  if (plan?.mode === "rotate")
+    return (
+      <g className="clui-axis" aria-hidden>
+        {positions.map((px, i) => {
+          const text = truncate(labels[i], ROTATED_MAX, AXIS_FONT);
+          const ty = y - 6;
+          return (
+            <text key={i} x={px + 3} y={ty} textAnchor="end" transform={`rotate(-45 ${px + 3} ${ty})`} className="clui-tick">
+              {text}
+              {text !== labels[i] && <title>{labels[i]}</title>}
+            </text>
+          );
+        })}
+      </g>
+    );
   const shown = labels.map((l) => truncate(l, maxLabelWidth, AXIS_FONT));
   const widths = shown.map((l) => textWidth(l, AXIS_FONT));
   // Where a label would overflow the plot edge, anchor it to the edge; thin using the shifted centres.

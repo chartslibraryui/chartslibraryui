@@ -1,5 +1,5 @@
 "use client";
-// bar-chart.tsx · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// bar-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 
 import { BarsChart, type BarChartBaseProps } from "./core/bars";
 

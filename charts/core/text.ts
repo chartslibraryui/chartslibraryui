@@ -1,4 +1,4 @@
-// core/text.ts · ChartslibraryUI 1.3.1 · MIT License · https://chartslibraryui.com
+// core/text.ts · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 /**
  * Deterministic text measurement. An approximation of a typical UI sans-serif, good to within a few pixels. It is
  * the same on the server, in tests and in the browser, which keeps layouts and screenshots stable.
