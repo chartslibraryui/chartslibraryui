@@ -138,7 +138,7 @@ Recorded from [chartslibraryui.com](https://chartslibraryui.com); light or dark 
 
 **Requirements:** React 18 or 19. TypeScript recommended. No Tailwind or other runtime dependency.
 
-**shadcn CLI** (projects with a `components.json`):
+**shadcn CLI** (projects with a `components.json`; not a shadcn project? Don't run `shadcn init`, see [Add to an existing app](https://chartslibraryui.com/docs/existing-app)):
 
 ```bash
 npx shadcn@latest add https://chartslibraryui.com/r/line-chart.json
@@ -159,6 +159,8 @@ import "@/components/charts/core/charts.css";
 ```
 
 Full guide: [chartslibraryui.com/docs/installation](https://chartslibraryui.com/docs/installation).
+
+**Updating:** the second line of each file names its version. Preview with `--dry-run`, then add again with `--overwrite`. Updating replaces the files, so keep your changes in props, CSS variables or a wrapper component. See [Upgrading](https://chartslibraryui.com/docs/upgrading) and the [changelog](https://chartslibraryui.com/changelog).
 
 ## Usage
 
@@ -195,7 +197,7 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 
 - [`llms.txt`](https://chartslibraryui.com/llms.txt) and [`charts.json`](https://chartslibraryui.com/charts.json) describe every chart, its props and when to use it.
 - The [agent skill](./skills/chartslibraryui/SKILL.md) teaches Claude Code, Cursor or Codex to choose a chart and install it. Copy `skills/chartslibraryui` into `.claude/skills/` (or your agent's skills folder).
-- **MCP server:** `https://chartslibraryui.com/api/mcp` (Streamable HTTP, free, no sign-in). Tools: `search_charts`, `list_charts`, `get_chart`, `get_source`. Setup for Claude Code, Cursor, VS Code and Codex: [chartslibraryui.com/docs/mcp](https://chartslibraryui.com/docs/mcp). Listed in the official MCP Registry as `com.chartslibraryui/charts`.
+- **MCP server:** `https://chartslibraryui.com/api/mcp` (Streamable HTTP, free, no sign-in). Tools: `search_charts`, `list_charts`, `get_chart`, `get_source`, `get_changelog`, `get_setup`. Setup for Claude Code, Cursor, VS Code and Codex: [chartslibraryui.com/docs/mcp](https://chartslibraryui.com/docs/mcp). Listed in the official MCP Registry as `com.chartslibraryui/charts`.
 - Guide: [chartslibraryui.com/docs/ai-agents](https://chartslibraryui.com/docs/ai-agents).
 
 <a href="https://serverdex.io/server/com-chartslibraryui-charts?utm_source=badge"><img src="https://serverdex.io/brand/badge.svg" alt="ChartslibraryUI — listed on Serverdex" width="123" height="40" loading="lazy"></a>
