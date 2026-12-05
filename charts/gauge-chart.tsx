@@ -1,5 +1,5 @@
 "use client";
-// gauge-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// gauge-chart.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { color as tokens, toneOf, toneText, type Favorable } from "./core/color";
 import { isNum, type Issue } from "./core/data";

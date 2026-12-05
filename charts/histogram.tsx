@@ -1,7 +1,7 @@
 "use client";
-// histogram.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// histogram.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { XLabels, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { quantile, readNum, type Issue, type Row } from "./core/data";
@@ -13,9 +13,9 @@ import { linearScale, niceTicks, valueDomain } from "./core/scale";
 import { useWords } from "./core/words";
 import { plural, agree } from "./core/text";
 
-export interface HistogramProps extends FrameProps {
-  /** Raw observations: numbers, or rows with `value` key. */
-  data: (number | null)[] | Row[];
+export interface HistogramProps<T extends object = Row> extends FrameProps {
+  /** Raw observations: numbers, or rows (any object type) with a `value` key. */
+  data: (number | null)[] | T[];
   /** Key of the value when `data` is rows. */
   value?: string;
   /** Number of bins (approximate; edges are rounded). Default: Freedman–Diaconis, clamped to 5–40. */
@@ -71,6 +71,7 @@ export function binValues(values: number[], opts: { bins?: number; binWidth?: nu
  * The shape of one distribution: where values cluster, how spread they are, whether there is a long tail.
  * Needs at least ~30 observations to say anything; for fewer, show the points (strip plot).
  */
+export function Histogram<T extends object = Row>(props: HistogramProps<T>): ReactElement;
 export function Histogram({ data, value, bins: binCount, binWidth, format: formatIn, marker = "median", countLabel: countLabelProp, height = 260, ...frame }: HistogramProps) {
   const format = useFormat(formatIn);
   const L = useWords(frame.words);

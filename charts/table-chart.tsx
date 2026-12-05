@@ -1,7 +1,7 @@
 "use client";
-// table-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// table-chart.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";
 import { downloadCSV } from "./core/frame";
 import type { Row } from "./core/data";
@@ -26,9 +26,9 @@ export interface TableChartColumn {
   width?: number | string;
 }
 
-export interface TableChartProps {
-  /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+export interface TableChartProps<T extends object = Row> {
+  /** Rows to draw, one object per row (any object type, interfaces included). See the Data section for the shape. */
+  data: T[];
   /** Column definitions: key, label, type ("text", "number", "bar", "delta", "sparkline") and format. */
   columns: TableChartColumn[];
   /** Chart title. State the takeaway; it is also the accessible name. */
@@ -53,6 +53,7 @@ export interface TableChartProps {
  * A table that is also a chart: inline bars on a shared scale, signed deltas coloured by `favorable`, and trend
  * sparklines. A real HTML table, so it's accessible and copy-pasteable by default.
  */
+export function TableChart<T extends object = Row>(props: TableChartProps<T>): ReactElement;
 export function TableChart({ data, columns: columnsIn, title, subtitle, source, sortBy, totals, className, style, csv = true }: TableChartProps) {
   const cfg = useChartsConfig();
   // each column's format gets the ChartsProvider locale and currency
