@@ -1,5 +1,5 @@
-// core/series.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 "use client";
+// core/series.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -25,8 +25,9 @@ import {
 } from "./frame";
 import { areaPath, isolatedPoints, linePath, type Curve, type MaybePoint } from "./path";
 import { linearScale, nearestIndex, pointScale, timeTicks, valueDomain } from "./scale";
-import { textWidth } from "./text";
+import { agree, plural, textWidth } from "./text";
 import { useWords } from "./words";
+import { useFormat, useLocale } from "./provider";
 
 export interface SeriesDef {
   key: string;
@@ -44,8 +45,8 @@ export interface Reference {
   label?: string;
 }
 
-export interface SeriesChartProps extends FrameProps {
-  data: Row[];
+export interface SeriesChartProps<T extends object = Row> extends FrameProps<T> {
+  data: T[];
   /** Key of the x value in each row. */
   x: string;
   series: SeriesInput[];
@@ -82,6 +83,8 @@ export interface SeriesChartProps extends FrameProps {
 export type SeriesKind = "line" | "area" | "stacked" | "stacked100";
 
 const DAY = 86_400_000;
+/** Vertical space between two end labels: 11px text plus its halo and a clear gap. */
+const END_LABEL_GAP = 17;
 
 function guessGrain(times: number[]): DateGrain {
   if (times.length < 2) return "day";
@@ -114,12 +117,13 @@ function indexFrom(xs: unknown[], times: number[] | null, from: string | number 
 }
 
 export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summaryName?: string }) {
+  const format = useFormat(props.format);
   const {
     data,
     x,
     series: seriesInput,
     xType = "category",
-    format,
+    format: _format, // eslint-disable-line @typescript-eslint/no-unused-vars
     curve = "linear",
     highlight,
     highlightX,
@@ -157,7 +161,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     if (xType === "time" && rows.length) {
       const parsed = rows.map((r) => parseDate(r?.[x]));
       const bad = parsed.filter((t) => t === null).length;
-      if (bad) issues.push({ level: "error", message: `${bad} row(s) have an unreadable date in "${x}".` });
+      if (bad) issues.push({ level: "error", message: `${plural(bad, "row")} ${agree(bad, "have")} an unreadable date in "${x}".` });
       order = order.filter((i) => parsed[i] !== null).sort((a, b) => parsed[a]! - parsed[b]!);
       times = order.map((i) => parsed[i]!);
     }
@@ -373,6 +377,7 @@ interface PlotProps {
 }
 
 function SeriesPlot(p: PlotProps) {
+  const locale = useLocale(p.format);
   const L = useWords();
   const { width, height, n, times, cols, stack, kind, colors, curve, visible } = p;
   const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: p.xLabel(i), row: p.rows[i] }) });
@@ -537,10 +542,10 @@ function SeriesPlot(p: PlotProps) {
     // Lines that end close together get their labels spread apart, each tied to its line by a short leader.
     const placed = placeEndLabels(
       items.map((o) => o.y),
-      14,
+      END_LABEL_GAP,
       top,
       bottom,
-      48,
+      64,
     );
     if (placed) {
       const moved = items.some((o, k) => Math.abs(placed[k] - o.y) > 3);
@@ -576,7 +581,7 @@ function SeriesPlot(p: PlotProps) {
       return {
         label: s.label!,
         value: formatValue(v, p.format, { context: "tooltip" }),
-        note: share !== null ? `(${formatValue(share, { kind: "percent", decimals: 0 })})` : undefined,
+        note: share !== null ? `(${formatValue(share, { kind: "percent", decimals: 0, locale })})` : undefined,
         color: colors[s.key],
         shape: (stacked || kind === "area" ? "square" : "line") as "square" | "line",
       };
@@ -609,13 +614,25 @@ function SeriesPlot(p: PlotProps) {
       <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Chart. Use arrow keys to read values." {...keyProps}>
         {fx !== null && <PeriodShade x0={fx} x1={right} top={top - 14} bottom={bottom} label={L.forecast} />}
         {px !== null && (fx === null || px < fx) && (
-          <PeriodShade x0={px} x1={fx ?? right} top={top - 14} bottom={bottom} label="Partial" kind="partial" />
+          <PeriodShade x0={px} x1={fx ?? right} top={top - 14} bottom={bottom} label={L.partial} kind="partial" />
         )}
         <YGrid ticks={ticks} y={y} x0={left} x1={right} format={fmtTick} />
         {p.highlightX.map((i) => {
           const half = n > 1 ? Math.abs((xs[Math.min(n - 1, i + 1)] - xs[Math.max(0, i - 1)]) / (i === 0 || i === n - 1 ? 2 : 4)) : 12;
           const w = Math.max(10, Math.min(half * 2, 48));
-          return <rect key={`hx${i}`} x={xs[i] - w / 2} y={top} width={w} height={bottom - top} rx={3} style={{ fill: "var(--clui-grid)" }} aria-hidden />;
+          return (
+            <rect
+              key={`hx${i}`}
+              x={xs[i] - w / 2}
+              y={top}
+              width={w}
+              height={bottom - top}
+              rx={3}
+              className="clui-highlight-x"
+              style={{ fill: "var(--clui-highlight-bg)", stroke: "var(--clui-highlight-edge)", strokeWidth: 1 }}
+              aria-hidden
+            />
+          );
         })}
         {xAxis}
         {p.references.map((r, i) => (

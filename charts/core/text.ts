@@ -1,4 +1,5 @@
-// core/text.ts · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+export {};
+// core/text.ts · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Deterministic text measurement. An approximation of a typical UI sans-serif, good to within a few pixels. It is
  * the same on the server, in tests and in the browser, which keeps layouts and screenshots stable.
@@ -66,4 +67,17 @@ export function thinLabels(positions: number[], labels: string[], fontSize = 11,
     if (ok) return keep;
   }
   return positions.map((_, i) => i === 0);
+}
+
+const SINGULAR: Record<string, string> = { are: "is", have: "has", were: "was", "weren't": "wasn't", "don't": "doesn't" };
+
+/** A count with its noun for data notes: "1 day", "14 days". */
+export function plural(n: number, word: string, words = `${word}s`): string {
+  return `${n} ${n === 1 ? word : words}`;
+}
+
+/** A verb that agrees with a count: agree(1, "are") is "is"; other verbs get an "s" ("show" → "shows"). */
+export function agree(n: number, many: string): string {
+  if (n !== 1) return many;
+  return SINGULAR[many] ?? `${many}s`;
 }

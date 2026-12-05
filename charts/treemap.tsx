@@ -1,18 +1,19 @@
 "use client";
-// treemap.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// treemap.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, labelFormatter, type FormatInput } from "./core/format";
+import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
 import { roundedRect } from "./core/path";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface TreemapProps extends FrameProps {
+export interface TreemapProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the item name. */
   label: string;
   /** Key of the item size. Must be positive. */
@@ -92,7 +93,10 @@ export function squarify(values: number[], box: Rect): Rect[] {
  * Many parts of one whole, sized by area, optionally grouped one level. Good for spotting the few items that
  * dominate. Poor for precise comparison; use a bar chart when the exact ranking matters.
  */
-export function Treemap({ data, label, value, group, format, height = 320, ...frame }: TreemapProps) {
+export function Treemap<T extends object = Row>(props: TreemapProps<T>): ReactElement;
+export function Treemap({ data, label, value, group, format: formatIn, height = 320, ...frame }: TreemapProps) {
+  const format = useFormat(formatIn);
+  const locale = useLocale(format);
   const L = useWords(frame.words);
   const { nodes, issues, groups, total } = useMemo(() => {
     const issues: Issue[] = [];
@@ -110,7 +114,7 @@ export function Treemap({ data, label, value, group, format, height = 320, ...fr
     }
     if (bad.length)
       issues.push({ level: "error", message: `Treemap sizes must be positive numbers. Check: ${bad.slice(0, 3).join(", ")}.` });
-    if (skipped) issues.push({ level: "note", message: `${skipped} item(s) with zero or no value are not drawn.` });
+    if (skipped) issues.push({ level: "note", message: `${plural(skipped, "item")} with zero or no value ${agree(skipped, "are")} not drawn.` });
     if (!bad.length && !nodes.length) issues.push({ level: "error", message: "Nothing to draw: every value is zero or missing." });
     const groups = group ? [...new Set(nodes.map((n) => n.group!))] : [];
     if (groups.length > 8)
@@ -126,14 +130,14 @@ export function Treemap({ data, label, value, group, format, height = 320, ...fr
       ...(group ? [{ key: "group", label: group }] : []),
       { key: "name", label },
       { key: "value", label: value, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
-      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
+      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1, locale) },
     ],
     rows: nodes.map((n) => ({ group: n.group, name: n.name, value: n.value, share: n.value / (total || 1) })),
   };
   if (group) table.columns = [table.columns[1], table.columns[0], ...table.columns.slice(2)];
   const top = [...nodes].sort((a, b) => b.value - a.value).slice(0, 3);
   const summary = `Treemap of ${nodes.length} items totalling ${formatValue(total, format)}. Largest: ${top
-    .map((n) => `${n.name} ${formatShare(n.value / (total || 1))}`)
+    .map((n) => `${n.name} ${formatShare(n.value / (total || 1), 0, locale)}`)
     .join(", ")}.`;
 
   return (
@@ -164,6 +168,7 @@ function TreemapPlot({
   groupInk: (g?: string) => string;
   grouped: boolean;
 }) {
+  const locale = useLocale(format);
   const L = useWords();
   const { active, setActive, keyProps } = useActiveIndex(nodes.length, { describe: (i) => ({ label: String(nodes[i].name) }) });
   const GAP = 2;
@@ -230,7 +235,7 @@ function TreemapPlot({
             rows: [
               ...(nodes[active].group ? [{ label: "Group", value: nodes[active].group! }] : []),
               { label: L.value, value: formatValue(nodes[active].value, format, { context: "tooltip" }) },
-              { label: "Share of total", value: formatShare(nodes[active].value / (total || 1), 1) },
+              { label: "Share of total", value: formatShare(nodes[active].value / (total || 1), 1, locale) },
             ],
           }}
         />

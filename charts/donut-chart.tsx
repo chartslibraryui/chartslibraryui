@@ -1,17 +1,19 @@
 "use client";
-// donut-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// donut-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, labelFormatter, type FormatInput } from "./core/format";
+import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, KeySwatch, useActiveIndex, type FrameProps } from "./core/frame";
 import { arcPath } from "./core/path";
 import { useWords } from "./core/words";
+import { plural, agree } from "./core/text";
 
-export interface DonutChartProps extends FrameProps {
+export interface DonutChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the slice name. */
   label: string;
   /** Key of the slice value. Must be zero or positive. */
@@ -44,11 +46,12 @@ interface Slice {
  * One whole in at most six parts, with the total in the middle. Slices keep their data order (sort your data if
  * you want them ranked). Negative values are rejected because a share can't be negative.
  */
+export function DonutChart<T extends object = Row>(props: DonutChartProps<T>): ReactElement;
 export function DonutChart({
   data,
   label,
   value,
-  format,
+  format: formatIn,
   maxSlices = 6,
   centerLabel,
   centerCaption,
@@ -58,6 +61,8 @@ export function DonutChart({
   height = 240,
   ...frame
 }: DonutChartProps) {
+  const format = useFormat(formatIn);
+  const locale = useLocale(format);
   const L = useWords(frame.words);
   const otherLabel = otherLabelProp ?? L.other;
   const { slices, issues, total } = useMemo(() => {
@@ -83,12 +88,12 @@ export function DonutChart({
         level: "error",
         message: `Negative values can't be shown as shares of a whole (${negatives.slice(0, 3).join(", ")}). Use a bar chart.`,
       });
-    if (missing) issues.push({ level: "warning", message: `${missing} slice(s) with no value are left out.` });
+    if (missing) issues.push({ level: "warning", message: `${plural(missing, "slice")} with no value ${agree(missing, "are")} left out.` });
     const total = items.reduce((a, b) => a + b.value, 0);
     if (!issues.some((i) => i.level === "error") && total === 0)
       issues.push({ level: "error", message: "All values are zero, so there is no whole to divide." });
     const zeros = items.filter((d) => d.value === 0).length;
-    if (zeros) issues.push({ level: "note", message: `${zeros} slice(s) are zero and draw nothing.` });
+    if (zeros) issues.push({ level: "note", message: `${plural(zeros, "slice")} ${agree(zeros, "are")} zero and draw nothing.` });
 
     let kept = items;
     let folded: { name: string; value: number } | null = null;
@@ -100,7 +105,7 @@ export function DonutChart({
       folded = { name: otherLabel, value: rest.reduce((a, b) => a + b.value, 0) };
       issues.push({
         level: "note",
-        message: `${rest.length} smallest slices are combined into "${otherLabel}" (${formatShare(folded.value / (total || 1))}).`,
+        message: `${rest.length} smallest slices are combined into "${otherLabel}" (${formatShare(folded.value / (total || 1), 0, locale)}).`,
       });
     }
     const hl = highlight === undefined ? null : new Set(Array.isArray(highlight) ? highlight : [highlight]);
@@ -118,13 +123,13 @@ export function DonutChart({
         folded: items.length - kept.length,
       });
     return { slices, issues, total };
-  }, [data, label, value, maxSlices, highlight, otherLabel]);
+  }, [data, label, value, maxSlices, highlight, otherLabel, locale]);
 
   const table = {
     columns: [
       { key: "name", label },
       { key: "value", label: value, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
-      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
+      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1, locale) },
     ],
     rows: slices.map((s) => ({ name: s.name, value: s.value, share: s.share })),
   };
@@ -133,7 +138,7 @@ export function DonutChart({
     format,
   )}. ${slices
     .slice(0, 6)
-    .map((s) => `${s.name} ${formatShare(s.share)}`)
+    .map((s) => `${s.name} ${formatShare(s.share, 0, locale)}`)
     .join(", ")}.`;
 
   return (
@@ -173,6 +178,7 @@ function DonutPlot({
   centerLabel?: string | null;
   centerCaption?: string;
 }) {
+  const locale = useLocale(format);
   const L = useWords();
   const { active, setActive, keyProps } = useActiveIndex(slices.length, { describe: (i) => ({ label: String(arcs[i].name) }) });
   const stacked = width < 440;
@@ -231,7 +237,7 @@ function DonutPlot({
               title: arcs[active].name,
               rows: [
                 { label: L.value, value: formatValue(arcs[active].value, format, { context: "tooltip" }) },
-                { label: L.share, value: formatShare(arcs[active].share, 1) },
+                { label: L.share, value: formatShare(arcs[active].share, 1, locale) },
               ],
               footer: arcs[active].folded ? `${arcs[active].folded} smaller parts combined` : undefined,
             }}
@@ -251,7 +257,7 @@ function DonutPlot({
               {a.name}
             </span>
             <span style={{ fontVariantNumeric: "tabular-nums" }}>{labelFormatter(format, all.map((x) => x.value))(a.value)}</span>
-            <span style={{ fontVariantNumeric: "tabular-nums", minWidth: 36, textAlign: "right", color: "var(--clui-ink)" }}>{formatShare(a.share)}</span>
+            <span style={{ fontVariantNumeric: "tabular-nums", minWidth: 36, textAlign: "right", color: "var(--clui-ink)" }}>{formatShare(a.share, 0, locale)}</span>
           </li>
         ))}
       </ul>

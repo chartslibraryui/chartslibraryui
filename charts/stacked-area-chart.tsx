@@ -1,9 +1,11 @@
 "use client";
-// stacked-area-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// stacked-area-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
+import type { Row } from "./core/data";
+import type { ReactElement } from "react";
 import { SeriesChart, type SeriesChartProps } from "./core/series";
 
-export interface StackedAreaChartProps extends Omit<SeriesChartProps, "zero" | "highlight"> {
+export interface StackedAreaChartProps<T extends object = Row> extends Omit<SeriesChartProps<T>, "zero" | "highlight"> {
   /** Show each series as a share of the total (100% stacked). */
   normalize?: boolean;
 }
@@ -12,6 +14,7 @@ export interface StackedAreaChartProps extends Omit<SeriesChartProps, "zero" | "
  * A total over time and what it is made of. Negative values are rejected because they can't be stacked honestly.
  * A missing value in any series leaves a gap for the whole column rather than a misleading total.
  */
+export function StackedAreaChart<T extends object = Row>(props: StackedAreaChartProps<T>): ReactElement;
 export function StackedAreaChart({ normalize, ...props }: StackedAreaChartProps) {
   return (
     <SeriesChart

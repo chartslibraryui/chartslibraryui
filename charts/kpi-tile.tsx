@@ -1,9 +1,10 @@
 "use client";
-// kpi-tile.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// kpi-tile.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import type { ReactNode } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";
 import { formatChange, formatDelta, formatValue, type FormatInput } from "./core/format";
+import { useFormat, useLocale } from "./core/provider";
 import { Sparkline } from "./sparkline";
 import { useWords, type ChartWords } from "./core/words";
 
@@ -41,7 +42,7 @@ export interface KpiTileProps {
 export function KpiTile({
   label,
   value,
-  format,
+  format: formatIn,
   compare,
   compareLabel = "vs prior period",
   favorable = "up",
@@ -50,8 +51,9 @@ export function KpiTile({
   footnote,
   className,
   status,
-  words,
-}: KpiTileProps) {
+  words}: KpiTileProps) {
+  const format = useFormat(formatIn);
+  const locale = useLocale(format);
   const L = useWords(words);
   const isPercent = typeof format === "object" ? format.kind === "percent" : format === "percent";
   const mode = deltaMode ?? (isPercent ? "absolute" : "both");
@@ -59,7 +61,7 @@ export function KpiTile({
   const diff = hasCompare ? (value as number) - (compare as number) : null;
   const tone = toneOf(diff, favorable);
   const abs = formatDelta(diff, format);
-  const rel = hasCompare ? formatChange(value, compare) : "–";
+  const rel = hasCompare ? formatChange(value, compare, 1, locale) : "–";
   const deltaText =
     mode === "absolute" ? abs : mode === "relative" ? rel : mode === "both" ? (rel === "–" ? abs : `${abs} (${rel})`) : "";
   const valueText = formatValue(value, format, { context: "label" });

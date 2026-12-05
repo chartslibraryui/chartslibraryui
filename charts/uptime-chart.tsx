@@ -1,19 +1,20 @@
 "use client";
-// uptime-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// uptime-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare } from "./core/format";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
-import { textWidth, truncate } from "./core/text";
+import { useLocale } from "./core/provider";
+import { textWidth, truncate, plural, agree } from "./core/text";
 
 export type UptimeStatus = "up" | "degraded" | "down" | "none";
 
-export interface UptimeChartProps extends FrameProps {
+export interface UptimeChartProps<T extends object = Row> extends FrameProps<T> {
   /** One row per service per period (usually a day). See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the service or system name. */
   label: string;
   /** Key of the period label (e.g. a date). Periods are drawn in order of first appearance. */
@@ -54,7 +55,9 @@ function readStatus(raw: unknown): UptimeStatus | null {
  * degraded or down, with the uptime for the period and an optional target. Problem days are also marked with a dot,
  * so the status never relies on colour alone.
  */
+export function UptimeChart<T extends object = Row>(props: UptimeChartProps<T>): ReactElement;
 export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.999, downBelow = 0.99, target, height: hProp, ...frame }: UptimeChartProps) {
+  const locale = useLocale();
   const prep = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { services: [] as Service[], periods: [] as string[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
@@ -92,10 +95,10 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
       if (cell.has(key)) dupes++;
       cell.set(key, { value: v, status: st });
     }
-    if (invalid) issues.push({ level: "error", message: `"${value}" has ${invalid} non-numeric value(s).` });
+    if (invalid) issues.push({ level: "error", message: `"${value}" has ${plural(invalid, "non-numeric value")}.` });
     if (percentScale) issues.push({ level: "note", message: `"${value}" looks like percentages (0 to 100), so it is read as percent.` });
-    if (unknownStatus) issues.push({ level: "note", message: `${unknownStatus} status value(s) weren't recognised and are drawn from the uptime value, or as no data.` });
-    if (dupes) issues.push({ level: "warning", message: `${dupes} duplicate service/period row(s); the last one is shown.` });
+    if (unknownStatus) issues.push({ level: "note", message: `${plural(unknownStatus, "status value")} ${agree(unknownStatus, "weren't")} recognised and are drawn from the uptime value, or as no data.` });
+    if (dupes) issues.push({ level: "warning", message: `${plural(dupes, "duplicate service/period row")}; the last one is shown.` });
     const classify = (v: number | null, st: UptimeStatus | null): UptimeStatus => {
       if (st) return st;
       if (v === null) return "none";
@@ -117,7 +120,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
       const uptime = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : known ? counts.up / known : null;
       return { name, cells, uptime, counts };
     });
-    if (gaps) issues.push({ level: "note", message: `${gaps} service-period(s) have no data and are drawn grey.` });
+    if (gaps) issues.push({ level: "note", message: `${plural(gaps, "service-period")} ${agree(gaps, "have")} no data and are drawn grey.` });
     if (!value && status) issues.push({ level: "note", message: "Uptime is the share of periods marked up (no uptime values were given)." });
     return { services, periods, issues };
   }, [data, label, x, value, status, degradedBelow, downBelow]);
@@ -126,7 +129,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
   const rowH = 54;
   const height = hProp ?? Math.max(110, services.length * rowH + 30);
   const legend: LegendItem[] = (["up", "degraded", "down", "none"] as UptimeStatus[]).map((s) => ({ key: s, label: WORDS[s], color: fillOf(s), shape: "square" as const }));
-  const pctFmt = (v: unknown) => (v === null || v === undefined ? "–" : formatShare(v as number, 2));
+  const pctFmt = (v: unknown) => (v === null || v === undefined ? "–" : formatShare(v as number, 2, locale));
   const table = {
     columns: [
       { key: "name", label },
@@ -138,8 +141,8 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
     ],
     rows: services.map((s) => ({ name: s.name, uptime: s.uptime, ...s.counts })),
   };
-  const summary = `Uptime of ${services.length} service(s) over ${periods.length} period(s), ${periods[0] ?? ""} to ${periods[periods.length - 1] ?? ""}. ${services
-    .map((s) => `${s.name}: ${s.uptime === null ? "no data" : formatShare(s.uptime, 2)}, ${s.counts.degraded} degraded and ${s.counts.down} down`)
+  const summary = `Uptime of ${plural(services.length, "service")} over ${plural(periods.length, "period")}, ${periods[0] ?? ""} to ${periods[periods.length - 1] ?? ""}. ${services
+    .map((s) => `${s.name}: ${s.uptime === null ? "no data" : formatShare(s.uptime, 2, locale)}, ${s.counts.degraded} degraded and ${s.counts.down} down`)
     .join("; ")}.`;
   return (
     <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
@@ -153,6 +156,7 @@ function fillOf(s: UptimeStatus) {
 }
 
 function Rows({ width, height, services, periods, rowH, target }: { width: number; height: number; services: Service[]; periods: string[]; rowH: number; target?: number }) {
+  const locale = useLocale();
   const n = periods.length;
   const { active, setActive, keyProps } = useActiveIndex(services.length * n, {
     columns: n,
@@ -173,8 +177,8 @@ function Rows({ width, height, services, periods, rowH, target }: { width: numbe
           const y0 = si * rowH;
           const by = y0 + 20;
           const below = target !== undefined && s.uptime !== null && s.uptime < target;
-          const upText = s.uptime === null ? "No data" : formatShare(s.uptime, 2);
-          const upW = textWidth(upText, AXIS_FONT) + (below ? textWidth(` · below ${formatShare(target!, 1)} target`, 10.5) : 0);
+          const upText = s.uptime === null ? "No data" : formatShare(s.uptime, 2, locale);
+          const upW = textWidth(upText, AXIS_FONT) + (below ? textWidth(` · below ${formatShare(target!, 1, locale)} target`, 10.5) : 0);
           return (
             <g key={s.name}>
               <text x={left} y={y0 + 8} dy="0.32em" className="clui-tick" style={{ fill: "var(--clui-ink)", fontWeight: 600 }}>
@@ -182,7 +186,7 @@ function Rows({ width, height, services, periods, rowH, target }: { width: numbe
               </text>
               <text x={right} y={y0 + 8} dy="0.32em" textAnchor="end" className="clui-tick" style={{ fill: below ? tokens.badText : "var(--clui-ink)", fontVariantNumeric: "tabular-nums" }}>
                 {upText}
-                {below && <tspan style={{ fontSize: 10.5 }}> · below {formatShare(target!, 1)} target</tspan>}
+                {below && <tspan style={{ fontSize: 10.5 }}> · below {formatShare(target!, 1, locale)} target</tspan>}
               </text>
               {s.cells.map((c, pi) => {
                 const bx = left + pi * slot + gap / 2;
@@ -236,7 +240,7 @@ function Rows({ width, height, services, periods, rowH, target }: { width: numbe
             title: `${services[a.s].name} · ${periods[a.p]}`,
             rows: [
               { label: "Status", value: WORDS[services[a.s].cells[a.p].status], color: fillOf(services[a.s].cells[a.p].status), shape: "square", strong: true },
-              ...(services[a.s].cells[a.p].value !== null ? [{ label: "Uptime", value: formatShare(services[a.s].cells[a.p].value!, 2) }] : []),
+              ...(services[a.s].cells[a.p].value !== null ? [{ label: "Uptime", value: formatShare(services[a.s].cells[a.p].value!, 2, locale) }] : []),
             ],
           }}
         />

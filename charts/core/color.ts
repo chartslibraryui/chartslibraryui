@@ -1,4 +1,5 @@
-// core/color.ts · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+export {};
+// core/color.ts · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Colour roles. Every colour is a CSS variable defined in charts.css, so light/dark and brand changes happen in CSS.
  *

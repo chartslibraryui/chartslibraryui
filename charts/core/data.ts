@@ -1,4 +1,5 @@
-// core/data.ts · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+export {};
+// core/data.ts · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Data checks. Charts never silently "fix" data: invalid input becomes an error message drawn on the chart,
  * and questionable input (missing values, duplicates, too many series) becomes a visible footnote.

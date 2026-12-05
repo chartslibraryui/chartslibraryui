@@ -1,18 +1,19 @@
 "use client";
-// sunburst-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// sunburst-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, type FormatInput } from "./core/format";
+import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { arcPath } from "./core/path";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface SunburstChartProps extends FrameProps {
+export interface SunburstChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row (the outermost level). See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Keys of the hierarchy levels, from the centre outwards, e.g. ["department", "team"]. Up to 3 levels. */
   levels: string[];
   /** Key of the size of each row. Must be positive. */
@@ -49,7 +50,10 @@ const LABEL_FONT = 11;
  * A hierarchy as rings: the centre ring is the top level, each ring outwards splits its parent. Use it for a
  * total broken down two or three levels deep, such as spend by department and team.
  */
-export function SunburstChart({ data, levels, value, format, sort = true, centerLabel, height: hProp, ...frame }: SunburstChartProps) {
+export function SunburstChart<T extends object = Row>(props: SunburstChartProps<T>): ReactElement;
+export function SunburstChart({ data, levels, value, format: formatIn, sort = true, centerLabel, height: hProp, ...frame }: SunburstChartProps) {
+  const format = useFormat(formatIn);
+  const locale = useLocale(format);
   const L = useWords(frame.words);
   const levelSig = (levels ?? []).join("|");
   const prep = useMemo(() => {
@@ -91,9 +95,9 @@ export function SunburstChart({ data, levels, value, format, sort = true, center
         node = child;
       }
     }
-    if (invalid) issues.push({ level: "error", message: `"${value}" has ${invalid} non-numeric value(s). Convert to numbers before charting.` });
-    if (missing) issues.push({ level: "note", message: `${missing} row(s) without a value are not drawn.` });
-    if (nonPositive) issues.push({ level: "note", message: `${nonPositive} row(s) with zero or negative values are not drawn; a sunburst shows parts of a positive total.` });
+    if (invalid) issues.push({ level: "error", message: `"${value}" has ${plural(invalid, "non-numeric value")}. Convert to numbers before charting.` });
+    if (missing) issues.push({ level: "note", message: `${plural(missing, "row")} without a value ${agree(missing, "are")} not drawn.` });
+    if (nonPositive) issues.push({ level: "note", message: `${plural(nonPositive, "row")} with zero or negative values ${agree(nonPositive, "are")} not drawn; a sunburst shows parts of a positive total.` });
     if (!invalid && root.value <= 0) issues.push({ level: "error", message: "No positive values to display." });
     const nodes: Node[] = [];
     const walk = (t: Tree, depth: number, a0: number, a1: number, parent: number, slot: number, path: string[]) => {
@@ -124,13 +128,13 @@ export function SunburstChart({ data, levels, value, format, sort = true, center
     columns: [
       ...lv.map((k, i) => ({ key: `l${i}`, label: k })),
       { key: "value", label: value, align: "right" as const, format: f },
-      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
+      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1, locale) },
     ],
     rows: leaves.map((n) => ({ ...Object.fromEntries(n.path.map((p, i) => [`l${i}`, p])), value: n.value, share: total > 0 ? n.value / total : null })),
   };
-  const summary = `Sunburst chart: total ${formatValue(total, format)} in ${top.length} group(s) and ${leaves.length} item(s). ${top
+  const summary = `Sunburst chart: total ${formatValue(total, format)} in ${plural(top.length, "group")} and ${plural(leaves.length, "item")}. ${top
     .slice(0, 5)
-    .map((n) => `${n.name} ${formatShare(total > 0 ? n.value / total : 0)}`)
+    .map((n) => `${n.name} ${formatShare(total > 0 ? n.value / total : 0, 0, locale)}`)
     .join(", ")}.`;
   return (
     <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
@@ -140,6 +144,7 @@ export function SunburstChart({ data, levels, value, format, sort = true, center
 }
 
 function Rings(p: { width: number; height: number; nodes: Node[]; total: number; depth: number; format?: FormatInput; centerLabel: string }) {
+  const locale = useLocale(p.format);
   const L = useWords();
   const { width, height, nodes, total, depth } = p;
   const { active, setActive, keyProps } = useActiveIndex(nodes.length, { describe: (i) => ({ label: nodes[i]?.path.join(" / ") }) });
@@ -234,7 +239,7 @@ function Rings(p: { width: number; height: number; nodes: Node[]; total: number;
         })}
         <g aria-hidden style={{ pointerEvents: "none" }}>
           <text x={cx} y={cy - 4} textAnchor="middle" className="clui-label-strong" style={{ fontSize: Math.max(13, Math.min(22, hole * 0.34)) }}>
-            {a ? formatShare(total > 0 ? a.value / total : 0, 1) : formatValue(total, p.format)}
+            {a ? formatShare(total > 0 ? a.value / total : 0, 1, locale) : formatValue(total, p.format)}
           </text>
           <text x={cx} y={cy + 14} textAnchor="middle" className="clui-annot">
             {truncate(a ? a.name : p.centerLabel, hole * 1.7, LABEL_FONT)}
@@ -251,8 +256,8 @@ function Rings(p: { width: number; height: number; nodes: Node[]; total: number;
             title: a.path.join(" / "),
             rows: [
               { label: L.value, value: formatValue(a.value, p.format, { context: "tooltip" }), color: tokens.series(a.slot), shape: "square", strong: true },
-              { label: `${L.share} (${L.total.toLowerCase()})`, value: formatShare(total > 0 ? a.value / total : 0, 1) },
-              ...(a.parent >= 0 ? [{ label: `${L.share} (${nodes[a.parent].name})`, value: formatShare(parentValue > 0 ? a.value / parentValue : 0, 1) }] : []),
+              { label: `${L.share} (${L.total.toLowerCase()})`, value: formatShare(total > 0 ? a.value / total : 0, 1, locale) },
+              ...(a.parent >= 0 ? [{ label: `${L.share} (${nodes[a.parent].name})`, value: formatShare(parentValue > 0 ? a.value / parentValue : 0, 1, locale) }] : []),
             ],
           }}
         />

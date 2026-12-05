@@ -1,5 +1,5 @@
-// core/frame.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 "use client";
+// core/frame.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import {
   Component,
@@ -341,12 +341,12 @@ export function downloadCSV(table: TableData, filename = "chart-data.csv") {
 
 // ---------- messages ----------
 
-export function ChartMessage({ issues, height }: { issues: Issue[]; height: number }) {
+export function ChartMessage({ issues, height, empty: emptyText = "No data" }: { issues: Issue[]; height: number; empty?: ReactNode }) {
   const errors = issues.filter((i) => i.level === "error");
   const empty = errors.length === 1 && errors[0].message === "No data to display.";
   return (
-    <div className="clui-message" style={{ minHeight: height }} role="alert" data-kind={empty ? "empty" : "error"}>
-      <div className="clui-message-title">{empty ? "No data to display" : "This chart can’t be drawn"}</div>
+    <div className="clui-message" style={{ minHeight: height }} role={empty ? "status" : "alert"} data-kind={empty ? "empty" : "error"}>
+      <div className="clui-message-title">{empty ? emptyText : "This chart can’t be drawn"}</div>
       {!empty && (
         <ul>
           {errors.slice(0, 4).map((e, i) => (
@@ -354,6 +354,19 @@ export function ChartMessage({ issues, height }: { issues: Issue[]; height: numb
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Placeholder of the chart's size while its data loads (the `loading` prop). */
+export function ChartSkeleton({ height, label = "Loading…" }: { height: number; label?: string }) {
+  const bars = [0.55, 0.8, 0.45, 0.95, 0.7, 0.6, 0.85, 0.5];
+  return (
+    <div className="clui-skeleton" style={{ height: height || 120 }} role="status" aria-live="polite" aria-busy="true">
+      <span className="clui-sr">{label}</span>
+      {bars.map((h, i) => (
+        <span key={i} className="clui-skeleton-bar" style={{ height: `${h * 100}%` }} aria-hidden />
+      ))}
     </div>
   );
 }
@@ -382,7 +395,10 @@ class ChartBoundary extends Component<{ height: number; children: ReactNode }, {
 
 export type ChartMode = "light" | "dark" | "auto";
 
-export interface FrameProps {
+/**
+ * Props every chart shares. `T` is the type of your data rows, so `onSelect` hands back a typed `row`.
+ */
+export interface FrameProps<T = Row> {
   /** The takeaway, e.g. "Revenue passed plan in Q3". */
   title?: ReactNode;
   /** What is measured: metric, unit, basis, period. */
@@ -391,7 +407,11 @@ export interface FrameProps {
   source?: ReactNode;
   /** Extra footnote text. */
   footnote?: ReactNode;
-  /** Height of the plot area in px. 0 lets the content set its own height. */
+  /**
+   * Height of the plot area in px. Leave it out on charts with one row per item (horizontal and diverging bars,
+   * lollipop, dumbbell, bullet, Gantt, heatmaps…): they size themselves from the number of rows. Other charts
+   * default to about 280–320px. 0 lets the content set its own height.
+   */
   height?: number;
   /** Fixed width in px. Defaults to the container width. */
   width?: number;
@@ -399,16 +419,23 @@ export interface FrameProps {
   mode?: ChartMode;
   /** Show the table/CSV toolbar. */
   toolbar?: boolean;
-  /** Show data notes (missing values, duplicates) under the chart. */
-  showNotes?: boolean;
+  /**
+   * Data notes under the chart (missing values, duplicates, capped outliers). true (default) shows all; "warnings"
+   * keeps only the "Check:" warnings and drops plain notes; false hides them all.
+   */
+  showNotes?: boolean | "warnings";
+  /** Data is on its way: show a placeholder of the same size instead of the chart. */
+  loading?: boolean;
+  /** What to show when there is no data (default "No data", translated by `words.noData`). */
+  empty?: ReactNode;
   className?: string;
   style?: CSSProperties;
   /** Heading element for the title. */
   titleAs?: "h2" | "h3" | "h4" | "div";
   /** Translate the words the chart draws itself ("Total", "Forecast", "Table"…). See ChartWordsProvider. */
   words?: Partial<ChartWords>;
-  /** Called when someone clicks a mark (or presses Enter on it): its index, label and data row. */
-  onSelect?: (e: ChartSelectEvent) => void;
+  /** Called when someone clicks a mark (or presses Enter on it): its index, label and data row (typed like `data`). */
+  onSelect?: (e: ChartSelectEvent<T>) => void;
 }
 
 export interface ChartFrameProps extends FrameProps {
@@ -449,6 +476,8 @@ function FrameBody(props: ChartFrameProps) {
     mode,
     toolbar = true,
     showNotes = true,
+    loading = false,
+    empty,
     className,
     style,
     titleAs: TitleTag = "h3",
@@ -467,8 +496,8 @@ function FrameBody(props: ChartFrameProps) {
   const [ref, measured] = useWidth<HTMLDivElement>(fixedWidth);
   const [view, setView] = useState<"chart" | "table">(defaultView);
   const id = useId();
-  const failed = hasError(issues);
-  const notes = issues.filter((i) => i.level !== "error");
+  const failed = !loading && hasError(issues);
+  const notes = loading || !showNotes ? [] : issues.filter((i) => (showNotes === "warnings" ? i.level === "warning" : i.level !== "error"));
   const plotWidth = Math.max(measured, minWidth);
 
   return (
@@ -479,7 +508,7 @@ function FrameBody(props: ChartFrameProps) {
       aria-labelledby={title ? `${id}-t` : undefined}
       aria-describedby={`${id}-s`}
     >
-      {(title || subtitle || (toolbar && table && !failed)) && (
+      {(title || subtitle || (toolbar && table && !failed && !loading && !loading)) && (
         <div className="clui-head">
           <div className="clui-head-text">
             {title && (
@@ -489,7 +518,7 @@ function FrameBody(props: ChartFrameProps) {
             )}
             {subtitle && <p className="clui-subtitle">{subtitle}</p>}
           </div>
-          {toolbar && table && !failed && (
+          {toolbar && table && !failed && !loading && (
             <div className="clui-toolbar">
               <button
                 type="button"
@@ -511,7 +540,7 @@ function FrameBody(props: ChartFrameProps) {
           )}
         </div>
       )}
-      {legend && legend.length > 0 && !failed && view === "chart" && (
+      {legend && legend.length > 0 && !failed && !loading && view === "chart" && (
         <Legend items={legend} hidden={legendHidden} onToggle={onLegendToggle} onHover={onLegendHover} />
       )}
       <p className="clui-sr" id={`${id}-s`}>
@@ -522,8 +551,10 @@ function FrameBody(props: ChartFrameProps) {
         className="clui-plot"
         style={{ minHeight: height || 120, overflowX: minWidth && measured < minWidth ? "auto" : undefined }}
       >
-        {failed ? (
-          <ChartMessage issues={issues} height={height} />
+        {loading ? (
+          <ChartSkeleton height={height} label={L.loading} />
+        ) : failed ? (
+          <ChartMessage issues={issues} height={height} empty={empty ?? (L.noData === "No data" ? "No data to display" : L.noData)} />
         ) : view === "table" && table ? (
           <DataTable table={table} maxHeight={Math.max(height, 200)} />
         ) : measured > 0 ? (
@@ -536,15 +567,14 @@ function FrameBody(props: ChartFrameProps) {
           <div style={{ height: height || 120 }} aria-hidden />
         )}
       </div>
-      {((showNotes && notes.length > 0) || source || footnote) && (
+      {(notes.length > 0 || source || footnote) && (
         <figcaption className="clui-foot">
-          {showNotes &&
-            notes.map((n, i) => (
-              <span key={i} className="clui-note" data-level={n.level}>
-                {`${n.level === "warning" ? L.check : L.note}: `}
-                {n.message}
-              </span>
-            ))}
+          {notes.map((n, i) => (
+            <span key={i} className="clui-note" data-level={n.level}>
+              {`${n.level === "warning" ? L.check : L.note}: `}
+              {n.message}
+            </span>
+          ))}
           {footnote && <span className="clui-note">{footnote}</span>}
           {source && <span className="clui-source">{L.source}: {source}</span>}
         </figcaption>

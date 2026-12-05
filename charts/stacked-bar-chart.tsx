@@ -1,9 +1,11 @@
 "use client";
-// stacked-bar-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// stacked-bar-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
+import type { Row } from "./core/data";
+import type { ReactElement } from "react";
 import { BarsChart, type BarChartBaseProps } from "./core/bars";
 
-export interface StackedBarChartProps extends BarChartBaseProps {
+export interface StackedBarChartProps<T extends object = Row> extends BarChartBaseProps<T> {
   /** "vertical" bars (default) or "horizontal" bars for long category names. */
   orientation?: "vertical" | "horizontal";
   /** Show each category as 100% (composition, not size). */
@@ -14,6 +16,7 @@ export interface StackedBarChartProps extends BarChartBaseProps {
  * Totals and what they are made of. Positive parts stack up from zero and negative parts stack down.
  * Only the bottom segment shares a baseline, so put the series compared most often at the bottom.
  */
+export function StackedBarChart<T extends object = Row>(props: StackedBarChartProps<T>): ReactElement;
 export function StackedBarChart({ orientation = "vertical", normalize, ...props }: StackedBarChartProps) {
   return (
     <BarsChart

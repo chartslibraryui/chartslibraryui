@@ -1,17 +1,19 @@
 "use client";
-// correlation-matrix.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// correlation-matrix.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
+import { formatValue } from "./core/format";
+import { useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
 import { divergingStep } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 
-export interface CorrelationMatrixProps extends FrameProps {
+export interface CorrelationMatrixProps<T extends object = Row> extends FrameProps<T> {
   /** Raw rows, one per observation (customer, day, deal). */
-  data: Row[];
+  data: T[];
   /** Keys of the numeric columns to correlate, in display order. */
   columns: string[];
   /** Display names for the columns, e.g. { mrr: "MRR" }. */
@@ -73,7 +75,9 @@ const strength = (r: number) => {
  * How strongly each pair of numeric columns moves together, from -1 to +1, as a colour grid with the coefficient in
  * each cell. Computed for you from raw rows (Pearson or Spearman), each pair from the rows where both values exist.
  */
+export function CorrelationMatrix<T extends object = Row>(props: CorrelationMatrixProps<T>): ReactElement;
 export function CorrelationMatrix({ data, columns, labels = {}, method = "pearson", triangle = "lower", decimals = 2, height: hProp, ...frame }: CorrelationMatrixProps) {
+  const locale = useLocale();
   const colSig = (columns ?? []).join("|");
   const prep = useMemo(() => {
     const issues: Issue[] = [];
@@ -94,8 +98,8 @@ export function CorrelationMatrix({ data, columns, labels = {}, method = "pearso
           vals[j].push(n.value);
         }
       });
-    if (invalid) issues.push({ level: "error", message: `${invalid} value(s) are not numbers. Convert them before charting.` });
-    if (missing) issues.push({ level: "note", message: `${missing} missing value(s); each pair uses the rows where both values exist.` });
+    if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers. Convert them before charting.` });
+    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")}; each pair uses the rows where both values exist.` });
     const flat = cols.map((c, j) => {
       const present = vals[j].filter((v): v is number => v !== null);
       return present.length > 1 && present.every((v) => v === present[0]) ? c : null;
@@ -119,7 +123,7 @@ export function CorrelationMatrix({ data, columns, labels = {}, method = "pearso
         const r = method === "spearman" ? pearson(ranks(x), ranks(y)) : pearson(x, y);
         cells.push({ a, b, r, n: x.length });
       }
-    if (thin) issues.push({ level: "note", message: `${thin} pair(s) have fewer than ${MIN_PAIRS} rows with both values and are blank.` });
+    if (thin) issues.push({ level: "note", message: `${plural(thin, "pair")} ${agree(thin, "have")} fewer than ${MIN_PAIRS} rows with both values and are blank.` });
     const minN = Math.min(...cells.map((c) => c.n));
     if (cells.length && minN >= MIN_PAIRS && minN < 10) issues.push({ level: "warning", message: `Some correlations come from fewer than 10 rows (as few as ${minN}); treat them as rough.` });
     return { cells, cols, issues };
@@ -127,7 +131,7 @@ export function CorrelationMatrix({ data, columns, labels = {}, method = "pearso
 
   const { cells, cols } = prep;
   const name = (c: string) => labels[c] ?? c;
-  const fmt = (r: number | null) => (r === null ? "–" : r.toFixed(decimals).replace(/^-/, "−"));
+  const fmt = (r: number | null) => (r === null ? "–" : formatValue(r, { kind: "number", decimals, locale }));
   const height = hProp ?? Math.max(200, Math.min(600, cols.length * 52 + 110));
   const ranked = cells.filter((c) => c.r !== null).sort((p, q) => q.r! - p.r!);
   const top = ranked[0];

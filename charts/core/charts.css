@@ -1,4 +1,4 @@
-/* ChartslibraryUI 1.4.0 · MIT License */
+/* ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading */
 /*
  * ChartslibraryUI chart theme. Import once, e.g. in your root layout:
  *   import "@/components/charts/core/charts.css";
@@ -680,6 +680,41 @@
   }
   .clui-kpi-spark {
     width: 100% !important;
+  }
+}
+
+/* selected period on line, area and step charts (highlightX): tinted with the first series colour, so it never
+   looks like the grey partial or forecast shading */
+.clui {
+  --clui-highlight-bg: color-mix(in srgb, var(--clui-s1) 12%, transparent);
+  --clui-highlight-edge: color-mix(in srgb, var(--clui-s1) 45%, transparent);
+}
+
+/* loading placeholder (the loading prop) */
+.clui-skeleton {
+  display: flex;
+  align-items: flex-end;
+  gap: 6%;
+  padding: 12px 4% 24px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--clui-grid);
+}
+.clui-skeleton-bar {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: var(--clui-grid);
+  animation: clui-pulse 1.4s ease-in-out infinite;
+}
+.clui-skeleton-bar:nth-child(even) {
+  animation-delay: 0.2s;
+}
+@keyframes clui-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
   }
 }
 

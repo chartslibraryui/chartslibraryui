@@ -1,12 +1,12 @@
 "use client";
-// index-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// index-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { SeriesChart, normalizeSeries, type SeriesChartProps } from "./core/series";
 import type { Issue, Row } from "./core/data";
 import { ChartMessage } from "./core/frame";
 
-export interface IndexChartProps extends Omit<SeriesChartProps, "format" | "zero"> {
+export interface IndexChartProps<T extends object = Row> extends Omit<SeriesChartProps<T>, "format" | "zero"> {
   /** x value of the base period. Default: the first row. Every series equals 100 there. */
   base?: string | number;
 }
@@ -15,6 +15,7 @@ export interface IndexChartProps extends Omit<SeriesChartProps, "format" | "zero
  * Measures in different units, or of very different size, rebased to 100 at a common period. Their growth can then
  * be compared on one honest axis instead of a dual axis.
  */
+export function IndexChart<T extends object = Row>(props: IndexChartProps<T>): ReactElement;
 export function IndexChart({ base, data, series, x, references = [], ...props }: IndexChartProps) {
   const defs = normalizeSeries(series);
   const keyList = defs.map((d) => d.key).join("|");

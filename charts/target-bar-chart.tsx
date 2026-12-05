@@ -1,20 +1,21 @@
 "use client";
-// target-bar-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// target-bar-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens, toneOf, toneText, type Favorable } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatValue, type FormatInput } from "./core/format";
+import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { barPath } from "./core/path";
 import { bandScale, linearScale } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface TargetBarChartProps extends FrameProps {
+export interface TargetBarChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the item label. */
   x: string;
   /** Key of the actual value. */
@@ -35,18 +36,21 @@ export interface TargetBarChartProps extends FrameProps {
  * Progress against a target per item: a bar for the actual, a tick for the target and the attainment in words.
  * Each row is scaled to the same axis, so items of different sizes stay comparable.
  */
+export function TargetBarChart<T extends object = Row>(props: TargetBarChartProps<T>): ReactElement;
 export function TargetBarChart({
   data,
   x,
   actual,
   target,
-  format,
+  format: formatIn,
   favorable = "up",
   actualLabel: actualLabelProp,
   targetLabel: targetLabelProp,
   height: hProp,
   ...frame
 }: TargetBarChartProps) {
+  const format = useFormat(formatIn);
+  const locale = useLocale(format);
   const L = useWords(frame.words);
   const actualLabel = actualLabelProp ?? L.actual;
   const targetLabel = targetLabelProp ?? L.target;
@@ -62,7 +66,7 @@ export function TargetBarChart({
     if (rows.some((r) => (r.a ?? 0) < 0 || (r.t ?? 0) < 0))
       issues.push({ level: "error", message: "Target charts need values of zero or more. For signed variance use a diverging bar chart." });
     const noTarget = rows.filter((r) => r.t === null).length;
-    if (noTarget) issues.push({ level: "note", message: `${noTarget} item(s) have no target; attainment is not shown for them.` });
+    if (noTarget) issues.push({ level: "note", message: `${plural(noTarget, "item")} ${agree(noTarget, "have")} no target; attainment is not shown for them.` });
     return { rows, issues };
   }, [data, x, actual, target]);
   const height = hProp ?? Math.max(120, rows.length * 44 + 10);
@@ -76,12 +80,12 @@ export function TargetBarChart({
       { key: "name", label: x },
       { key: "a", label: actualLabel, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
       { key: "t", label: targetLabel, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
-      { key: "p", label: "Attainment", align: "right" as const, format: (v: unknown) => formatValue(v as number, { kind: "percent", decimals: 0 }) },
+      { key: "p", label: "Attainment", align: "right" as const, format: (v: unknown) => formatValue(v as number, { kind: "percent", decimals: 0, locale }) },
     ],
     rows: rows.map((r) => ({ ...r, p: att(r) })),
   };
   const summary = `${rows.length} items against target. ${rows
-    .map((r) => `${r.name} ${formatValue(att(r), { kind: "percent", decimals: 0 })} of target`)
+    .map((r) => `${r.name} ${formatValue(att(r), { kind: "percent", decimals: 0, locale })} of target`)
     .join("; ")}.`;
   return (
     <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary} legend={legend}>
@@ -100,6 +104,7 @@ function TargetInner(p: {
   targetLabel: string;
   att: (r: { a: number | null; t: number | null }) => number | null;
 }) {
+  const locale = useLocale(p.format);
   const { width, height, rows } = p;
   const { active, setActive, keyProps } = useActiveIndex(rows.length, { describe: (i) => ({ label: String(rows[i].name) }) });
   const labelW = Math.min(Math.max(...rows.map((r) => textWidth(r.name, AXIS_FONT)), 20) + 14, width * 0.34);
@@ -131,7 +136,7 @@ function TargetInner(p: {
               </text>
               {a !== null && (
                 <text x={right + 12} y={cy + 8} dy="0.32em" className="clui-annot" style={{ fill: toneText(tone) }}>
-                  {formatValue(a, { kind: "percent", decimals: 0 })} of {formatValue(r.t, p.format)}
+                  {formatValue(a, { kind: "percent", decimals: 0, locale })} of {formatValue(r.t, p.format)}
                 </text>
               )}
             </g>
@@ -150,7 +155,7 @@ function TargetInner(p: {
             rows: [
               { label: p.actualLabel, value: formatValue(rows[active].a, p.format, { context: "tooltip" }), color: tokens.series(0) },
               { label: p.targetLabel, value: formatValue(rows[active].t, p.format, { context: "tooltip" }), color: "var(--clui-ink)", shape: "line" },
-              { label: "Attainment", value: formatValue(p.att(rows[active]), { kind: "percent", decimals: 1 }), strong: true },
+              { label: "Attainment", value: formatValue(p.att(rows[active]), { kind: "percent", decimals: 1, locale }), strong: true },
             ],
           }}
         />

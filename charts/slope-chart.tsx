@@ -1,19 +1,20 @@
 "use client";
-// slope-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// slope-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT, placeEndLabels } from "./core/axis";
 import { color as tokens, toneOf, toneColor, type Favorable } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatDelta, formatValue, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
 import { linearScale, valueDomain } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface SlopeChartProps extends FrameProps {
+export interface SlopeChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the item name. */
   label: string;
   /** Key of the start value. */
@@ -38,6 +39,7 @@ export interface SlopeChartProps extends FrameProps {
  * Two points in time per item, where both the change and the ranking matter. Works up to about 10 items;
  * beyond that, use a dot plot with a comparison.
  */
+export function SlopeChart<T extends object = Row>(props: SlopeChartProps<T>): ReactElement;
 export function SlopeChart({
   data,
   label,
@@ -45,13 +47,14 @@ export function SlopeChart({
   to,
   fromLabel = from,
   toLabel = to,
-  format,
+  format: formatIn,
   highlight,
   favorable = "up",
   zero = false,
   height = 320,
   ...frame
 }: SlopeChartProps) {
+  const format = useFormat(formatIn);
   const L = useWords(frame.words);
   const { items, issues } = useMemo(() => {
     const issues: Issue[] = [];
@@ -65,7 +68,7 @@ export function SlopeChart({
       else if (a.value === null || b.value === null) incomplete++;
       else items.push({ name: String(row?.[label] ?? ""), a: a.value, b: b.value });
     }
-    if (incomplete) issues.push({ level: items.length ? "note" : "error", message: items.length ? `${incomplete} item(s) missing a start or end value are not drawn.` : "Every item is missing a start or end value, so there is nothing to draw." });
+    if (incomplete) issues.push({ level: items.length ? "note" : "error", message: items.length ? `${plural(incomplete, "item")} missing a start or end value ${agree(incomplete, "are")} not drawn.` : "Every item is missing a start or end value, so there is nothing to draw." });
     if (items.length > 12) issues.push({ level: "warning", message: `${items.length} items make a slope chart hard to read. Consider a dot plot.` });
     return { items, issues };
   }, [data, label, from, to]);

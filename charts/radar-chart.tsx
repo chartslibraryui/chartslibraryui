@@ -1,13 +1,14 @@
 "use client";
-// radar-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// radar-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, type FrameProps, type LegendItem } from "./core/frame";
 import { niceTicks } from "./core/scale";
-import { truncate } from "./core/text";
+import { truncate, plural, agree } from "./core/text";
 
 export interface RadarSeries {
   /** Key of the value in each row. */
@@ -16,9 +17,9 @@ export interface RadarSeries {
   label?: string;
 }
 
-export interface RadarChartProps extends FrameProps {
+export interface RadarChartProps<T extends object = Row> extends FrameProps<T> {
   /** One row per axis (spoke). See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the axis name in each row. */
   axis: string;
   /** One to three series to compare. More than three overlap and become unreadable. */
@@ -33,7 +34,9 @@ export interface RadarChartProps extends FrameProps {
  * Several measures on the same scale, for one to three items, drawn as polygons on spokes. Good for a profile
  * ("strong on speed, weak on cost"); for exact comparison a grouped bar chart reads better.
  */
-export function RadarChart({ data, axis, series, format, max: maxProp, height: hProp, ...frame }: RadarChartProps) {
+export function RadarChart<T extends object = Row>(props: RadarChartProps<T>): ReactElement;
+export function RadarChart({ data, axis, series, format: formatIn, max: maxProp, height: hProp, ...frame }: RadarChartProps) {
+  const format = useFormat(formatIn);
   const { axes, values, issues } = useMemo(() => {
     const shown = series.slice(0, 3);
     const issues: Issue[] = [];
@@ -49,7 +52,7 @@ export function RadarChart({ data, axis, series, format, max: maxProp, height: h
         return n.value;
       }),
     );
-    if (missing) issues.push({ level: "note", message: `${missing} missing value(s) are drawn at the centre and marked with a hollow dot.` });
+    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} drawn at the centre and marked with a hollow dot.` });
     return { axes: data.map((r) => String(r?.[axis] ?? "")), values, issues };
   }, [data, axis, series]);
   const shown = series.slice(0, 3);

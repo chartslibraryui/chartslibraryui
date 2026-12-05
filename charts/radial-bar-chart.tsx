@@ -1,18 +1,19 @@
 "use client";
-// radial-bar-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// radial-bar-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, type FormatInput } from "./core/format";
+import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
 import { arcPath } from "./core/path";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface RadialBarChartProps extends FrameProps {
+export interface RadialBarChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one ring per row, outermost first. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the ring name. */
   label: string;
   /** Key of the value. */
@@ -40,7 +41,10 @@ const FONT = 11;
  * Progress rings: one ring per metric, filled to its share of the goal over three quarters of a circle, with the
  * name and percentage at the start of each ring. Use it for a few goals side by side, such as quarterly OKRs.
  */
-export function RadialBarChart({ data, label, value, target, max: maxProp, format, height: hProp, ...frame }: RadialBarChartProps) {
+export function RadialBarChart<T extends object = Row>(props: RadialBarChartProps<T>): ReactElement;
+export function RadialBarChart({ data, label, value, target, max: maxProp, format: formatIn, height: hProp, ...frame }: RadialBarChartProps) {
+  const format = useFormat(formatIn);
+  const locale = useLocale(format);
   const L = useWords(frame.words);
   const isPct = format === "percent" || (typeof format === "object" && format !== null && "kind" in format && format.kind === "percent");
   const max = maxProp ?? (isPct ? 1 : 100);
@@ -75,10 +79,10 @@ export function RadialBarChart({ data, label, value, target, max: maxProp, forma
       if (v > g.value) over++;
       rings.push({ name: String(r?.[label] ?? ""), value: n.value, goal: g.value, share: Math.min(1, v / g.value), row: r });
     }
-    if (skipped) issues.push({ level: "note", message: `${skipped} row(s) without a value are not drawn.` });
-    if (badGoal) issues.push({ level: "note", message: `${badGoal} row(s) without a positive goal are not drawn.` });
-    if (over) issues.push({ level: "note", message: `${over} ring(s) passed the goal and are drawn full; the label shows the real share.` });
-    if (negative) issues.push({ level: "note", message: `${negative} negative value(s) are drawn as an empty ring.` });
+    if (skipped) issues.push({ level: "note", message: `${plural(skipped, "row")} without a value ${agree(skipped, "are")} not drawn.` });
+    if (badGoal) issues.push({ level: "note", message: `${plural(badGoal, "row")} without a positive goal ${agree(badGoal, "are")} not drawn.` });
+    if (over) issues.push({ level: "note", message: `${plural(over, "ring")} passed the goal and ${agree(over, "are")} drawn full; the label shows the real share.` });
+    if (negative) issues.push({ level: "note", message: `${plural(negative, "negative value")} ${agree(negative, "are")} drawn as an empty ring.` });
     if (rings.length > 8) issues.push({ level: "warning", message: `${rings.length} rings are hard to compare; consider a bar chart past 6.` });
     return { rings, issues };
   }, [data, label, value, target, max]);
@@ -89,11 +93,11 @@ export function RadialBarChart({ data, label, value, target, max: maxProp, forma
       { key: "name", label },
       { key: "value", label: value, align: "right" as const, format: f },
       { key: "goal", label: target ?? L.target, align: "right" as const, format: f },
-      { key: "share", label: L.progress, align: "right" as const, format: (v: unknown) => formatShare(v as number, 0) },
+      { key: "share", label: L.progress, align: "right" as const, format: (v: unknown) => formatShare(v as number, 0, locale) },
     ],
     rows: rings.map((r) => ({ name: r.name, value: r.value, goal: r.goal, share: r.goal > 0 ? r.value / r.goal : null })),
   };
-  const summary = `Radial bar chart of ${rings.length} goals. ${rings.map((r) => `${r.name} ${formatShare(r.value / r.goal)} of ${formatValue(r.goal, format)}`).join("; ")}.`;
+  const summary = `Radial bar chart of ${rings.length} goals. ${rings.map((r) => `${r.name} ${formatShare(r.value / r.goal, 0, locale)} of ${formatValue(r.goal, format)}`).join("; ")}.`;
   return (
     <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}>
       {({ width }) => <Plot {...{ width, height, rings, format }} />}
@@ -102,12 +106,13 @@ export function RadialBarChart({ data, label, value, target, max: maxProp, forma
 }
 
 function Plot(p: { width: number; height: number; rings: Ring[]; format?: FormatInput }) {
+  const locale = useLocale(p.format);
   const L = useWords();
   const { width, height, rings } = p;
   const { active, setActive, keyProps } = useActiveIndex(rings.length, { describe: (i) => ({ label: rings[i]?.name, row: rings[i]?.row }) });
   const R = Math.max(50, Math.min(height / 2 - 6, width / 2 - 6));
   // names sit in the open top-left quadrant and may run past the rings to the left; move the rings right if they need it
-  const need = Math.max(0, ...rings.map((r) => textWidth(`${r.name} ${formatShare(r.goal > 0 ? r.value / r.goal : 0)}`, FONT) + 12));
+  const need = Math.max(0, ...rings.map((r) => textWidth(`${r.name} ${formatShare(r.goal > 0 ? r.value / r.goal : 0, 0, locale)}`, FONT) + 12));
   const cx = Math.max(width / 2, Math.min(width - R - 6, need + 14));
   const cy = height / 2;
   const labelRoom = cx - 12;
@@ -122,7 +127,7 @@ function Plot(p: { width: number; height: number; rings: Ring[]; format?: Format
           const inner = outer - thick;
           const mid = (outer + inner) / 2;
           const c = tokens.series(i);
-          const pct = formatShare(r.goal > 0 ? r.value / r.goal : 0);
+          const pct = formatShare(r.goal > 0 ? r.value / r.goal : 0, 0, locale);
           const name = truncate(r.name, Math.max(0, labelRoom - textWidth(` ${pct}`, FONT) - 6), FONT);
           return (
             <g key={i} className={`clui-mark${active !== null && active !== i ? " clui-dim" : ""}`} onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)}>
@@ -149,7 +154,7 @@ function Plot(p: { width: number; height: number; rings: Ring[]; format?: Format
             rows: [
               { label: L.value, value: formatValue(rings[active].value, p.format, { context: "tooltip" }), color: tokens.series(active), shape: "square", strong: true },
               { label: L.target, value: formatValue(rings[active].goal, p.format, { context: "tooltip" }) },
-              { label: L.progress, value: formatShare(rings[active].value / rings[active].goal, 1) },
+              { label: L.progress, value: formatShare(rings[active].value / rings[active].goal, 1, locale) },
             ],
           }}
         />

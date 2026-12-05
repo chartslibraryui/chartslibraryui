@@ -1,11 +1,12 @@
 "use client";
-// combo-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// combo-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { XLabels, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { checkRows, column, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { barPath, linePath, type MaybePoint } from "./core/path";
 import { bandScale, linearScale, valueDomain } from "./core/scale";
@@ -20,9 +21,9 @@ export interface ComboMeasure {
   zero?: boolean;
 }
 
-export interface ComboChartProps extends FrameProps {
+export interface ComboChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the x-axis value (category or date) in each row. */
   x: string;
   /** Top panel. Default type "line". */
@@ -37,9 +38,12 @@ export interface ComboChartProps extends FrameProps {
  * Two measures in different units on the same periods, e.g. orders (bars) and average order value (line). Each
  * measure gets its own panel and its own honest axis, sharing one x axis and one crosshair. Never a dual axis.
  */
+export function ComboChart<T extends object = Row>(props: ComboChartProps<T>): ReactElement;
 export function ComboChart({ data, x, top, bottom, split = 0.45, height = 320, ...frame }: ComboChartProps) {
-  const t = { type: "line" as const, label: top.key, ...top };
-  const b = { type: "bar" as const, label: bottom.key, ...bottom };
+  const topFormat = useFormat(top.format);
+  const bottomFormat = useFormat(bottom.format);
+  const t = { type: "line" as const, label: top.key, ...top, format: topFormat };
+  const b = { type: "bar" as const, label: bottom.key, ...bottom, format: bottomFormat };
   const prep = useMemo(() => {
     const issues = checkRows(data, { xKey: x, valueKeys: [t.key, b.key], allowMissing: true });
     const rows = Array.isArray(data) ? data : [];

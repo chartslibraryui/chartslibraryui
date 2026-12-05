@@ -1,15 +1,17 @@
 "use client";
-// histogram.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// histogram.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent } from "react";
 import { XLabels, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { quantile, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
 import { barPath } from "./core/path";
 import { linearScale, niceTicks, valueDomain } from "./core/scale";
 import { useWords } from "./core/words";
+import { plural, agree } from "./core/text";
 
 export interface HistogramProps extends FrameProps {
   /** Raw observations: numbers, or rows with `value` key. */
@@ -69,7 +71,8 @@ export function binValues(values: number[], opts: { bins?: number; binWidth?: nu
  * The shape of one distribution: where values cluster, how spread they are, whether there is a long tail.
  * Needs at least ~30 observations to say anything; for fewer, show the points (strip plot).
  */
-export function Histogram({ data, value, bins: binCount, binWidth, format, marker = "median", countLabel: countLabelProp, height = 260, ...frame }: HistogramProps) {
+export function Histogram({ data, value, bins: binCount, binWidth, format: formatIn, marker = "median", countLabel: countLabelProp, height = 260, ...frame }: HistogramProps) {
+  const format = useFormat(formatIn);
   const L = useWords(frame.words);
   const countLabel = countLabelProp ?? L.count;
   const { values, issues } = useMemo(() => {
@@ -85,8 +88,8 @@ export function Histogram({ data, value, bins: binCount, binWidth, format, marke
       else if (r.state === "invalid") invalid++;
       else values.push(r.value!);
     }
-    if (invalid) issues.push({ level: "error", message: `${invalid} value(s) are not numbers.` });
-    if (missing) issues.push({ level: "note", message: `${missing} missing value(s) are not counted.` });
+    if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers.` });
+    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} not counted.` });
     if (!values.length && !invalid) issues.push({ level: "error", message: "No values to bin." });
     else if (values.length < 20) issues.push({ level: "warning", message: `Only ${values.length} observations; a histogram's shape is unreliable this small.` });
     return { values, issues };
@@ -117,10 +120,11 @@ export function Histogram({ data, value, bins: binCount, binWidth, format, marke
 }
 
 function HistPlot({ width, height, bins, format, mark, markLabel, countLabel }: { width: number; height: number; bins: Bin[]; format?: FormatInput; mark: number | null; markLabel: string; countLabel: string }) {
+  const locale = useLocale(format);
   const L = useWords();
   const { active, setActive, keyProps } = useActiveIndex(bins.length);
   const { domain, ticks } = valueDomain(bins.map((b) => b.count), { includeZero: true, ticks: Math.max(2, Math.floor(height / 55)) });
-  const fy = tickFormatter("integer", ticks);
+  const fy = tickFormatter({ kind: "integer", locale }, ticks);
   const left = axisWidth(ticks.map(fy));
   const right = width - 8;
   const top = 18;
@@ -171,7 +175,7 @@ function HistPlot({ width, height, bins, format, mark, markLabel, countLabel }: 
           height={height}
           data={{
             title: `${formatValue(bins[active].x0, format, { context: "tooltip" })} – ${formatValue(bins[active].x1, format, { context: "tooltip" })}`,
-            rows: [{ label: countLabel, value: formatValue(bins[active].count, "integer") }],
+            rows: [{ label: countLabel, value: formatValue(bins[active].count, { kind: "integer", locale }) }],
           }}
         />
       )}

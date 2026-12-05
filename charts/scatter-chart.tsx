@@ -1,18 +1,19 @@
 "use client";
-// scatter-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// scatter-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { linearScale, valueDomain } from "./core/scale";
-import { textWidth } from "./core/text";
+import { textWidth, plural, agree } from "./core/text";
 
-export interface ScatterChartProps extends FrameProps {
+export interface ScatterChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the x value (a number) in each row. */
   x: string;
   /** Key of the y value (a number) in each row. */
@@ -60,6 +61,7 @@ interface Pt {
  * The relationship between two measures, one point per item. Outliers are always drawn; nothing is clipped.
  * With more than about 2,000 points, consider a heatmap or hexbin instead.
  */
+export function ScatterChart<T extends object = Row>(props: ScatterChartProps<T>): ReactElement;
 export function ScatterChart({
   data,
   x,
@@ -69,9 +71,9 @@ export function ScatterChart({
   name,
   xLabel,
   yLabel,
-  xFormat,
-  yFormat,
-  sizeFormat,
+  xFormat: xFormatIn,
+  yFormat: yFormatIn,
+  sizeFormat: sizeFormatIn,
   labelPoints = [],
   xRef,
   yRef,
@@ -81,6 +83,9 @@ export function ScatterChart({
   height = 320,
   ...frame
 }: ScatterChartProps) {
+  const xFormat = useFormat(xFormatIn);
+  const yFormat = useFormat(yFormatIn);
+  const sizeFormat = useFormat(sizeFormatIn);
   const { points, issues, groups } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length)
@@ -105,9 +110,9 @@ export function ScatterChart({
         n: name ? String(row?.[name] ?? `#${i + 1}`) : `#${i + 1}`,
       });
     });
-    if (invalid) issues.push({ level: "error", message: `${invalid} row(s) have non-numeric x, y or size values.` });
-    if (negSize) issues.push({ level: "error", message: `${negSize} row(s) have a negative bubble size; area can't be negative.` });
-    if (missing) issues.push({ level: "note", message: `${missing} row(s) without both x and y are not drawn.` });
+    if (invalid) issues.push({ level: "error", message: `${plural(invalid, "row")} ${agree(invalid, "have")} non-numeric x, y or size values.` });
+    if (negSize) issues.push({ level: "error", message: `${plural(negSize, "row")} ${agree(negSize, "have")} a negative bubble size; area can't be negative.` });
+    if (missing) issues.push({ level: "note", message: `${plural(missing, "row")} without both x and y ${agree(missing, "are")} not drawn.` });
     if (!points.length && !invalid) issues.push({ level: "error", message: "No complete (x, y) pairs to draw." });
     const groups = group ? [...new Set(points.map((p) => p.g))] : [];
     if (groups.length > 3)

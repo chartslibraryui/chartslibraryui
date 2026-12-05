@@ -1,19 +1,20 @@
 "use client";
-// strip-plot.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// strip-plot.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { quantile, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
 import { linearScale, valueDomain } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface StripPlotProps extends FrameProps {
+export interface StripPlotProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the group (one row of dots per group). */
   group: string;
   /** Key of the numeric value. */
@@ -30,7 +31,9 @@ export interface StripPlotProps extends FrameProps {
  * Every observation visible, grouped. Honest for small and medium samples, where a box plot or average would hide
  * how few points there are. Points are jittered vertically (deterministically) to reduce overlap.
  */
-export function StripPlot({ data, group, value, format, median = true, zero = false, height: hProp, ...frame }: StripPlotProps) {
+export function StripPlot<T extends object = Row>(props: StripPlotProps<T>): ReactElement;
+export function StripPlot({ data, group, value, format: formatIn, median = true, zero = false, height: hProp, ...frame }: StripPlotProps) {
+  const format = useFormat(formatIn);
   const L = useWords(frame.words);
   const { groups, issues } = useMemo(() => {
     const issues: Issue[] = [];
@@ -48,8 +51,8 @@ export function StripPlot({ data, group, value, format, median = true, zero = fa
         map.get(g)!.push(r.value!);
       }
     }
-    if (invalid) issues.push({ level: "error", message: `${invalid} value(s) are not numbers.` });
-    if (missing) issues.push({ level: "note", message: `${missing} missing value(s) are not drawn.` });
+    if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers.` });
+    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} not drawn.` });
     return { groups: [...map.entries()].map(([name, values]) => ({ name, values })), issues };
   }, [data, group, value]);
 

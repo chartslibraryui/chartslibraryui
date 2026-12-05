@@ -1,18 +1,19 @@
 "use client";
-// likert-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// likert-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens, toneOf, toneText } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue } from "./core/format";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem, type TooltipRow } from "./core/frame";
 import { bandScale, linearScale } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { useLocale } from "./core/provider";
+import { textWidth, truncate, plural, agree } from "./core/text";
 
-export interface LikertChartProps extends FrameProps {
+export interface LikertChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one per question or item. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the question or item name. */
   label: string;
   /** Keys of the answer counts (or shares), from the most negative answer to the most positive. 2 to 7 keys. */
@@ -55,7 +56,9 @@ function stepOf(i: number, k: number): number {
  * Survey answers as diverging stacked bars centred on the neutral point: disagreement to the left, agreement to the
  * right, so rows compare at a glance. Works for agree/disagree scales and for NPS (detractors, passives, promoters).
  */
+export function LikertChart<T extends object = Row>(props: LikertChartProps<T>): ReactElement;
 export function LikertChart({ data, label, responses, responseLabels, sort = "none", netLabel = "Net", showNet = true, height: hProp, ...frame }: LikertChartProps) {
+  const locale = useLocale();
   const keys = (responses ?? []).slice(0, 7);
   const names = keys.map((k, i) => responseLabels?.[i] ?? k);
   const sig = keys.join("|");
@@ -90,9 +93,9 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
       const pos = shares.slice(k - half).reduce((s, v) => s + v, 0);
       items.push({ name: String(r?.[label] ?? ""), counts, shares, total, net: pos - neg, row: r });
     }
-    if (invalid) issues.push({ level: "error", message: `${invalid} answer value(s) are not numbers. Convert to numbers before charting.` });
-    if (negative) issues.push({ level: "note", message: `${negative} negative value(s) are not drawn; answers are counts or shares.` });
-    if (empty) issues.push({ level: "note", message: `${empty} row(s) without any answers are not drawn.` });
+    if (invalid) issues.push({ level: "error", message: `${plural(invalid, "answer value")} ${agree(invalid, "are")} not numbers. Convert to numbers before charting.` });
+    if (negative) issues.push({ level: "note", message: `${plural(negative, "negative value")} ${agree(negative, "are")} not drawn; answers are counts or shares.` });
+    if (empty) issues.push({ level: "note", message: `${plural(empty, "row")} without any answers ${agree(empty, "are")} not drawn.` });
     if (sort === "net") items = [...items].sort((a, b) => b.net - a.net);
     return { items, issues };
   }, [data, label, sig, sort]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -102,12 +105,12 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
   const table = {
     columns: [
       { key: "name", label },
-      ...keys.map((k, i) => ({ key: `c${i}`, label: names[i], align: "right" as const, format: (v: unknown) => formatValue(v as number, undefined, { context: "table" }) })),
+      ...keys.map((k, i) => ({ key: `c${i}`, label: names[i], align: "right" as const, format: (v: unknown) => formatValue(v as number, { kind: "number", locale }, { context: "table" }) })),
       { key: "net", label: netLabel, align: "right" as const, format: (v: unknown) => netText(v as number) },
     ],
     rows: items.map((it) => ({ name: it.name, ...Object.fromEntries(it.counts.map((c, i) => [`c${i}`, c])), net: it.net })),
   };
-  const summary = `Diverging stacked bars for ${items.length} item(s) on a ${keys.length}-point scale. ${items
+  const summary = `Diverging stacked bars for ${plural(items.length, "item")} on a ${keys.length}-point scale. ${items
     .slice(0, 8)
     .map((it) => `${it.name}: ${netLabel} ${netText(it.net)}`)
     .join("; ")}.`;
@@ -125,6 +128,7 @@ const netText = (net: number) => {
 };
 
 function Plot(p: { width: number; height: number; items: Item[]; names: string[]; netLabel: string; showNet: boolean }) {
+  const locale = useLocale();
   const { width, height, items, names } = p;
   const k = names.length;
   const half = Math.floor(k / 2);
@@ -156,7 +160,7 @@ function Plot(p: { width: number; height: number; items: Item[]; names: string[]
   };
   const tip = (it: Item): TooltipRow[] => [
     ...names
-      .map((n, i) => ({ label: n, value: `${formatShare(it.shares[i], 0)}${it.counts[i] !== null ? ` (${formatValue(it.counts[i], undefined)})` : ""}`, color: tokens.div(stepOf(i, k)), shape: "square" as const }))
+      .map((n, i) => ({ label: n, value: `${formatShare(it.shares[i], 0, locale)}${it.counts[i] !== null ? ` (${formatValue(it.counts[i], { kind: "number", locale })})` : ""}`, color: tokens.div(stepOf(i, k)), shape: "square" as const }))
       .reverse(),
     { label: p.netLabel, value: netText(it.net), strong: true },
   ];
@@ -167,7 +171,7 @@ function Plot(p: { width: number; height: number; items: Item[]; names: string[]
           <g key={i} aria-hidden>
             <line x1={x(t)} x2={x(t)} y1={top - 4} y2={bottom} style={{ stroke: t === 0 ? "var(--clui-axis)" : "var(--clui-grid)" }} />
             <text x={x(t)} y={bottom + 14} textAnchor="middle" className="clui-tick">
-              {formatShare(Math.abs(t), 0)}
+              {formatShare(Math.abs(t), 0, locale)}
             </text>
           </g>
         ))}
@@ -189,7 +193,7 @@ function Plot(p: { width: number; height: number; items: Item[]; names: string[]
                 const w = x(s.x1) - x0;
                 if (w <= 0) return null;
                 const step = stepOf(s.i, k);
-                const txt = formatShare(it.shares[s.i], 0);
+                const txt = formatShare(it.shares[s.i], 0, locale);
                 return (
                   <g key={s.i}>
                     <rect x={x0} y={y} width={w} height={h} style={{ fill: tokens.div(step), stroke: "var(--clui-surface)" }} strokeWidth={1} />

@@ -1,21 +1,23 @@
 "use client";
-// burndown-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// burndown-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { PeriodShade, XLabels, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { checkRows, column, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem, type TooltipRow } from "./core/frame";
 import { linePath, type MaybePoint } from "./core/path";
 import { linearScale, nearestIndex, pointScale, valueDomain } from "./core/scale";
+import { plural } from "./core/text";
 
 /** "1 point", "2 points": drops a trailing s for exactly one unit. */
 const unitOf = (unit: string) => (n: number | null) => (n !== null && Math.round(n) === 1 && unit.endsWith("s") ? unit.slice(0, -1) : unit);
 
-export interface BurndownChartProps extends FrameProps {
+export interface BurndownChartProps<T extends object = Row> extends FrameProps<T> {
   /** One row per day (or period) of the whole sprint or project, with future rows left empty. */
-  data: Row[];
+  data: T[];
   /** Key of the x value (day, date or sprint label). */
   x: string;
   /** Burndown: key of the work remaining. */
@@ -38,7 +40,9 @@ export interface BurndownChartProps extends FrameProps {
  * Work remaining (burndown) or completed (burnup) against the ideal pace, with a projection from the pace so far
  * and the day the work will be done. Answers "will we finish on time?" while there is still time to act.
  */
-export function BurndownChart({ data, x, remaining, completed, scope, format = "integer", unit = "points", ideal = true, projection = true, height = 300, ...frame }: BurndownChartProps) {
+export function BurndownChart<T extends object = Row>(props: BurndownChartProps<T>): ReactElement;
+export function BurndownChart({ data, x, remaining, completed, scope, format: formatIn = "integer", unit = "points", ideal = true, projection = true, height = 300, ...frame }: BurndownChartProps) {
+  const format = useFormat(formatIn);
   const unitFor = unitOf(unit);
   const mode: "down" | "up" = remaining ? "down" : "up";
   const workKey = remaining ?? completed ?? "";
@@ -54,7 +58,7 @@ export function BurndownChart({ data, x, remaining, completed, scope, format = "
     const last = work.reduce<number>((acc, v, i) => (v !== null ? i : acc), -1);
     if (mode === "up" && !scope) issues.push({ level: "error", message: "A burnup needs `scope` (the total work) to measure against." });
     const negative = work.filter((v) => v !== null && v < 0).length;
-    if (negative) issues.push({ level: "warning", message: `${negative} negative value(s) in "${workKey}"; work is usually counted from zero.` });
+    if (negative) issues.push({ level: "warning", message: `${plural(negative, "negative value")} in "${workKey}"; work is usually counted from zero.` });
     // total work at the start (burndown) or at the latest period (burnup)
     const startTotal = mode === "down" ? (scopeV[first] ?? work[first] ?? null) : null;
     const lastScope = scopeV.reduce<number | null>((acc, v) => (v !== null ? v : acc), null);

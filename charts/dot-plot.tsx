@@ -1,19 +1,20 @@
 "use client";
-// dot-plot.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// dot-plot.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
 import { color as tokens, toneOf, toneColor, type Favorable } from "./core/color";
 import { column, type Issue, type Row } from "./core/data";
 import { formatDelta, formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { bandScale, linearScale, valueDomain } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface DotPlotProps extends FrameProps {
+export interface DotPlotProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the item label. */
   x: string;
   /** Key of the value. */
@@ -40,6 +41,7 @@ export interface DotPlotProps extends FrameProps {
  * Many items on one shared scale, optionally against a comparison. Uses less ink than bars and doesn't need a zero
  * baseline, which makes it the honest choice for rates that sit in a narrow band.
  */
+export function DotPlot<T extends object = Row>(props: DotPlotProps<T>): ReactElement;
 export function DotPlot({
   data,
   x,
@@ -47,7 +49,7 @@ export function DotPlot({
   compare,
   label,
   compareLabel = "Comparison",
-  format,
+  format: formatIn,
   sort = "desc",
   favorable = "up",
   zero = false,
@@ -55,6 +57,7 @@ export function DotPlot({
   height: hProp,
   ...frame
 }: DotPlotProps) {
+  const format = useFormat(formatIn);
   const L = useWords(frame.words);
   const { rows, issues, cur, cmp } = useMemo(() => {
     const issues: Issue[] = [];
@@ -64,7 +67,7 @@ export function DotPlot({
     const c1 = column(rows, y);
     const c2 = compare ? column(rows, compare) : null;
     if (c1.invalid || c2?.invalid) issues.push({ level: "error", message: "Some values are not numbers." });
-    if (c1.missing) issues.push({ level: "note", message: `${c1.missing} item(s) have no value.` });
+    if (c1.missing) issues.push({ level: "note", message: `${plural(c1.missing, "item")} ${agree(c1.missing, "have")} no value.` });
     return { rows, issues, cur: c1.values, cmp: c2?.values ?? [] };
   }, [data, y, compare, sort]);
   const n = rows.length;

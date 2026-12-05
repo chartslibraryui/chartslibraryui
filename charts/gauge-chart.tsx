@@ -1,9 +1,10 @@
 "use client";
-// gauge-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// gauge-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { color as tokens, toneOf, toneText, type Favorable } from "./core/color";
 import { isNum, type Issue } from "./core/data";
 import { formatDelta, formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, type FrameProps } from "./core/frame";
 import { arcPath } from "./core/path";
 import { useWords } from "./core/words";
@@ -29,7 +30,8 @@ export interface GaugeChartProps extends FrameProps {
  * One number on a half-circle scale, with an optional target. Use it for progress toward a fixed limit
  * (quota, budget used, capacity). For trends or several numbers, use KPI tiles or bars.
  */
-export function GaugeChart({ value, min = 0, max: maxProp, target, caption, format, favorable = "up", height: hProp, ...frame }: GaugeChartProps) {
+export function GaugeChart({ value, min = 0, max: maxProp, target, caption, format: formatIn, favorable = "up", height: hProp, ...frame }: GaugeChartProps) {
+  const format = useFormat(formatIn);
   const L = useWords(frame.words);
   const isPct = format === "percent" || (typeof format === "object" && format !== null && "kind" in format && format.kind === "percent");
   const max = maxProp ?? (isPct ? 1 : 100);

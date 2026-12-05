@@ -1,19 +1,19 @@
 "use client";
-// timeline-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// timeline-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { parseDate, type Issue, type Row } from "./core/data";
 import { formatDate, type DateGrain } from "./core/format";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { linearScale, timeTicks } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface TimelineChartProps extends FrameProps {
+export interface TimelineChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one event per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the event date (ISO string, Date or ms). For spans, the start. */
   date: string;
   /** Key of an optional end date. Rows with an end are drawn as spans. */
@@ -44,6 +44,7 @@ const FONT = 11;
  * Events and milestones on one time axis, in lanes, with names placed so they never overlap. Use it for release
  * history, project milestones or incidents. For tasks with durations and dependencies, use a Gantt chart.
  */
+export function TimelineChart<T extends object = Row>(props: TimelineChartProps<T>): ReactElement;
 export function TimelineChart({ data, date, end, label, lane, today, grain, height: hProp, ...frame }: TimelineChartProps) {
   const L = useWords(frame.words);
   const prep = useMemo(() => {
@@ -70,8 +71,8 @@ export function TimelineChart({ data, date, end, label, lane, today, grain, heig
       events.push({ name: String(r?.[label] ?? ""), lane: li, t0, t1: t1 !== null && t1 > t0 ? t1 : null, row: r });
     }
     if (bad && !events.length) issues.push({ level: "error", message: `No row has a readable date in "${date}".` });
-    else if (bad) issues.push({ level: "note", message: `${bad} row(s) without a readable date are not drawn.` });
-    if (backwards) issues.push({ level: "warning", message: `${backwards} event(s) end before they start; drawn as single dates.` });
+    else if (bad) issues.push({ level: "note", message: `${plural(bad, "row")} without a readable date ${agree(bad, "are")} not drawn.` });
+    if (backwards) issues.push({ level: "warning", message: `${plural(backwards, "event")} ${agree(backwards, "end")} before they start; drawn as single dates.` });
     events.sort((a, b) => a.lane - b.lane || a.t0 - b.t0);
     return { events, lanes, issues };
   }, [data, date, end, label, lane]);
@@ -93,7 +94,7 @@ export function TimelineChart({ data, date, end, label, lane, today, grain, heig
     ],
     rows: events.map((e) => ({ name: e.name, lane: lanes[e.lane], t0: e.t0, t1: e.t1 })),
   };
-  const summary = `Timeline of ${events.length} event(s)${lanes.length > 1 ? ` in ${lanes.length} lanes` : ""}, from ${times.length ? formatDate(tMin, "day", "long") : "–"} to ${
+  const summary = `Timeline of ${plural(events.length, "event")}${lanes.length > 1 ? ` in ${lanes.length} lanes` : ""}, from ${times.length ? formatDate(tMin, "day", "long") : "–"} to ${
     times.length ? formatDate(tMax, "day", "long") : "–"
   }. ${events
     .slice(0, 8)

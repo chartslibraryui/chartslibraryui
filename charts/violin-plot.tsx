@@ -1,19 +1,20 @@
 "use client";
-// violin-plot.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// violin-plot.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { quantile, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
 import { bandScale, linearScale, valueDomain } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface ViolinPlotProps extends FrameProps {
+export interface ViolinPlotProps<T extends object = Row> extends FrameProps<T> {
   /** Raw observations in long format, one row per observation. */
-  data: Row[];
+  data: T[];
   /** Key of the group (one violin per group) in each row. */
   group: string;
   /** Key of the numeric observation in each row. */
@@ -73,7 +74,9 @@ function density(sorted: number[]): [number, number][] {
  * median and middle half inside. Shows what a box plot hides, such as two peaks. Groups with too few values are
  * drawn as points instead of an invented shape.
  */
-export function ViolinPlot({ data, group, value, format, box = true, points = false, zero = false, height: hProp, ...frame }: ViolinPlotProps) {
+export function ViolinPlot<T extends object = Row>(props: ViolinPlotProps<T>): ReactElement;
+export function ViolinPlot({ data, group, value, format: formatIn, box = true, points = false, zero = false, height: hProp, ...frame }: ViolinPlotProps) {
+  const format = useFormat(formatIn);
   const L = useWords(frame.words);
   const { groups, issues } = useMemo(() => {
     const issues: Issue[] = [];
@@ -91,8 +94,8 @@ export function ViolinPlot({ data, group, value, format, box = true, points = fa
         map.get(g)!.push(n.value);
       }
     }
-    if (invalid) issues.push({ level: "error", message: `${invalid} value(s) are not numbers.` });
-    if (missing) issues.push({ level: "note", message: `${missing} missing value(s) are not counted.` });
+    if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers.` });
+    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} not counted.` });
     const groups: Group[] = [...map.entries()].map(([name, vals]) => {
       const s = [...vals].sort((a, b) => a - b);
       return {

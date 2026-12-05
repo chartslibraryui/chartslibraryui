@@ -1,19 +1,20 @@
 "use client";
-// lollipop-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// lollipop-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatValue, labelFormatter, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
 import { bandScale, linearScale, valueDomain } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface LollipopChartProps extends FrameProps {
+export interface LollipopChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the item name. */
   label: string;
   /** Key of the value. */
@@ -36,7 +37,9 @@ type Item = { name: string; value: number };
  * A ranked list drawn as thin stems with a dot at the value. Lighter than bars when many items have similar
  * values, so the eye goes to the ends, not the ink.
  */
-export function LollipopChart({ data, label, value, format, sort = "desc", highlight, reference, showValues = true, height: hProp, ...frame }: LollipopChartProps) {
+export function LollipopChart<T extends object = Row>(props: LollipopChartProps<T>): ReactElement;
+export function LollipopChart({ data, label, value, format: formatIn, sort = "desc", highlight, reference, showValues = true, height: hProp, ...frame }: LollipopChartProps) {
+  const format = useFormat(formatIn);
   const { items, issues } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { items: [] as Item[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
@@ -48,7 +51,7 @@ export function LollipopChart({ data, label, value, format, sort = "desc", highl
       else if (n.value === null) skipped++;
       else items.push({ name: String(r?.[label] ?? ""), value: n.value });
     }
-    if (skipped) issues.push({ level: "note", message: `${skipped} item(s) without a value are not drawn.` });
+    if (skipped) issues.push({ level: "note", message: `${plural(skipped, "item")} without a value ${agree(skipped, "are")} not drawn.` });
     if (sort !== "none") items = [...items].sort((a, b) => (sort === "desc" ? b.value - a.value : a.value - b.value));
     return { items, issues };
   }, [data, label, value, sort]);

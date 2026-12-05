@@ -1,16 +1,17 @@
 "use client";
-// waffle-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// waffle-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, type FormatInput } from "./core/format";
+import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, useActiveIndex, type FrameProps } from "./core/frame";
 import { useWords } from "./core/words";
 
-export interface WaffleChartProps extends FrameProps {
+export interface WaffleChartProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one object per row. See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the category name in each row. */
   label: string;
   /** Key of the category value in each row. */
@@ -29,17 +30,20 @@ export interface WaffleChartProps extends FrameProps {
  * A countable part-to-whole: one square is one percent. Easier to read than a pie for a single rate ("64 in 100")
  * or two to four parts. Squares are allocated by largest remainder so they always add up to the grid.
  */
+export function WaffleChart<T extends object = Row>(props: WaffleChartProps<T>): ReactElement;
 export function WaffleChart({
   data,
   label,
   value,
   total: totalProp,
-  format,
+  format: formatIn,
   grid = 10,
   remainderLabel = "Remainder",
   height,
   ...frame
 }: WaffleChartProps) {
+  const format = useFormat(formatIn);
+  const locale = useLocale(format);
   const L = useWords(frame.words);
   const cells = grid * grid;
   const { parts, issues } = useMemo(() => {
@@ -88,16 +92,16 @@ export function WaffleChart({
     return { parts, issues };
   }, [data, label, value, totalProp, cells, remainderLabel, format]);
 
-  const legend = parts.map((p) => ({ key: p.name, label: `${p.name} ${formatShare(p.share)}`, color: p.color }));
+  const legend = parts.map((p) => ({ key: p.name, label: `${p.name} ${formatShare(p.share, 0, locale)}`, color: p.color }));
   const table = {
     columns: [
       { key: "name", label },
       { key: "value", label: value, align: "right" as const, format: (v: unknown) => formatValue(v as number, format, { context: "table" }) },
-      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
+      { key: "share", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1, locale) },
     ],
     rows: parts.map((p) => ({ name: p.name, value: p.value, share: p.share })),
   };
-  const summary = `Waffle chart, ${cells} squares. ${parts.map((p) => `${p.name}: ${formatShare(p.share)}`).join(", ")}.`;
+  const summary = `Waffle chart, ${cells} squares. ${parts.map((p) => `${p.name}: ${formatShare(p.share, 0, locale)}`).join(", ")}.`;
   const h = height ?? 220;
 
   return (
@@ -118,6 +122,7 @@ function WafflePlot({
   parts: { name: string; squares: number; color: string; share: number }[];
   grid: number;
 }) {
+  const locale = useLocale();
   const { active, setActive, keyProps } = useActiveIndex(parts.length);
   const size = Math.min(height, width);
   const gap = 2;
@@ -145,14 +150,14 @@ function WafflePlot({
             onPointerEnter={() => setActive(o)}
             onPointerLeave={() => setActive(null)}
           >
-            <title>{`${parts[o].name}: ${formatShare(parts[o].share, 1)}`}</title>
+            <title>{`${parts[o].name}: ${formatShare(parts[o].share, 1, locale)}`}</title>
           </rect>
         );
       })}
       {active !== null && parts[active] && (
         <g aria-hidden>
           <text x={size + 20} y={size / 2 - 8} className="clui-label-strong" style={{ fontSize: 22 }}>
-            {formatShare(parts[active].share)}
+            {formatShare(parts[active].share, 0, locale)}
           </text>
           <text x={size + 20} y={size / 2 + 14} className="clui-annot">
             {parts[active].name}

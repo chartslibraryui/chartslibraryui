@@ -1,11 +1,12 @@
 "use client";
-// table-chart.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// table-chart.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";
 import { downloadCSV } from "./core/frame";
 import type { Row } from "./core/data";
-import { formatValue, type FormatInput } from "./core/format";
+import { applyFormatDefaults, formatValue, type FormatInput } from "./core/format";
+import { useChartsConfig } from "./core/provider";
 import { Sparkline } from "./sparkline";
 
 export type TableColumnType = "text" | "number" | "bar" | "delta" | "sparkline";
@@ -52,7 +53,10 @@ export interface TableChartProps {
  * A table that is also a chart: inline bars on a shared scale, signed deltas coloured by `favorable`, and trend
  * sparklines. A real HTML table, so it's accessible and copy-pasteable by default.
  */
-export function TableChart({ data, columns, title, subtitle, source, sortBy, totals, className, style, csv = true }: TableChartProps) {
+export function TableChart({ data, columns: columnsIn, title, subtitle, source, sortBy, totals, className, style, csv = true }: TableChartProps) {
+  const cfg = useChartsConfig();
+  // each column's format gets the ChartsProvider locale and currency
+  const columns = useMemo(() => columnsIn.map((c) => ({ ...c, format: applyFormatDefaults(c.format, cfg) })), [columnsIn, cfg]);
   const [sort, setSort] = useState(sortBy ?? null);
   const rows = useMemo(() => {
     const out = Array.isArray(data) ? [...data] : [];

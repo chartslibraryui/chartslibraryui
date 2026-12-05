@@ -1,18 +1,19 @@
 "use client";
-// confusion-matrix.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// confusion-matrix.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare } from "./core/format";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
 import { sequentialStep } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { useLocale } from "./core/provider";
+import { textWidth, truncate, plural, agree } from "./core/text";
 
-export interface ConfusionMatrixProps extends FrameProps {
+export interface ConfusionMatrixProps<T extends object = Row> extends FrameProps<T> {
   /** Rows, either one per prediction or one per (actual, predicted) pair with a count. */
-  data: Row[];
+  data: T[];
   /** Key of the true class. */
   actual: string;
   /** Key of the predicted class. */
@@ -39,7 +40,9 @@ interface Matrix {
  * top, the diagonal is correct. Each row is shown as a share of its true class, with recall per row, precision per
  * column and overall accuracy, so the confusions that matter stand out.
  */
+export function ConfusionMatrix<T extends object = Row>(props: ConfusionMatrixProps<T>): ReactElement;
 export function ConfusionMatrix({ data, actual, predicted, count, classes: order, normalize = "row", height: hProp, ...frame }: ConfusionMatrixProps) {
+  const locale = useLocale();
   const orderSig = (order ?? []).join("|");
   const prep = useMemo(() => {
     const issues: Issue[] = [];
@@ -81,9 +84,9 @@ export function ConfusionMatrix({ data, actual, predicted, count, classes: order
       add(String(p));
       pairs.push([String(a), String(p), n]);
     }
-    if (invalid) issues.push({ level: "error", message: `"${count}" has ${invalid} non-numeric value(s).` });
-    if (negative) issues.push({ level: "error", message: `${negative} negative count(s); counts must be zero or more.` });
-    if (blank) issues.push({ level: "note", message: `${blank} row(s) without an actual or predicted class are left out.` });
+    if (invalid) issues.push({ level: "error", message: `"${count}" has ${plural(invalid, "non-numeric value")}.` });
+    if (negative) issues.push({ level: "error", message: `${plural(negative, "negative count")}; counts must be zero or more.` });
+    if (blank) issues.push({ level: "note", message: `${plural(blank, "row")} without an actual or predicted class ${agree(blank, "are")} left out.` });
     const classes = order?.length ? [...order, ...seen.filter((c) => !order.includes(c))] : seen;
     if (order?.length && classes.length > order.length) issues.push({ level: "note", message: `Classes not in \`classes\` were added at the end: ${classes.slice(order.length).join(", ")}.` });
     const k = classes.length;
@@ -113,12 +116,12 @@ export function ConfusionMatrix({ data, actual, predicted, count, classes: order
       { key: "a", label: "Actual" },
       { key: "p", label: "Predicted" },
       { key: "n", label: "Count", align: "right" as const },
-      { key: "s", label: "Share of actual", align: "right" as const, format: (v: unknown) => (v === null ? "–" : formatShare(v as number, 1)) },
+      { key: "s", label: "Share of actual", align: "right" as const, format: (v: unknown) => (v === null ? "–" : formatShare(v as number, 1, locale)) },
     ],
     rows: classes.flatMap((a, i) => classes.map((p, j) => ({ a, p, n: m[i][j], s: rowSum[i] > 0 ? m[i][j] / rowSum[i] : null }))),
   };
-  const summary = `Confusion matrix of ${total} predictions across ${k} classes. Accuracy ${total > 0 ? formatShare(correct / total, 1) : "–"}. ${classes
-    .map((c, i) => `${c}: recall ${recall(i) === null ? "–" : formatShare(recall(i)!, 0)}, precision ${precision(i) === null ? "–" : formatShare(precision(i)!, 0)}`)
+  const summary = `Confusion matrix of ${total} predictions across ${k} classes. Accuracy ${total > 0 ? formatShare(correct / total, 1, locale) : "–"}. ${classes
+    .map((c, i) => `${c}: recall ${recall(i) === null ? "–" : formatShare(recall(i)!, 0, locale)}, precision ${precision(i) === null ? "–" : formatShare(precision(i)!, 0, locale)}`)
     .join("; ")}.${worst ? ` Most common mistake: ${classes[worst.a]} predicted as ${classes[worst.p]} (${worst.n}).` : ""}`;
   return (
     <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary}>
@@ -128,6 +131,7 @@ export function ConfusionMatrix({ data, actual, predicted, count, classes: order
 }
 
 function Grid(p: { width: number; height: number; mx: Matrix; normalize: "row" | "none"; recall: (i: number) => number | null; precision: (j: number) => number | null }) {
+  const locale = useLocale();
   const { width, height, mx, normalize, recall, precision } = p;
   const { classes, m, rowSum, total, correct } = mx;
   const k = classes.length;
@@ -150,7 +154,7 @@ function Grid(p: { width: number; height: number; mx: Matrix; normalize: "row" |
   const a = active !== null ? { i: Math.floor(active / k), j: active % k } : null;
   const two = cell >= 46;
   const one = cell >= 30;
-  const pct = (v: number | null) => (v === null ? "–" : formatShare(v, 0));
+  const pct = (v: number | null) => (v === null ? "–" : formatShare(v, 0, locale));
   return (
     <>
       <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Confusion matrix. Use arrow keys to move between cells." {...keyProps}>
@@ -179,7 +183,7 @@ function Grid(p: { width: number; height: number; mx: Matrix; normalize: "row" |
               const y = top + i * cell;
               const fill = step === 0 ? "var(--clui-surface)" : tokens.seq(step);
               const ink = step === 0 ? "var(--clui-ink-3)" : tokens.seqInk(step);
-              const main = normalize === "row" ? (rowSum[i] > 0 ? formatShare(share(i, j), 0) : "–") : String(m[i][j]);
+              const main = normalize === "row" ? (rowSum[i] > 0 ? formatShare(share(i, j), 0, locale) : "–") : String(m[i][j]);
               return (
                 <g key={j} onPointerEnter={() => setActive(i * k + j)} onPointerLeave={() => setActive(null)}>
                   <rect x={x + 1} y={y + 1} width={cell - 2} height={cell - 2} rx={2} style={{ fill, stroke: step === 0 ? "var(--clui-grid)" : "none" }} />
@@ -211,7 +215,7 @@ function Grid(p: { width: number; height: number; mx: Matrix; normalize: "row" |
           </text>
         ))}
         <text x={left} y={top + k * cell + footH + 10} dy="0.32em" className="clui-label">
-          <tspan className="clui-label-strong">Accuracy {total > 0 ? formatShare(correct / total, 1) : "–"}</tspan> · {correct} of {total} correct
+          <tspan className="clui-label-strong">Accuracy {total > 0 ? formatShare(correct / total, 1, locale) : "–"}</tspan> · {correct} of {total} correct
         </text>
         {a && <rect x={left + a.j * cell} y={top + a.i * cell} width={cell} height={cell} fill="none" style={{ stroke: "var(--clui-ink)" }} strokeWidth={2} rx={2} pointerEvents="none" />}
       </svg>
@@ -225,8 +229,8 @@ function Grid(p: { width: number; height: number; mx: Matrix; normalize: "row" |
             title: a.i === a.j ? `${classes[a.i]}: correct` : `Actual ${classes[a.i]}, predicted ${classes[a.j]}`,
             rows: [
               { label: "Count", value: String(m[a.i][a.j]), strong: true },
-              { label: `Share of actual ${classes[a.i]}`, value: rowSum[a.i] > 0 ? formatShare(share(a.i, a.j), 1) : "–" },
-              { label: "Share of all predictions", value: total > 0 ? formatShare(m[a.i][a.j] / total, 1) : "–" },
+              { label: `Share of actual ${classes[a.i]}`, value: rowSum[a.i] > 0 ? formatShare(share(a.i, a.j), 1, locale) : "–" },
+              { label: "Share of all predictions", value: total > 0 ? formatShare(m[a.i][a.j] / total, 1, locale) : "–" },
             ],
           }}
         />

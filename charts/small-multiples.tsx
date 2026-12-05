@@ -1,18 +1,19 @@
 "use client";
-// small-multiples.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// small-multiples.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 import { ChartFrame, localPoint, type FrameProps } from "./core/frame";
 import { areaPath, barPath, linePath, type MaybePoint } from "./core/path";
 import { bandScale, linearScale, pointScale, valueDomain } from "./core/scale";
-import { truncate } from "./core/text";
+import { truncate, plural } from "./core/text";
 
-export interface SmallMultiplesProps extends FrameProps {
+export interface SmallMultiplesProps<T extends object = Row> extends FrameProps<T> {
   /** Long-format rows: one row per (panel, x) pair. */
-  data: Row[];
+  data: T[];
   /** Key that splits rows into panels. */
   facet: string;
   /** Key of the x-axis value (category or date) in each row. */
@@ -45,13 +46,14 @@ interface Panel {
  * One small chart per group on a shared scale, instead of a spaghetti chart with ten colours. Readers compare
  * shapes across panels at a glance. Hover any panel to read the same period in every panel.
  */
+export function SmallMultiples<T extends object = Row>(props: SmallMultiplesProps<T>): ReactElement;
 export function SmallMultiples({
   data,
   facet,
   x,
   y,
   kind = "line",
-  format,
+  format: formatIn,
   sharedScale = true,
   minPanelWidth = 180,
   panelHeight = 90,
@@ -59,6 +61,7 @@ export function SmallMultiples({
   order = "data",
   ...frame
 }: SmallMultiplesProps) {
+  const format = useFormat(formatIn);
   const { panels, issues, xsAll } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { panels: [] as Panel[], issues: [{ level: "error", message: "No data to display." }] as Issue[], xsAll: [] as string[] };
@@ -76,8 +79,8 @@ export function SmallMultiples({
       map.get(f)!.set(xv, r.value);
       if (!xsAll.includes(xv)) xsAll.push(xv);
     }
-    if (invalid) issues.push({ level: "error", message: `${invalid} value(s) in "${y}" are not numbers.` });
-    if (missing) issues.push({ level: "note", message: `${missing} missing value(s) shown as gaps.` });
+    if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} in "${y}" are not numbers.` });
+    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} shown as gaps.` });
     let panels: Panel[] = [...map.entries()].map(([name, m]) => ({ name, xs: xsAll, ys: xsAll.map((xv) => (m.has(xv) ? m.get(xv)! : null)) }));
     if (order !== "data") {
       const last = (p: Panel) => [...p.ys].reverse().find((v) => v !== null) ?? -Infinity;

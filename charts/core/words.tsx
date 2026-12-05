@@ -1,9 +1,8 @@
-// core/words.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 "use client";
+// core/words.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Row } from "./data";
-import { setFormatDefaults } from "./format";
 
 /**
  * Words the charts draw themselves (table headers, tooltips, legends, the toolbar). Translate them once for the
@@ -44,6 +43,8 @@ export interface ChartWords {
   of: string;
   other: string;
   noData: string;
+  /** Shown (to screen readers) while a chart's `loading` prop is true. */
+  loading: string;
   // business words
   actual: string;
   forecast: string;
@@ -90,6 +91,7 @@ export const DEFAULT_WORDS: ChartWords = {
   of: "of",
   other: "Other",
   noData: "No data",
+  loading: "Loading…",
   actual: "Actual",
   forecast: "Forecast",
   partial: "Partial",
@@ -106,13 +108,16 @@ export const DEFAULT_WORDS: ChartWords = {
   volume: "Volume",
 };
 
-/** What a click (or Enter) on a mark reports. `row` is the data row behind the mark when the chart has one. */
-export interface ChartSelectEvent {
+/**
+ * What a click (or Enter) on a mark reports. `row` is the data row behind the mark when the chart has one,
+ * typed like your `data`: `onSelect={(e) => setMonth(e.row?.month)}` needs no cast.
+ */
+export interface ChartSelectEvent<T = Row> {
   /** Position of the mark in the chart's own order (bar, point, cell, slice…). */
   index: number;
   /** The mark's label as shown in the tooltip, when there is one. */
   label?: string;
-  row?: Row;
+  row?: T;
 }
 
 interface ChartContextValue {
@@ -129,18 +134,8 @@ export function ChartWordsProvider({ words, children }: { words: Partial<ChartWo
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-/**
- * One provider for the whole app: locale and currency for every chart's numbers (unless a chart's `format` says
- * otherwise) and, optionally, translated words.
- *
- *   <ChartsProvider locale="de-DE" currency="EUR">…</ChartsProvider>
- *
- * Use one locale per page: the setting is shared by all charts rendered with it.
- */
-export function ChartsProvider({ locale, currency, words, children }: { locale?: string; currency?: string; words?: Partial<ChartWords>; children: ReactNode }) {
-  setFormatDefaults({ locale, currency }); // during render, so the first paint (and server rendering) already uses it
-  return words ? <ChartWordsProvider words={words}>{children}</ChartWordsProvider> : <>{children}</>;
-}
+/** Moved to ./provider (kept here so imports from 1.4 keep working). */
+export { ChartsProvider } from "./provider";
 
 /** Used by ChartFrame: one chart's `words` and `onSelect`, on top of any app-wide provider. */
 export function ChartScope({ labels, onSelect, children }: { labels?: Partial<ChartWords>; onSelect?: (e: ChartSelectEvent) => void; children: ReactNode }) {

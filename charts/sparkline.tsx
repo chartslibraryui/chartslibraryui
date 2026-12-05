@@ -1,10 +1,11 @@
 "use client";
-// sparkline.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// sparkline.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useWidth } from "./core/frame";
 import { linePath, areaPath, type MaybePoint } from "./core/path";
 import { linearScale } from "./core/scale";
 import { formatValue, type FormatInput } from "./core/format";
+import { useFormat } from "./core/provider";
 
 export interface SparklineProps {
   /** Values in order. null makes a gap. */
@@ -42,9 +43,9 @@ export function Sparkline({
   endDot = true,
   zero = false,
   label = "Trend",
-  format,
-  className,
-}: SparklineProps) {
+  format: formatIn,
+  className}: SparklineProps) {
+  const format = useFormat(formatIn);
   const [ref, measured] = useWidth<HTMLSpanElement>(fixed, 120);
   const width = fixed ?? measured;
   const values = Array.isArray(data) ? data.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : null)) : [];

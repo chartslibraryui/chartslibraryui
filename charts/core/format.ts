@@ -1,4 +1,5 @@
-// core/format.ts · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+export {};
+// core/format.ts · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Number and date formatting shared by every chart: axes, tooltips, labels, legends, tables and KPI tiles.
  *
@@ -39,14 +40,18 @@ const MINUS = "−";
 const MAGNITUDE_UNITS = new Set(["k", "K", "m", "M", "mm", "MM", "bn", "b", "B", "tn", "T"]);
 const TIGHT_UNITS = new Set(["x", "×", "%", "‰", "°"]);
 
-/** App-wide format defaults (locale, currency), set once by <ChartsProvider> or setFormatDefaults(). */
+/** Locale and currency used when a format doesn't set its own. */
 export interface FormatDefaults {
   locale?: string;
   currency?: string;
 }
 let DEFAULTS: FormatDefaults = {};
 
-/** Sets the locale and currency every chart uses unless its format says otherwise. <ChartsProvider> calls this. */
+/**
+ * Process-wide fallback locale and currency, for code outside React (tests, scripts, a single-locale app).
+ * In an app, prefer <ChartsProvider locale currency> from ./provider: it's a React context, so pages with
+ * different locales and server rendering stay correct.
+ */
 export function setFormatDefaults(d: FormatDefaults) {
   DEFAULTS = { ...d };
 }
@@ -58,20 +63,34 @@ const withDefaults = (spec: FormatSpec): FormatSpec => ({
   currency: spec.currency ?? DEFAULTS.currency,
 });
 
-export function resolveFormat(input?: FormatInput): FormatSpec | ((value: number) => string) {
-  if (typeof input === "function") return input;
-  if (!input) return withDefaults({ kind: "number" });
+function presetSpec(input: Exclude<FormatInput, (value: number) => string> | undefined): FormatSpec {
+  if (!input) return { kind: "number" };
   if (typeof input === "string") {
     switch (input) {
       case "compact":
-        return withDefaults({ kind: "number", compact: true });
+        return { kind: "number", compact: true };
       case "currency-compact":
-        return withDefaults({ kind: "currency", compact: true });
+        return { kind: "currency", compact: true };
       default:
-        return withDefaults({ kind: input });
+        return { kind: input };
     }
   }
-  return withDefaults({ kind: "number", ...input });
+  return { kind: "number", ...input };
+}
+
+export function resolveFormat(input?: FormatInput): FormatSpec | ((value: number) => string) {
+  if (typeof input === "function") return input;
+  return withDefaults(presetSpec(input));
+}
+
+/**
+ * The same format with a locale and currency filled in where it has none (used by ChartsProvider through
+ * useFormat). Function formats are returned unchanged.
+ */
+export function applyFormatDefaults(input: FormatInput | undefined, d: FormatDefaults): FormatInput | undefined {
+  if (typeof input === "function" || (!d.locale && !d.currency)) return input;
+  const spec = presetSpec(input);
+  return { ...spec, locale: spec.locale ?? d.locale, currency: spec.currency ?? d.currency };
 }
 
 const minorCache = new Map<string, number>();
@@ -267,11 +286,12 @@ export function tickFormatter(input: FormatInput | undefined, ticks: number[]): 
   return zeroFirst((v) => formatValue(v, spec, { context: "axis", magnitude: mag, decimals: 2, trim: false }));
 }
 
-/** Make a single-context formatter. */
 /**
  * Formatter for a set of data labels shown together. If the largest label compacts, every label shares its
- * magnitude ("$17.8K, $4.5K, −$0.7K", never "$17.8K, $4,500, −$700"). Percent, pp, magnitude units and
- * function formats fall back to formatting each value on its own. `delta` writes signed differences.
+ * magnitude ("$17.8K, $4.5K, −$0.7K", never "$17.8K, $4,500, −$700"). Money labels share their decimals too:
+ * once any label is $100 or more, all are whole ("+€65" next to "−€761", never "+€64.82"); exact amounts stay
+ * in the tooltip and table. Percent, pp, magnitude units and function formats fall back to formatting each
+ * value on its own. `delta` writes signed differences.
  */
 export function labelFormatter(input: FormatInput | undefined, values: (number | null | undefined)[], opts: { delta?: boolean } = {}) {
   const resolved = resolveFormat(input);
@@ -281,7 +301,13 @@ export function labelFormatter(input: FormatInput | undefined, values: (number |
   if (spec.kind === "percent" || spec.kind === "pp") return single;
   const finite = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
   const maxAbs = finite.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-  if (!maxAbs || !shouldCompact(spec, maxAbs, "label")) return single;
+  if (!maxAbs) return single;
+  if (!shouldCompact(spec, maxAbs, "label")) {
+    if (spec.kind !== "currency" || spec.decimals !== undefined || isMagnitudeUnit(spec.unit) || maxAbs < 100) return single;
+    // one decimals rule for every money label in the set
+    return (v: number | null | undefined) =>
+      v === 0 || v === null || v === undefined || !Number.isFinite(v) ? single(v) : formatValue(v, input, { decimals: 0, signed: opts.delta });
+  }
   const magnitude = magnitudeFor(maxAbs);
   const decimals = spec.decimals ?? (maxAbs / magnitude.divisor >= 100 ? 0 : 1);
   return (v: number | null | undefined) =>
@@ -313,17 +339,22 @@ export function formatDelta(delta: number | null | undefined, input?: FormatInpu
 }
 
 /** Relative change as a signed percentage. Returns "–" when the base is zero or missing. */
-export function formatChange(current: number | null | undefined, base: number | null | undefined, decimals = 1) {
+export function formatChange(current: number | null | undefined, base: number | null | undefined, decimals = 1, locale?: string) {
   if (current == null || base == null || !Number.isFinite(current) || !Number.isFinite(base) || base === 0) return "–";
   const change = (current - base) / Math.abs(base);
-  return formatValue(change, { kind: "percent", decimals }, { signed: true });
+  return formatValue(change, { kind: "percent", decimals, locale }, { signed: true });
 }
 
 /** A share of a whole, with "<1%" for tiny non-zero shares rather than a misleading "0%". */
-export function formatShare(share: number | null | undefined, decimals = 0) {
+export function formatShare(share: number | null | undefined, decimals = 0, locale?: string) {
   if (share === null || share === undefined || Number.isNaN(share)) return "–";
-  if (share > 0 && share * 100 < 0.5 * 10 ** -decimals) return `<${(10 ** -decimals).toString()}%`;
-  return formatValue(share, { kind: "percent", decimals });
+  if (share > 0 && share * 100 < 0.5 * 10 ** -decimals) return `<${formatValue(10 ** -decimals / 100, { kind: "percent", decimals, locale })}`;
+  return formatValue(share, { kind: "percent", decimals, locale });
+}
+
+/** The locale a format sets, if any. */
+export function localeOf(input: FormatInput | undefined): string | undefined {
+  return typeof input === "object" && input ? input.locale : undefined;
 }
 
 export type DateGrain = "day" | "week" | "month" | "quarter" | "year";

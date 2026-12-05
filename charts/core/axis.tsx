@@ -1,7 +1,7 @@
-// core/axis.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 "use client";
+// core/axis.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import type { ReactNode, SVGProps } from "react";
+import { useId, type ReactNode, type SVGProps } from "react";
 import { textWidth, thinLabels, truncate } from "./text";
 
 export const AXIS_FONT = 11;
@@ -262,15 +262,23 @@ export function PeriodShade({
   label?: string;
   kind?: "forecast" | "partial";
 }) {
+  const id = useId().replace(/:/g, "");
   if (x1 <= x0) return null;
   return (
     <g aria-hidden>
+      {kind === "partial" && (
+        <defs>
+          <pattern id={`clui-hatch-${id}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="6" style={{ stroke: "var(--clui-axis)", strokeWidth: 1, opacity: 0.35 }} />
+          </pattern>
+        </defs>
+      )}
       <rect
         x={x0}
         y={top}
         width={x1 - x0}
         height={bottom - top}
-        style={{ fill: kind === "forecast" ? "var(--clui-forecast-bg)" : "var(--clui-partial-bg)" }}
+        style={{ fill: kind === "forecast" ? "var(--clui-forecast-bg)" : `url(#clui-hatch-${id})` }}
       />
       <line x1={x0} x2={x0} y1={top} y2={bottom} style={{ stroke: "var(--clui-axis)" }} strokeDasharray="2 3" />
       {label && (

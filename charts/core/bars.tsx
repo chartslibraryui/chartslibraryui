@@ -1,5 +1,5 @@
-// core/bars.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
 "use client";
+// core/bars.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -10,7 +10,7 @@ import { useMemo, type PointerEvent } from "react";
 import { AXIS_FONT, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels, type LabelMode } from "./axis";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf, type Favorable } from "./color";
 import { checkRows, column, type Issue, type Row } from "./data";
-import { formatValue, labelFormatter, tickFormatter, type FormatInput } from "./format";
+import { formatValue, labelFormatter, localeOf, tickFormatter, type FormatInput } from "./format";
 import {
   ChartFrame,
   ChartTooltip,
@@ -27,9 +27,10 @@ import { textWidth, truncate } from "./text";
 import { normalizeSeries, type Reference, type SeriesInput } from "./series";
 import type { ChartWords } from "./words";
 import { useWords } from "./words";
+import { useFormat } from "./provider";
 
-export interface BarChartBaseProps extends FrameProps {
-  data: Row[];
+export interface BarChartBaseProps<T extends object = Row> extends FrameProps<T> {
+  data: T[];
   /** Key of the category label in each row. */
   x: string;
   series: SeriesInput[];
@@ -39,6 +40,11 @@ export interface BarChartBaseProps extends FrameProps {
    * series (or colour by sign) the other categories are muted.
    */
   highlight?: string | string[];
+  /**
+   * Key that `highlight`, `partialFrom` and `forecastFrom` refer to, when `x` holds a display label. E.g.
+   * x="label" (shows "Nov") with highlightBy="month" and highlight="2026-11". Default: `x`.
+   */
+  highlightBy?: string;
   /** Category labels on a crowded axis: "auto" wraps, then rotates, then skips (vertical bars). See LabelMode. */
   labelMode?: LabelMode;
   /** Sort categories by value (single series) or total (stacked). */
@@ -57,6 +63,11 @@ export interface BarChartBaseProps extends FrameProps {
   legend?: boolean;
   /** Max bar thickness in px. */
   maxBarSize?: number;
+  /**
+   * Plot height in px. Horizontal and diverging bars size themselves from the number of bars (about 34px each)
+   * when you leave it out; columns default to 280.
+   */
+  height?: number;
 }
 
 export type BarLayout = "single" | "grouped" | "stacked" | "stacked100";
@@ -67,12 +78,14 @@ export function BarsChart(
   props: BarChartBaseProps & { layout: BarLayout; orientation: "vertical" | "horizontal"; summaryName?: string },
 ) {
   const L = useWords(props.words);
+  const format = useFormat(props.format);
   const {
     data,
     x,
     series: seriesInput,
-    format,
+    format: _format, // eslint-disable-line @typescript-eslint/no-unused-vars
     highlight,
+    highlightBy,
     sort = "none",
     labels = "auto",
     partialFrom,
@@ -120,10 +133,13 @@ export function BarsChart(
   const height = heightProp ?? (horizontal ? Math.max(120, n * rowSize + 30) : 280);
 
   const colors = seriesColors(series);
-  const hl = highlight === undefined ? null : new Set(Array.isArray(highlight) ? highlight : [highlight]);
+  // highlight, partialFrom and forecastFrom name rows by `highlightBy` (default: the x label)
+  const ids = highlightBy && highlightBy !== x ? rows.map((r) => String(r?.[highlightBy] ?? "")) : cats;
+  const wanted = highlight === undefined ? null : new Set((Array.isArray(highlight) ? highlight : [highlight]).map(String));
+  const hl = wanted ? new Set(cats.filter((_, i) => wanted.has(ids[i]))) : null;
 
-  const partialIndex = partialFrom !== undefined ? cats.indexOf(String(partialFrom)) : -1;
-  const forecastIndex = forecastFrom !== undefined ? cats.indexOf(String(forecastFrom)) : -1;
+  const partialIndex = partialFrom !== undefined ? ids.indexOf(String(partialFrom)) : -1;
+  const forecastIndex = forecastFrom !== undefined ? ids.indexOf(String(forecastFrom)) : -1;
 
   // per category segments
   const visibleSig = visible.map((s) => s.key).join("|");
@@ -284,7 +300,7 @@ function tooltipFor(p: PlotP, i: number, L: ChartWords) {
     label: p.visible[s.j].label ?? s.key,
     value: formatValue(s.raw, p.format, { context: "tooltip" }),
     note:
-      p.layout === "stacked100" && s.v !== null ? `(${formatValue(s.v, { kind: "percent", decimals: 0 })})` : undefined,
+      p.layout === "stacked100" && s.v !== null ? `(${formatValue(s.v, { kind: "percent", decimals: 0, locale: localeOf(p.format) })})` : undefined,
     color: fillFor(p, s, p.cats[i]),
     shape: "square",
   }));

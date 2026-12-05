@@ -1,20 +1,21 @@
 "use client";
-// population-pyramid.tsx · ChartslibraryUI 1.4.0 · MIT License · https://chartslibraryui.com
+// population-pyramid.tsx · ChartslibraryUI 1.5.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, type PointerEvent } from "react";
+import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, labelFormatter, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { barPath } from "./core/path";
 import { bandScale, linearScale, valueDomain } from "./core/scale";
-import { textWidth, truncate } from "./core/text";
+import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
-export interface PopulationPyramidProps extends FrameProps {
+export interface PopulationPyramidProps<T extends object = Row> extends FrameProps<T> {
   /** Rows to draw, one per band (e.g. age group). See the Data section for the shape. */
-  data: Row[];
+  data: T[];
   /** Key of the band name, e.g. "25–29". */
   label: string;
   /** Key of the values drawn to the left of the centre. */
@@ -46,7 +47,10 @@ interface Band {
  * Two distributions back to back on one shared scale, such as headcount by age group for women and men. The
  * centre column holds the band names; both sides use the same axis so their lengths compare honestly.
  */
-export function PopulationPyramid({ data, label, left, right, leftLabel, rightLabel, format, share = false, order = "bottom-up", showValues, height: hProp, ...frame }: PopulationPyramidProps) {
+export function PopulationPyramid<T extends object = Row>(props: PopulationPyramidProps<T>): ReactElement;
+export function PopulationPyramid({ data, label, left, right, leftLabel, rightLabel, format: formatIn, share = false, order = "bottom-up", showValues, height: hProp, ...frame }: PopulationPyramidProps) {
+  const format = useFormat(formatIn);
+  const locale = useLocale(format);
   const L = useWords(frame.words);
   const prep = useMemo(() => {
     const issues: Issue[] = [];
@@ -73,9 +77,9 @@ export function PopulationPyramid({ data, label, left, right, leftLabel, rightLa
       };
       return { name: String(r?.[label] ?? ""), l: read(left), r: read(right), row: r };
     });
-    if (invalid) issues.push({ level: "error", message: `${invalid} value(s) in "${left}" or "${right}" are not numbers. Convert to numbers before charting.` });
-    if (negative) issues.push({ level: "note", message: `${negative} negative value(s) are not drawn; a pyramid shows counts or shares.` });
-    if (missing) issues.push({ level: "note", message: `${missing} missing value(s) are left empty, not drawn as zero.` });
+    if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} in "${left}" or "${right}" are not numbers. Convert to numbers before charting.` });
+    if (negative) issues.push({ level: "note", message: `${plural(negative, "negative value")} ${agree(negative, "are")} not drawn; a pyramid shows counts or shares.` });
+    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} left empty, not drawn as zero.` });
     const total = bands.reduce((s, b) => s + (b.l ?? 0) + (b.r ?? 0), 0);
     if (!invalid && total <= 0) issues.push({ level: "warning", message: "Every value is zero or missing." });
     return { bands: order === "bottom-up" ? [...bands].reverse() : bands, total, issues };
@@ -96,15 +100,15 @@ export function PopulationPyramid({ data, label, left, right, leftLabel, rightLa
       { key: "name", label },
       { key: "l", label: lLabel, align: "right" as const, format: f },
       { key: "r", label: rLabel, align: "right" as const, format: f },
-      { key: "s", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1) },
+      { key: "s", label: L.share, align: "right" as const, format: (v: unknown) => formatShare(v as number, 1, locale) },
     ],
     rows: [...bands].reverse().map((b) => ({ name: b.name, l: b.l, r: b.r, s: total > 0 ? ((b.l ?? 0) + (b.r ?? 0)) / total : null })),
   };
   const sumL = bands.reduce((s, b) => s + (b.l ?? 0), 0);
-  const summary = `Population pyramid of ${bands.length} bands. ${lLabel} ${formatValue(sumL, format)} (${formatShare(total > 0 ? sumL / total : 0)}), ${rLabel} ${formatValue(
+  const summary = `Population pyramid of ${bands.length} bands. ${lLabel} ${formatValue(sumL, format)} (${formatShare(total > 0 ? sumL / total : 0, 0, locale)}), ${rLabel} ${formatValue(
     total - sumL,
     format,
-  )} (${formatShare(total > 0 ? (total - sumL) / total : 0)}).`;
+  )} (${formatShare(total > 0 ? (total - sumL) / total : 0, 0, locale)}).`;
   return (
     <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
       {({ width }) => <Plot {...{ width, height, bands, shown, fmt, format, lLabel, rLabel, total, showValues: showValues ?? bands.length <= 12 }} />}
@@ -124,6 +128,7 @@ function Plot(p: {
   total: number;
   showValues: boolean;
 }) {
+  const locale = useLocale(p.format);
   const L = useWords();
   const { width, height, bands } = p;
   const { active, setActive, keyProps } = useActiveIndex(bands.length, { describe: (i) => ({ label: bands[i]?.name, row: bands[i]?.row }) });
@@ -199,8 +204,8 @@ function Plot(p: {
           data={{
             title: a.name,
             rows: [
-              { label: p.lLabel, value: formatValue(a.l, p.format, { context: "tooltip" }), color: tokens.series(0), shape: "square", note: a.l !== null && p.total > 0 ? `(${formatShare(a.l / p.total, 1)})` : undefined },
-              { label: p.rLabel, value: formatValue(a.r, p.format, { context: "tooltip" }), color: tokens.series(1), shape: "square", note: a.r !== null && p.total > 0 ? `(${formatShare(a.r / p.total, 1)})` : undefined },
+              { label: p.lLabel, value: formatValue(a.l, p.format, { context: "tooltip" }), color: tokens.series(0), shape: "square", note: a.l !== null && p.total > 0 ? `(${formatShare(a.l / p.total, 1, locale)})` : undefined },
+              { label: p.rLabel, value: formatValue(a.r, p.format, { context: "tooltip" }), color: tokens.series(1), shape: "square", note: a.r !== null && p.total > 0 ? `(${formatShare(a.r / p.total, 1, locale)})` : undefined },
               { label: L.total, value: formatValue((a.l ?? 0) + (a.r ?? 0), p.format, { context: "tooltip" }), strong: true },
             ],
           }}
