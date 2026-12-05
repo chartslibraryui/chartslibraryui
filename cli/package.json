@@ -1,0 +1,36 @@
+{
+  "name": "chartslibraryui",
+  "version": "1.0.2",
+  "description": "Install ChartslibraryUI React chart components into your project as source files.",
+  "type": "module",
+  "bin": {
+    "chartslibraryui": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "keywords": [
+    "react",
+    "charts",
+    "dashboard",
+    "shadcn",
+    "cli",
+    "finance",
+    "saas"
+  ],
+  "homepage": "https://chartslibraryui.com",
+  "bugs": {
+    "email": "hello@chartslibraryui.com"
+  },
+  "author": "ChartslibraryUI",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chartslibraryui/chartslibraryui.git",
+    "directory": "cli"
+  }
+}
