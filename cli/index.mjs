@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-const VERSION = "1.0.1";
+const VERSION = "1.0.3";
 const DEFAULT_REGISTRY = process.env.CHARTSLIBRARYUI_REGISTRY || "https://chartslibraryui.com/r";
 const DEFAULT_DIR = "components/charts";
 const TARGET_PREFIX = "components/charts/";
