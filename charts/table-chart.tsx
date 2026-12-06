@@ -1,7 +1,7 @@
 "use client";
-// table-chart.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// table-chart.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode, type UIEvent } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";
 import { downloadCSV } from "./core/frame";
 import type { Row } from "./core/data";
@@ -47,30 +47,90 @@ export interface TableChartProps<T extends object = Row> {
   style?: CSSProperties;
   /** Show a CSV download button. */
   csv?: boolean;
+  /** A search box that keeps the rows whose text or number columns contain the query. */
+  search?: boolean;
+  /** Rows per page, with Previous/Next buttons. Leave out to show every row (or scroll with `maxHeight`). */
+  pageSize?: number;
+  /** Scroll inside the table above this height (px), with the header kept in view. Long tables render only the visible rows. */
+  maxHeight?: number;
+  /** Called when a row is clicked (or Enter is pressed on it), with its position in `data` and the row. */
+  onSelect?: (e: { index: number; row: T }) => void;
 }
+
+/** Rows above which a scrolling table (maxHeight) renders only what is visible. */
+const VIRTUAL_FROM = 120;
 
 /**
  * A table that is also a chart: inline bars on a shared scale, signed deltas coloured by `favorable`, and trend
  * sparklines. A real HTML table, so it's accessible and copy-pasteable by default.
  */
 export function TableChart<T extends object = Row>(props: TableChartProps<T>): ReactElement;
-export function TableChart({ data, columns: columnsIn, title, subtitle, source, sortBy, totals, className, style, csv = true }: TableChartProps) {
+export function TableChart({
+  data,
+  columns: columnsIn,
+  title,
+  subtitle,
+  source,
+  sortBy,
+  totals,
+  className,
+  style,
+  csv = true,
+  search = false,
+  pageSize,
+  maxHeight,
+  onSelect,
+}: TableChartProps) {
   const cfg = useChartsConfig();
   // each column's format gets the ChartsProvider locale and currency
   const columns = useMemo(() => columnsIn.map((c) => ({ ...c, format: applyFormatDefaults(c.format, cfg) })), [columnsIn, cfg]);
   const [sort, setSort] = useState(sortBy ?? null);
-  const rows = useMemo(() => {
-    const out = Array.isArray(data) ? [...data] : [];
-    if (sort) {
-      out.sort((a, b) => {
-        const av = a?.[sort.key];
-        const bv = b?.[sort.key];
-        const cmp = typeof av === "number" && typeof bv === "number" ? av - bv : String(av ?? "").localeCompare(String(bv ?? ""));
-        return sort.dir === "asc" ? cmp : -cmp;
-      });
-    }
-    return out;
-  }, [data, sort]);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
+  // rows keep their index in `data` so onSelect reports the original position
+  const indexed = useMemo(() => (Array.isArray(data) ? data.map((row, index) => ({ row, index })) : []), [data]);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return indexed;
+    const keys = columns.filter((c) => c.type !== "sparkline").map((c) => c.key);
+    return indexed.filter(({ row }) => keys.some((k) => {
+      const v = row?.[k];
+      return v !== null && v !== undefined && String(v).toLowerCase().includes(q);
+    }));
+  }, [indexed, query, columns]);
+  const sorted = useMemo(() => {
+    if (!sort) return filtered;
+    const empty = (v: unknown) => v === null || v === undefined || v === "" || (typeof v === "number" && !Number.isFinite(v));
+    return [...filtered].sort((a, b) => {
+      const av = a.row?.[sort.key];
+      const bv = b.row?.[sort.key];
+      // missing values always go last, whatever the direction
+      if (empty(av) || empty(bv)) return empty(av) === empty(bv) ? 0 : empty(av) ? 1 : -1;
+      const cmp = typeof av === "number" && typeof bv === "number" ? av - bv : String(av).localeCompare(String(bv), undefined, { numeric: true });
+      return sort.dir === "asc" ? cmp : -cmp;
+    });
+  }, [filtered, sort]);
+  const pages = pageSize ? Math.max(1, Math.ceil(sorted.length / pageSize)) : 1;
+  const pageNow = Math.min(page, pages - 1);
+  const visibleRows = pageSize ? sorted.slice(pageNow * pageSize, (pageNow + 1) * pageSize) : sorted;
+  const rows = useMemo(() => sorted.map((r) => r.row), [sorted]);
+
+  // virtual rows: a scrolling table with many rows draws only the rows in view (plus a margin)
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [rowH, setRowH] = useState(33);
+  const virtual = !!maxHeight && !pageSize && visibleRows.length > VIRTUAL_FROM;
+  useLayoutEffect(() => {
+    if (!virtual) return;
+    const tr = wrapRef.current?.querySelector("tbody tr:not([data-spacer])");
+    const h = tr?.getBoundingClientRect().height;
+    if (h && Math.abs(h - rowH) > 0.5) setRowH(h);
+  }, [virtual, rowH, visibleRows.length]);
+  const first = virtual ? Math.max(0, Math.floor(scrollTop / rowH) - 10) : 0;
+  const count = virtual ? Math.ceil((maxHeight ?? 0) / rowH) + 20 : visibleRows.length;
+  const drawn = visibleRows.slice(first, first + count);
+  const padTop = virtual ? first * rowH : 0;
+  const padBottom = virtual ? Math.max(0, (visibleRows.length - first - drawn.length) * rowH) : 0;
   const maxes = useMemo(() => {
     const m: Record<string, number> = {};
     for (const c of columns)
@@ -97,7 +157,10 @@ export function TableChart({ data, columns: columnsIn, title, subtitle, source, 
         {sortable ? (
           <button
             type="button"
-            onClick={() => setSort((s) => (s?.key === c.key ? { key: c.key, dir: s.dir === "desc" ? "asc" : "desc" } : { key: c.key, dir: "desc" }))}
+            onClick={() => {
+              setPage(0);
+              setSort((s) => (s?.key === c.key ? { key: c.key, dir: s.dir === "desc" ? "asc" : "desc" } : { key: c.key, dir: "desc" }));
+            }}
             style={{ font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, cursor: "pointer" }}
           >
             {c.label}
@@ -164,29 +227,76 @@ export function TableChart({ data, columns: columnsIn, title, subtitle, source, 
 
   return (
     <figure className={["clui", className].filter(Boolean).join(" ")} style={style}>
-      {(title || subtitle || csv) && (
+      {(title || subtitle || csv || search) && (
         <div className="clui-head">
           <div className="clui-head-text">
             {title && <h3 className="clui-title">{title}</h3>}
             {subtitle && <p className="clui-subtitle">{subtitle}</p>}
           </div>
-          {csv && (
+          {(csv || search) && (
             <div className="clui-toolbar">
-              <button type="button" className="clui-tool" onClick={() => downloadCSV(exportTable, "table.csv")} aria-label="Download data as CSV">
-                CSV
-              </button>
+              {search && (
+                <input
+                  type="search"
+                  className="clui-tool clui-search"
+                  placeholder="Search"
+                  aria-label="Search the table"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPage(0);
+                  }}
+                />
+              )}
+              {csv && (
+                <button type="button" className="clui-tool" onClick={() => downloadCSV(exportTable, "table.csv")} aria-label="Download data as CSV">
+                  CSV
+                </button>
+              )}
             </div>
           )}
         </div>
       )}
-      <div className="clui-table-wrap" style={{ border: 0 }}>
-        <table className="clui-table" style={{ fontSize: 13 }}>
+      {search && query && (
+        <p className="clui-table-count" role="status">
+          {sorted.length} of {indexed.length} rows
+        </p>
+      )}
+      <div
+        ref={wrapRef}
+        className="clui-table-wrap"
+        style={{ border: 0, maxHeight }}
+        tabIndex={maxHeight ? 0 : undefined}
+        onScroll={virtual ? (e: UIEvent<HTMLDivElement>) => setScrollTop(e.currentTarget.scrollTop) : undefined}
+      >
+        <table className="clui-table" style={{ fontSize: 13 }} aria-rowcount={virtual ? visibleRows.length + 1 : undefined}>
           <thead>
             <tr>{columns.map(header)}</tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => (
-              <tr key={i}>
+            {padTop > 0 && (
+              <tr data-spacer aria-hidden style={{ height: padTop }}>
+                <td colSpan={columns.length} style={{ padding: 0, border: 0 }} />
+              </tr>
+            )}
+            {drawn.map(({ row: r, index }, i) => (
+              <tr
+                key={index}
+                aria-rowindex={virtual ? first + i + 2 : undefined}
+                data-selectable={onSelect ? "" : undefined}
+                tabIndex={onSelect ? 0 : undefined}
+                onClick={onSelect ? () => onSelect({ index, row: r }) : undefined}
+                onKeyDown={
+                  onSelect
+                    ? (e: KeyboardEvent) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelect({ index, row: r });
+                        }
+                      }
+                    : undefined
+                }
+              >
                 {columns.map((c, j) =>
                   j === 0 ? (
                     <th key={c.key} scope="row" data-align="left">
@@ -200,6 +310,18 @@ export function TableChart({ data, columns: columnsIn, title, subtitle, source, 
                 )}
               </tr>
             ))}
+            {padBottom > 0 && (
+              <tr data-spacer aria-hidden style={{ height: padBottom }}>
+                <td colSpan={columns.length} style={{ padding: 0, border: 0 }} />
+              </tr>
+            )}
+            {sorted.length === 0 && (
+              <tr>
+                <td colSpan={columns.length} data-align="left" style={{ color: "var(--clui-ink-2)" }}>
+                  No rows match “{query}”.
+                </td>
+              </tr>
+            )}
           </tbody>
           {totals && (
             <tfoot>
@@ -214,6 +336,19 @@ export function TableChart({ data, columns: columnsIn, title, subtitle, source, 
           )}
         </table>
       </div>
+      {pageSize && pages > 1 && (
+        <nav className="clui-pager" aria-label="Table pages">
+          <button type="button" className="clui-tool" disabled={pageNow === 0} onClick={() => setPage(pageNow - 1)}>
+            Previous
+          </button>
+          <span role="status">
+            {pageNow * pageSize + 1}–{Math.min(sorted.length, (pageNow + 1) * pageSize)} of {sorted.length}
+          </span>
+          <button type="button" className="clui-tool" disabled={pageNow >= pages - 1} onClick={() => setPage(pageNow + 1)}>
+            Next
+          </button>
+        </nav>
+      )}
       {source && (
         <figcaption className="clui-foot">
           <span className="clui-source">Source: {source}</span>

@@ -1,5 +1,5 @@
 "use client";
-// core/axis.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/axis.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useId, type ReactNode, type SVGProps } from "react";
 import { textWidth, thinLabels, truncate } from "./text";
@@ -319,6 +319,81 @@ export function RefLine({
       )}
     </g>
   );
+}
+
+/** A shaded value band (e.g. a target range) across the plot, with an optional label at its top edge. */
+export function RefBand({
+  y0,
+  y1,
+  x0,
+  x1,
+  label,
+}: {
+  y0: number;
+  y1: number;
+  x0: number;
+  x1: number;
+  label?: ReactNode;
+}) {
+  const top = Math.min(y0, y1);
+  const h = Math.abs(y1 - y0);
+  return (
+    <g aria-hidden>
+      <rect x={x0} y={top} width={Math.max(0, x1 - x0)} height={h} style={{ fill: "var(--clui-ink-2)", opacity: 0.08 }} />
+      {label && (
+        <text x={x1} y={top - 5} textAnchor="end" className="clui-annot clui-halo">
+          {label}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/**
+ * An event marker: a vertical line at one x position with a short label at the top ("Price change", "Launch").
+ * Labels on the right half of the plot are drawn to the left of the line so they stay inside.
+ */
+export function EventLine({
+  x,
+  top,
+  bottom,
+  label,
+  right,
+  row = 0,
+}: {
+  x: number;
+  top: number;
+  bottom: number;
+  label?: ReactNode;
+  /** Right edge of the plot, to flip the label. */
+  right: number;
+  /** Stacking row for labels of events close together. */
+  row?: number;
+}) {
+  const flip = x > right - 90;
+  const ty = top + 10 + row * 14;
+  return (
+    <g aria-hidden className="clui-event">
+      <line x1={x} x2={x} y1={top} y2={bottom} style={{ stroke: "var(--clui-ink-2)", opacity: 0.7 }} strokeDasharray="2 3" />
+      <circle cx={x} cy={top} r={2.5} style={{ fill: "var(--clui-ink-2)" }} />
+      {label && (
+        <text x={flip ? x - 5 : x + 5} y={ty} textAnchor={flip ? "end" : "start"} className="clui-annot clui-halo">
+          {label}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/** Label rows for event markers: an event closer than `gap` px to the previous one in a row moves down a row. */
+export function eventRows(xs: number[], gap = 110): number[] {
+  const ends: number[] = [];
+  return xs.map((x) => {
+    let r = ends.findIndex((e) => x - e >= gap);
+    if (r < 0) r = ends.length;
+    ends[r] = x;
+    return Math.min(r, 3);
+  });
 }
 
 /** Text with a surface-coloured halo so it stays readable over marks. */

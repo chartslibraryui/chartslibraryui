@@ -1,5 +1,5 @@
 export {};
-// core/format.ts · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/format.ts · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Number and date formatting shared by every chart: axes, tooltips, labels, legends, tables and KPI tiles.
  *

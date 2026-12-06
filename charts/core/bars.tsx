@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -7,7 +7,7 @@
  */
 
 import { useMemo, type PointerEvent } from "react";
-import { AXIS_FONT, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels, type LabelMode } from "./axis";
+import { AXIS_FONT, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels, type LabelMode } from "./axis";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf, type Favorable } from "./color";
 import { checkRows, column, type Issue, type Row } from "./data";
 import { formatValue, labelFormatter, localeOf, tickFormatter, type FormatInput } from "./format";
@@ -17,10 +17,12 @@ import {
   localPoint,
   useActiveIndex,
   useSeriesToggle,
+  type Crumb,
   type FrameProps,
   type LegendItem,
   type TooltipRow,
 } from "./frame";
+import { useDrilldown, type Drilldown } from "./drilldown";
 import { barPath } from "./path";
 import { bandScale, linearScale, valueDomain } from "./scale";
 import { textWidth, truncate } from "./text";
@@ -64,6 +66,11 @@ export interface BarChartBaseProps<T extends object = Row> extends FrameProps<T>
   /** Max bar thickness in px. */
   maxBarSize?: number;
   /**
+   * Click a bar to go one level down: return the rows of the next level (same shape), e.g.
+   * `drilldown={(row) => byCountry[row.region]}`. A breadcrumb above the chart goes back up.
+   */
+  drilldown?: Drilldown<T>;
+  /**
    * Plot height in px. Horizontal and diverging bars size themselves from the number of bars (about 34px each)
    * when you leave it out; columns default to 280.
    */
@@ -74,9 +81,27 @@ export type BarLayout = "single" | "grouped" | "stacked" | "stacked100";
 
 const GAP = 2;
 
-export function BarsChart(
-  props: BarChartBaseProps & { layout: BarLayout; orientation: "vertical" | "horizontal"; summaryName?: string },
-) {
+type BarsProps = BarChartBaseProps & { layout: BarLayout; orientation: "vertical" | "horizontal"; summaryName?: string };
+
+export function BarsChart({ drilldown, ...props }: BarsProps) {
+  const L = useWords(props.words);
+  const dd = useDrilldown(props.data, drilldown, L.all);
+  if (!drilldown) return <BarsChartInner {...props} />;
+  const userSelect = props.onSelect;
+  return (
+    <BarsChartInner
+      {...props}
+      data={dd.data}
+      crumbs={dd.crumbs}
+      onSelect={(e) => {
+        userSelect?.(e);
+        dd.onSelect?.(e);
+      }}
+    />
+  );
+}
+
+function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[] }) {
   const L = useWords(props.words);
   const format = useFormat(props.format);
   const {
@@ -168,7 +193,10 @@ export function BarsChart(
 
   const values: number[] = [];
   for (const cat of segs) for (const s of cat) if (s.v !== null) values.push(s.a, s.b);
-  for (const r of references) values.push(r.value);
+  for (const r of references) {
+    values.push(r.value);
+    if (r.to !== undefined) values.push(r.to);
+  }
 
   const legendItems: LegendItem[] =
     legend === false || (legend === undefined && series.length < 2)
@@ -456,7 +484,11 @@ function VerticalPlot(p: PlotP) {
         })}
         <line x1={left} x2={right} y1={Math.round(zeroY) + 0.5} y2={Math.round(zeroY) + 0.5} style={{ stroke: "var(--clui-axis)" }} />
         {p.references.map((r, i) => (
-          <RefLine key={i} y={y(r.value)} x0={left} x1={right} label={r.label} />
+          r.to !== undefined ? (
+            <RefBand key={i} y0={y(r.value)} y1={y(r.to)} x0={left} x1={right} label={r.label} />
+          ) : (
+            <RefLine key={i} y={y(r.value)} x0={left} x1={right} label={r.label} />
+          )
         ))}
         <rect
           x={left}
@@ -580,6 +612,15 @@ function HorizontalPlot(p: PlotP) {
         <line x1={Math.round(zeroX) + 0.5} x2={Math.round(zeroX) + 0.5} y1={top} y2={bottom} style={{ stroke: "var(--clui-axis)" }} />
         {p.references.map((r, i) => (
           <g key={i} aria-hidden>
+            {r.to !== undefined && (
+              <rect
+                x={Math.min(xs(r.value), xs(r.to))}
+                y={top}
+                width={Math.abs(xs(r.to) - xs(r.value))}
+                height={bottom - top}
+                style={{ fill: "var(--clui-ink-2)", opacity: 0.08 }}
+              />
+            )}
             <line x1={xs(r.value)} x2={xs(r.value)} y1={top} y2={bottom} style={{ stroke: "var(--clui-ink-2)" }} strokeDasharray="4 3" />
             {r.label && (
               <text x={xs(r.value) + 4} y={bottom - 4} className="clui-annot clui-halo">

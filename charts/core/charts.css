@@ -1,4 +1,4 @@
-/* ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading */
+/* ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading */
 /*
  * ChartslibraryUI chart theme. Import once, e.g. in your root layout:
  *   import "@/components/charts/core/charts.css";
@@ -360,6 +360,44 @@
   color: var(--clui-ink);
   border-color: var(--clui-axis);
 }
+.clui-tool:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+/* Drilldown path above the plot. */
+.clui-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--clui-ink-2);
+}
+.clui-crumb [aria-current] {
+  color: var(--clui-ink);
+  font-weight: 500;
+}
+.clui-crumb-btn {
+  font: inherit;
+  color: var(--clui-accent, var(--clui-ink-2));
+  background: none;
+  border: 0;
+  padding: 2px 3px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.clui-crumb-btn:focus-visible {
+  outline: 2px solid var(--clui-focus, currentColor);
+}
+/* Range presets next to the brush (1M, 3M, YTD, 1Y, All). */
+.clui-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
 .clui-tool[aria-pressed="true"] {
   color: var(--clui-ink);
   background: var(--clui-grid);
@@ -406,6 +444,61 @@
 .clui-legend-btn[data-off] {
   opacity: 0.45;
   text-decoration: line-through;
+}
+
+/* range brush */
+.clui-brush-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: 6px;
+}
+.clui-brush {
+  display: block;
+  align-self: flex-start;
+  touch-action: none;
+  user-select: none;
+}
+.clui-brush-track {
+  fill: var(--clui-grid);
+  fill-opacity: 0.35;
+  stroke: var(--clui-border);
+  cursor: pointer;
+}
+.clui-brush-line {
+  stroke: var(--clui-context);
+  stroke-width: 1.25;
+}
+.clui-brush-mask {
+  fill: var(--clui-surface);
+  fill-opacity: 0.55;
+}
+.clui-brush-window {
+  fill: var(--clui-s1);
+  fill-opacity: 0.08;
+  stroke: var(--clui-s1);
+  stroke-opacity: 0.55;
+  cursor: grab;
+}
+.clui-brush[data-dragging] .clui-brush-window {
+  cursor: grabbing;
+}
+.clui-brush-handle {
+  cursor: ew-resize;
+  outline: none;
+}
+.clui-brush-grip {
+  fill: var(--clui-surface);
+  stroke: var(--clui-s1);
+  stroke-width: 1.25;
+}
+.clui-brush-handle:focus-visible .clui-brush-grip {
+  stroke-width: 2.5;
+}
+.clui-brush-reset[hidden] {
+  display: inline-block;
+  visibility: hidden;
 }
 .clui-key {
   display: inline-block;
@@ -607,6 +700,34 @@
 }
 .clui-table [data-align="right"] {
   text-align: right;
+}
+.clui-table tbody tr[data-selectable] {
+  cursor: pointer;
+}
+.clui-table tbody tr[data-selectable]:hover,
+.clui-table tbody tr[data-selectable]:focus-visible {
+  background: var(--clui-grid);
+  outline: none;
+}
+.clui-search {
+  width: 160px;
+  max-width: 40vw;
+  cursor: text;
+  font-size: 12px;
+}
+.clui-table-count {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--clui-ink-2);
+}
+.clui-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--clui-ink-2);
 }
 
 .clui-sr {

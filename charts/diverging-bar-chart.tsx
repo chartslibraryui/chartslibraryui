@@ -1,5 +1,5 @@
 "use client";
-// diverging-bar-chart.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// diverging-bar-chart.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import type { Row } from "./core/data";
 import type { ReactElement } from "react";

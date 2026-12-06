@@ -1,6 +1,6 @@
 /** Minimal scales: linear, band, point and UTC time. Pure functions, no dependencies. */
 import type { DateGrain } from "./format";
-// core/scale.ts · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/scale.ts · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 export interface LinearScale {
   (value: number): number;
@@ -62,8 +62,13 @@ export interface ValueDomainOptions {
 /** Compute a nice domain + ticks for a set of values (non-finite values are ignored). */
 export function valueDomain(values: number[], opts: ValueDomainOptions = {}) {
   const finite = values.filter((v) => Number.isFinite(v));
-  let min = finite.length ? Math.min(...finite) : 0;
-  let max = finite.length ? Math.max(...finite) : 1;
+  // a loop, not Math.min(...values): spreading 100k+ values overflows the call stack
+  let min = finite.length ? Infinity : 0;
+  let max = finite.length ? -Infinity : 1;
+  for (const v of finite) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
   if (opts.includeZero) {
     min = Math.min(0, min);
     max = Math.max(0, max);

@@ -1,5 +1,5 @@
 "use client";
-// core/words.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/words.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Row } from "./data";
@@ -15,6 +15,10 @@ export interface ChartWords {
   chart: string;
   csv: string;
   downloadCsv: string;
+  png: string;
+  svg: string;
+  downloadPng: string;
+  downloadSvg: string;
   legend: string;
   /** Legend button tooltip, before the series name. */
   show: string;
@@ -61,6 +65,14 @@ export interface ChartWords {
   open: string;
   close: string;
   volume: string;
+  // range brush
+  rangeStart: string;
+  rangeEnd: string;
+  resetZoom: string;
+  /** Range button that shows the whole series, and the first breadcrumb of a drilldown. */
+  all: string;
+  /** Label of the range buttons group. */
+  zoomTo: string;
 }
 
 export const DEFAULT_WORDS: ChartWords = {
@@ -68,6 +80,10 @@ export const DEFAULT_WORDS: ChartWords = {
   chart: "Chart",
   csv: "CSV",
   downloadCsv: "Download data as CSV",
+  png: "PNG",
+  svg: "SVG",
+  downloadPng: "Download chart as PNG",
+  downloadSvg: "Download chart as SVG",
   legend: "Legend",
   show: "Show",
   hide: "Hide",
@@ -106,6 +122,11 @@ export const DEFAULT_WORDS: ChartWords = {
   open: "Open",
   close: "Close",
   volume: "Volume",
+  rangeStart: "Range start",
+  rangeEnd: "Range end",
+  resetZoom: "Reset zoom",
+  all: "All",
+  zoomTo: "Zoom to",
 };
 
 /**
@@ -123,6 +144,8 @@ export interface ChartSelectEvent<T = Row> {
 interface ChartContextValue {
   labels: ChartWords;
   onSelect?: (e: ChartSelectEvent) => void;
+  /** Charts with the same syncId share their hover position. */
+  syncId?: string;
 }
 
 const Ctx = createContext<ChartContextValue>({ labels: DEFAULT_WORDS });
@@ -138,11 +161,25 @@ export function ChartWordsProvider({ words, children }: { words: Partial<ChartWo
 export { ChartsProvider } from "./provider";
 
 /** Used by ChartFrame: one chart's `words` and `onSelect`, on top of any app-wide provider. */
-export function ChartScope({ labels, onSelect, children }: { labels?: Partial<ChartWords>; onSelect?: (e: ChartSelectEvent) => void; children: ReactNode }) {
+export function ChartScope({
+  labels,
+  onSelect,
+  syncId,
+  children,
+}: {
+  labels?: Partial<ChartWords>;
+  onSelect?: (e: ChartSelectEvent) => void;
+  syncId?: string;
+  children: ReactNode;
+}) {
   const parent = useContext(Ctx);
   const value = useMemo(
-    () => ({ labels: labels ? { ...parent.labels, ...labels } : parent.labels, onSelect: onSelect ?? parent.onSelect }),
-    [parent, labels, onSelect],
+    () => ({
+      labels: labels ? { ...parent.labels, ...labels } : parent.labels,
+      onSelect: onSelect ?? parent.onSelect,
+      syncId: syncId ?? parent.syncId,
+    }),
+    [parent, labels, onSelect, syncId],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -151,6 +188,11 @@ export function ChartScope({ labels, onSelect, children }: { labels?: Partial<Ch
 export function useWords(override?: Partial<ChartWords>): ChartWords {
   const { labels } = useContext(Ctx);
   return useMemo(() => (override ? { ...labels, ...override } : labels), [labels, override]);
+}
+
+/** The hover-sync group of the chart, if any. */
+export function useSyncId(): string | undefined {
+  return useContext(Ctx).syncId;
 }
 
 /** The chart's select handler, if any. */

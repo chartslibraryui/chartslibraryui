@@ -1,5 +1,5 @@
 "use client";
-// core/frame.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/frame.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import {
   Component,
@@ -16,7 +16,8 @@ import {
   type ReactNode,
 } from "react";
 import { hasError, toCSV, type Issue, type Row } from "./data";
-import { ChartScope, useWords, useSelectHandler, type ChartWords, type ChartSelectEvent } from "./words";
+import { downloadChart } from "./export";
+import { ChartScope, useWords, useSelectHandler, useSyncId, type ChartWords, type ChartSelectEvent } from "./words";
 
 export { ChartWordsProvider, DEFAULT_WORDS, useWords, type ChartWords, type ChartSelectEvent } from "./words";
 
@@ -51,6 +52,8 @@ export interface LegendItem {
   label: string;
   color: string;
   shape?: KeyShape;
+  /** A reference entry (e.g. "Chance", "Other cohorts") that can't be hidden from the legend. */
+  fixed?: boolean;
 }
 
 export function KeySwatch({ color, shape = "square" }: { color: string; shape?: KeyShape }) {
@@ -95,7 +98,7 @@ export function Legend({
         );
         return (
           <li key={it.key} onPointerEnter={() => onHover?.(it.key)} onPointerLeave={() => onHover?.(null)}>
-            {onToggle ? (
+            {onToggle && !it.fixed ? (
               <button
                 type="button"
                 className="clui-legend-btn"
@@ -206,6 +209,29 @@ export function localPoint(e: PointerEvent<Element>) {
   return { x: e.clientX - rect.left, y: e.clientY - rect.top };
 }
 
+// ---------- hover sync ----------
+
+interface SyncMessage {
+  source: symbol;
+  index: number | null;
+  label?: string;
+}
+const syncGroups = new Map<string, Set<(m: SyncMessage) => void>>();
+
+function syncSubscribe(id: string, fn: (m: SyncMessage) => void) {
+  let group = syncGroups.get(id);
+  if (!group) syncGroups.set(id, (group = new Set()));
+  group.add(fn);
+  return () => {
+    group!.delete(fn);
+    if (!group!.size) syncGroups.delete(id);
+  };
+}
+
+function syncSend(id: string, m: SyncMessage) {
+  syncGroups.get(id)?.forEach((fn) => fn(m));
+}
+
 /**
  * The active (hovered or keyboard-focused) item. Spread `keyProps` on the focusable SVG: arrow keys move,
  * Home/End jump, Escape clears.
@@ -215,12 +241,44 @@ export function useActiveIndex(
   opts: {
     columns?: number;
     /** What a click on mark i reports to the chart's onSelect (label and data row). */
-    describe?: (i: number) => Omit<ChartSelectEvent, "index">;
+    describe?: (i: number) => Omit<ChartSelectEvent, "index"> & { index?: number };
   } = {},
 ) {
-  const [active, setActive] = useState<number | null>(null);
+  const [active, setLocal] = useState<number | null>(null);
   const onSelect = useSelectHandler();
   const cols = opts.columns;
+  // hover sync: charts with the same syncId follow each other, matched by label (e.g. the same month), else index
+  const syncId = useSyncId();
+  const [me] = useState(() => Symbol("chart"));
+  const live = useRef({ count, describe: opts.describe });
+  useIsoLayoutEffect(() => {
+    live.current = { count, describe: opts.describe };
+  });
+  const setActive = useCallback(
+    (i: number | null) => {
+      setLocal(i);
+      if (syncId) syncSend(syncId, { source: me, index: i, label: i === null ? undefined : live.current.describe?.(i)?.label });
+    },
+    [syncId, me],
+  );
+  useEffect(() => {
+    if (!syncId) return;
+    return syncSubscribe(syncId, (m) => {
+      if (m.source === me) return;
+      const { count: n, describe } = live.current;
+      if (m.index === null) return setLocal(null);
+      let j = m.index;
+      if (m.label !== undefined && describe) {
+        j = -1;
+        for (let k = 0; k < n; k++)
+          if (describe(k)?.label === m.label) {
+            j = k;
+            break;
+          }
+      }
+      setLocal(j >= 0 && j < n ? j : null);
+    });
+  }, [syncId, me]);
   const select = (i: number | null) => {
     if (!onSelect || i === null || i < 0 || i >= count) return;
     onSelect({ index: i, ...opts.describe?.(i) });
@@ -436,6 +494,17 @@ export interface FrameProps<T = Row> {
   words?: Partial<ChartWords>;
   /** Called when someone clicks a mark (or presses Enter on it): its index, label and data row (typed like `data`). */
   onSelect?: (e: ChartSelectEvent<T>) => void;
+  /**
+   * Charts with the same syncId share their hover: point at March in one, every chart in the group shows March
+   * (matched by label, else by position). Use it on a dashboard row of charts over the same periods.
+   */
+  syncId?: string;
+}
+
+export interface Crumb {
+  label: string;
+  /** Go back to this level. Leave out on the current (last) level. */
+  onClick?: () => void;
 }
 
 export interface ChartFrameProps extends FrameProps {
@@ -453,12 +522,14 @@ export interface ChartFrameProps extends FrameProps {
   minWidth?: number;
   /** Start in table view. */
   defaultView?: "chart" | "table";
+  /** Drilldown path shown above the plot ("All › Europe › France"); each earlier level is a button back. */
+  crumbs?: Crumb[];
   children: (size: { width: number; height: number }) => ReactNode;
 }
 
 export function ChartFrame(props: ChartFrameProps) {
   return (
-    <ChartScope labels={props.words} onSelect={props.onSelect}>
+    <ChartScope labels={props.words} onSelect={props.onSelect} syncId={props.syncId}>
       <FrameBody {...props} />
     </ChartScope>
   );
@@ -491,8 +562,23 @@ function FrameBody(props: ChartFrameProps) {
     csvName,
     minWidth = 0,
     defaultView = "chart",
+    crumbs,
     children,
   } = props;
+  const figRef = useRef<HTMLElement>(null);
+  const [busy, setBusy] = useState(false);
+  const fileName = csvName?.replace(/\.csv$/i, "") ?? (typeof title === "string" ? slug(title) : "chart");
+  const exportImage = async (kind: "png" | "svg") => {
+    if (!figRef.current || busy) return;
+    setBusy(true);
+    try {
+      await downloadChart(figRef.current, kind, fileName);
+    } catch (err) {
+      if (typeof console !== "undefined") console.error("[chart] image export failed", err);
+    } finally {
+      setBusy(false);
+    }
+  };
   const [ref, measured] = useWidth<HTMLDivElement>(fixedWidth);
   const [view, setView] = useState<"chart" | "table">(defaultView);
   const id = useId();
@@ -502,13 +588,14 @@ function FrameBody(props: ChartFrameProps) {
 
   return (
     <figure
+      ref={figRef}
       className={["clui", className].filter(Boolean).join(" ")}
       data-mode={mode}
       style={{ ...(fixedWidth ? { width: fixedWidth } : null), ...style }}
       aria-labelledby={title ? `${id}-t` : undefined}
       aria-describedby={`${id}-s`}
     >
-      {(title || subtitle || (toolbar && table && !failed && !loading && !loading)) && (
+      {(title || subtitle || (toolbar && !failed && !loading)) && (
         <div className="clui-head">
           <div className="clui-head-text">
             {title && (
@@ -518,27 +605,53 @@ function FrameBody(props: ChartFrameProps) {
             )}
             {subtitle && <p className="clui-subtitle">{subtitle}</p>}
           </div>
-          {toolbar && table && !failed && !loading && (
+          {toolbar && !failed && !loading && (
             <div className="clui-toolbar">
-              <button
-                type="button"
-                className="clui-tool"
-                aria-pressed={view === "table"}
-                onClick={() => setView((v) => (v === "chart" ? "table" : "chart"))}
-              >
-                {view === "chart" ? L.table : L.chart}
+              {table && (
+                <>
+                  <button
+                    type="button"
+                    className="clui-tool"
+                    aria-pressed={view === "table"}
+                    onClick={() => setView((v) => (v === "chart" ? "table" : "chart"))}
+                  >
+                    {view === "chart" ? L.table : L.chart}
+                  </button>
+                  <button
+                    type="button"
+                    className="clui-tool"
+                    onClick={() => downloadCSV(table, csvName ?? (typeof title === "string" ? slug(title) : "chart-data") + ".csv")}
+                    aria-label={L.downloadCsv}
+                  >
+                    {L.csv}
+                  </button>
+                </>
+              )}
+              <button type="button" className="clui-tool" onClick={() => exportImage("png")} aria-label={L.downloadPng} disabled={busy}>
+                {L.png}
               </button>
-              <button
-                type="button"
-                className="clui-tool"
-                onClick={() => downloadCSV(table, csvName ?? (typeof title === "string" ? slug(title) : "chart-data") + ".csv")}
-                aria-label={L.downloadCsv}
-              >
-                {L.csv}
+              <button type="button" className="clui-tool" onClick={() => exportImage("svg")} aria-label={L.downloadSvg} disabled={busy}>
+                {L.svg}
               </button>
             </div>
           )}
         </div>
+      )}
+      {crumbs && crumbs.length > 1 && (
+        <nav className="clui-crumbs" aria-label="Drilldown">
+          {crumbs.map((c, i) => (
+            <span key={i} className="clui-crumb">
+              {i > 0 && <span aria-hidden> › </span>}
+              {c.onClick && i < crumbs.length - 1 ? (
+                <button type="button" className="clui-crumb-btn" onClick={c.onClick}>
+                  {c.label}
+                </button>
+              ) : (
+                <span aria-current={i === crumbs.length - 1 ? "location" : undefined}>{c.label}</span>
+              )}
+            </span>
+          ))}
+        </nav>
       )}
       {legend && legend.length > 0 && !failed && !loading && view === "chart" && (
         <Legend items={legend} hidden={legendHidden} onToggle={onLegendToggle} onHover={onLegendHover} />

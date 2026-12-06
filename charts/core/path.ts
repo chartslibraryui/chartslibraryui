@@ -1,5 +1,5 @@
 export {};
-// core/path.ts · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/path.ts · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /** SVG path builders. Points that are null create gaps, so missing data is never interpolated. */
 
 export type Point = [number, number];
@@ -178,4 +178,45 @@ export function arcPath(cx: number, cy: number, inner: number, outer: number, st
     d += `L${r(cx)},${r(cy)}Z`;
   }
   return d;
+}
+
+/**
+ * Reduce a line to at most four points per pixel column (first, lowest, highest, last: the "M4" method) so a series
+ * of 100k+ points draws as fast as a few thousand and looks the same at that width. Gaps (nulls) are kept.
+ * Points must be in x order. Returns the input unchanged when it is already small enough.
+ */
+export function reduceToPixels(points: MaybePoint[], pixelWidth: number): MaybePoint[] {
+  if (points.length <= Math.max(16, pixelWidth * 4)) return points;
+  const out: MaybePoint[] = [];
+  let col = NaN;
+  let first: Point | null = null;
+  let last: Point | null = null;
+  let lo: Point | null = null;
+  let hi: Point | null = null;
+  const flush = () => {
+    if (!first) return;
+    const pts = [first, lo!, hi!, last!].filter((p, i, a) => a.indexOf(p) === i);
+    pts.sort((a, b) => a[0] - b[0]);
+    out.push(...pts);
+    first = last = lo = hi = null;
+  };
+  for (const p of points) {
+    if (!p) {
+      flush();
+      if (out.length && out[out.length - 1] !== null) out.push(null);
+      col = NaN;
+      continue;
+    }
+    const c = Math.floor(p[0]);
+    if (c !== col) {
+      flush();
+      col = c;
+    }
+    if (!first) first = lo = hi = p;
+    if (p[1] < lo![1]) lo = p;
+    if (p[1] > hi![1]) hi = p;
+    last = p;
+  }
+  flush();
+  return out;
 }

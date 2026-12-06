@@ -1,5 +1,5 @@
 "use client";
-// scatter-chart.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// scatter-chart.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid, YGrid, axisWidth } from "./core/axis";
@@ -7,7 +7,7 @@ import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
-import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
+import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, type FrameProps, type LegendItem } from "./core/frame";
 import { linearScale, valueDomain } from "./core/scale";
 import { textWidth, plural, agree } from "./core/text";
 
@@ -125,6 +125,9 @@ export function ScatterChart({
 
   const colorOf = (g: string) => (group ? (groups.indexOf(g) < 8 ? tokens.series(groups.indexOf(g)) : tokens.context) : tokens.series(0));
   const legend: LegendItem[] = groups.map((g) => ({ key: g, label: g, color: colorOf(g), shape: "dot" }));
+  // click a group in the legend to hide it; the axes and trend line refit to what is shown
+  const toggle = useSeriesToggle(groups);
+  const shown = toggle.hidden.size ? points.filter((p) => !toggle.hidden.has(p.g)) : points;
   const table = {
     columns: [
       { key: "n", label: name ?? "Point" },
@@ -135,16 +138,25 @@ export function ScatterChart({
     ],
     rows: points.map((p) => ({ n: p.n, g: p.g, x: p.x, y: p.y, s: p.s })),
   };
-  const fit = trend ? linearFit(points) : null;
+  const fit = trend ? linearFit(shown) : null;
   const summary = `Scatter plot of ${points.length} points, ${yLabel ?? y} against ${xLabel ?? x}.${
     fit ? ` Trend: correlation ${fit.r.toFixed(2)}.` : ""
   } Use arrow keys to step through points.`;
 
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary} legend={legend}>
+    <ChartFrame
+      {...frame}
+      height={height}
+      issues={issues}
+      table={table}
+      summary={summary}
+      legend={legend}
+      legendHidden={toggle.hidden}
+      onLegendToggle={groups.length > 1 ? toggle.toggle : undefined}
+    >
       {({ width }) => (
         <ScatterPlot
-          {...{ width, height, points, colorOf, xFormat, yFormat, sizeFormat, labelPoints, xRef, yRef, zero, fit, xLabel: xLabel ?? x, yLabel: yLabel ?? y, size, highlight }}
+          {...{ width, height, points: shown, colorOf, xFormat, yFormat, sizeFormat, labelPoints, xRef, yRef, zero, fit, xLabel: xLabel ?? x, yLabel: yLabel ?? y, size, highlight }}
         />
       )}
     </ChartFrame>

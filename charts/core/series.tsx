@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.5.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -7,8 +7,9 @@
  * navigation. The public chart files (line-chart.tsx, area-chart.tsx, ...) are thin wrappers around it.
  */
 
-import { useMemo, type PointerEvent } from "react";
-import { AXIS_FONT, PeriodShade, RefLine, XLabels, YGrid, axisWidth, placeEndLabels } from "./axis";
+import { useId, useMemo, type PointerEvent } from "react";
+import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis";
+import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, type BrushRange, type RangePreset } from "./brush";
 import { seriesColors, PALETTE_SIZE } from "./color";
 import { checkRows, column, parseDate, type Issue, type Row } from "./data";
 import { formatDate, formatValue, tickFormatter, type DateGrain, type FormatInput } from "./format";
@@ -23,7 +24,7 @@ import {
   type TableData,
   type TooltipRow,
 } from "./frame";
-import { areaPath, isolatedPoints, linePath, type Curve, type MaybePoint } from "./path";
+import { areaPath, isolatedPoints, linePath, reduceToPixels, type Curve, type MaybePoint } from "./path";
 import { linearScale, nearestIndex, pointScale, timeTicks, valueDomain } from "./scale";
 import { agree, plural, textWidth } from "./text";
 import { useWords } from "./words";
@@ -40,8 +41,18 @@ export interface SeriesDef {
 
 export type SeriesInput = string | SeriesDef;
 
+/** A reference line at `value`, or a shaded band from `value` to `to` (e.g. a target range). */
 export interface Reference {
   value: number;
+  /** Upper (or lower) edge: draws a band between `value` and `to` instead of a line. */
+  to?: number;
+  label?: string;
+}
+
+/** An event marker on the x axis: a vertical line with a short label ("Price change", "Launch", "Outage"). */
+export interface ChartEvent {
+  /** x value of the event, matched like `highlightX` (a date on time axes, else the category). */
+  x: string | number | Date;
   label?: string;
 }
 
@@ -78,9 +89,33 @@ export interface SeriesChartProps<T extends object = Row> extends FrameProps<T> 
   legend?: boolean;
   /** Click legend entries to hide/show series. Default true for 2+ series. */
   toggleable?: boolean;
+  /**
+   * Range brush under the plot: drag or resize the window (or use arrow keys on its handles) to zoom into a part of
+   * the data; double-click or Escape resets. The table and CSV keep all rows. Needs 3+ points.
+   */
+  brush?: boolean;
+  /** Called when the brush window changes, with the first and last row shown (indices into the sorted data). */
+  onRangeChange?: (range: SeriesRange) => void;
+  /**
+   * Range buttons (time axes): true shows 1M, 3M, 6M, YTD, 1Y, All; or pass your own list, e.g. ["3M", "1Y", "All"].
+   * Turns the brush on. Buttons that would select everything (not enough history) are left out.
+   */
+  ranges?: boolean | RangePreset[];
+  /** Event markers: vertical lines with a label at the top, e.g. [{ x: "2026-03-01", label: "Price change" }]. */
+  events?: ChartEvent[];
+  /** Area charts: fade the fill from the line down to the baseline instead of a flat wash. */
+  gradient?: boolean;
 }
 
-export type SeriesKind = "line" | "area" | "stacked" | "stacked100";
+export interface SeriesRange {
+  start: number;
+  end: number;
+  /** x values of the first and last row in the window. */
+  from: unknown;
+  to: unknown;
+}
+
+export type SeriesKind = "line" | "area" | "stacked" | "stacked100" | "stream";
 
 const DAY = 86_400_000;
 /** Vertical space between two end labels: 11px text plus its halo and a clear gap. */
@@ -118,6 +153,7 @@ function indexFrom(xs: unknown[], times: number[] | null, from: string | number 
 
 export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summaryName?: string }) {
   const format = useFormat(props.format);
+  const L = useWords(props.words);
   const {
     data,
     x,
@@ -136,6 +172,11 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     endLabels,
     legend,
     toggleable,
+    brush,
+    onRangeChange,
+    ranges,
+    events = [],
+    gradient,
     kind,
     summaryName,
     height = 280,
@@ -145,7 +186,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
   const series = useMemo(() => normalizeSeries(seriesInput), [seriesInput]);
   const keys = series.map((s) => s.key);
   const toggle = useSeriesToggle(keys);
-  const stacked = kind === "stacked" || kind === "stacked100";
+  const stacked = kind === "stacked" || kind === "stacked100" || kind === "stream";
 
   const keySig = keys.join("|");
   const prepared = useMemo(() => {
@@ -181,11 +222,33 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     return { issues, rows: sorted, times, cols };
   }, [data, x, keySig, xType, stacked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { issues, rows, times, cols } = prepared;
+  const { issues, rows: allRows, times: allTimes, cols: allCols } = prepared;
+  const nAll = allRows.length;
+  const grain = props.grain ?? (allTimes ? guessGrain(allTimes) : "month");
+  const xLabelAll = (i: number) =>
+    allTimes ? formatDate(allTimes[i], grain, "long") : String(allRows[i]?.[x] ?? "");
+
+  // brush window: the plot draws rows [wa, wb]; table, CSV and summary keep every row
+  const brushOn = (!!brush || !!ranges) && nAll >= 3;
+  const win = useBrushRange(
+    nAll,
+    brushOn,
+    onRangeChange && ((r) => onRangeChange({ start: r[0], end: r[1], from: allRows[r[0]]?.[x], to: allRows[r[1]]?.[x] })),
+  );
+  const [wa, wb] = win.range;
+  const offset = win.zoomed ? wa : 0;
+  const { rows, times, cols } = useMemo(() => {
+    if (!win.zoomed) return { rows: allRows, times: allTimes, cols: allCols };
+    return {
+      rows: allRows.slice(wa, wb + 1),
+      times: allTimes ? allTimes.slice(wa, wb + 1) : null,
+      cols: Object.fromEntries(Object.entries(allCols).map(([k, v]) => [k, v.slice(wa, wb + 1)])),
+    };
+  }, [prepared, win.zoomed, wa, wb]); // eslint-disable-line react-hooks/exhaustive-deps
   const n = rows.length;
-  const grain = props.grain ?? (times ? guessGrain(times) : "month");
-  const xLabel = (i: number) =>
-    times ? formatDate(times[i], grain, "long") : String(rows[i]?.[x] ?? "");
+  const xLabel = (i: number) => xLabelAll(i + offset);
+  /** Full-data index → window index (-1 when outside, 0 when it starts before the window). */
+  const toWindow = (i: number) => (i <= 0 || i > wb ? -1 : Math.max(0, i - offset));
 
   const colors = seriesColors(series, highlight);
   const visible = series.filter((s) => !toggle.hidden.has(s.key));
@@ -212,6 +275,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
           return;
         }
         const v = kind === "stacked100" ? vals[j]! / total : vals[j]!;
+        if (j === 0 && kind === "stream") acc = -total / 2; // streamgraph: layers centred on a moving baseline
         bottoms[s.key].push(acc);
         acc += v;
         tops[s.key].push(acc);
@@ -222,26 +286,49 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
 
   const yFormat: FormatInput | undefined = kind === "stacked100" ? { kind: "percent", decimals: 0 } : format;
 
-  const fIndex = indexFrom(rows.map((r) => r?.[x]), times, forecastFrom);
-  const pIndex = indexFrom(rows.map((r) => r?.[x]), times, partialFrom);
+  const fIndex = toWindow(indexFrom(allRows.map((r) => r?.[x]), allTimes, forecastFrom));
+  const pIndex = toWindow(indexFrom(allRows.map((r) => r?.[x]), allTimes, partialFrom));
   const hxIndexes = (highlightX === undefined ? [] : Array.isArray(highlightX) ? highlightX : [highlightX])
     .map((v) => {
-      if (times) {
+      if (allTimes) {
         const t = parseDate(v);
-        return t === null ? -1 : times.indexOf(t);
+        return t === null ? -1 : allTimes.indexOf(t);
       }
-      return rows.findIndex((r) => String(r?.[x]) === String(v));
+      return allRows.findIndex((r) => String(r?.[x]) === String(v));
     })
-    .filter((i) => i >= 0);
-  const splitAt = fIndex > 0 ? fIndex : pIndex > 0 ? pIndex : -1;
+    .map((i) => i - offset)
+    .filter((i) => i >= 0 && i < n);
+  const splitAt = fIndex >= 0 ? fIndex : pIndex >= 0 ? pIndex : -1;
+  const findX = (v: string | number | Date) => {
+    if (allTimes) {
+      const t = parseDate(v);
+      if (t === null) return -1;
+      const i = allTimes.findIndex((u) => u >= t); // an event between two rows sits on the next row
+      return i;
+    }
+    return allRows.findIndex((r) => String(r?.[x]) === String(v));
+  };
+  const eventMarks = events
+    .map((e) => ({ i: findX(e.x) - offset, label: e.label }))
+    .filter((e) => e.i >= 0 && e.i < n);
+  const presets =
+    brushOn && ranges && allTimes
+      ? (ranges === true ? DEFAULT_PRESETS : ranges)
+          .map((k) => ({ label: k === "All" ? L.all : k, range: presetRange(allTimes, k) }))
+          .filter((p): p is { label: string; range: BrushRange } => p.range !== null)
+      : [];
 
   const allValues: number[] = [];
   if (stack) {
     for (const k of Object.keys(stack.tops)) for (const v of stack.tops[k]) if (v !== null) allValues.push(v);
+    if (kind === "stream") for (const k of Object.keys(stack.bottoms)) for (const v of stack.bottoms[k]) if (v !== null) allValues.push(v);
   } else {
     for (const s of visible) for (const v of cols[s.key] ?? []) if (v !== null) allValues.push(v);
   }
-  for (const r of references) allValues.push(r.value);
+  for (const r of references) {
+    allValues.push(r.value);
+    if (r.to !== undefined) allValues.push(r.to);
+  }
 
   const tableData: TableData = {
     columns: [
@@ -253,9 +340,9 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
         format: (v: unknown) => formatValue(v as number, format, { context: "table" }),
       })),
     ],
-    rows: rows.map((r, i) => ({
-      __x: times ? new Date(times[i]).toISOString().slice(0, 10) : r?.[x],
-      ...Object.fromEntries(series.map((s) => [s.key, cols[s.key]?.[i] ?? null])),
+    rows: allRows.map((r, i) => ({
+      __x: allTimes ? new Date(allTimes[i]).toISOString().slice(0, 10) : r?.[x],
+      ...Object.fromEntries(series.map((s) => [s.key, allCols[s.key]?.[i] ?? null])),
     })),
   };
 
@@ -269,7 +356,22 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
           shape: stacked || kind === "area" ? "square" : s.dashed ? "dash" : "line",
         }));
 
-  const summary = buildSummary(summaryName ?? kind, series, cols, n, xLabel, format);
+  const summary = buildSummary(summaryName ?? kind, series, allCols, nAll, xLabelAll, format);
+
+  // overview line for the brush: the stack total, or the first visible series
+  const overview = brushOn
+    ? stacked
+      ? allRows.map((_, i) => {
+          let t = 0;
+          for (const s of visible) {
+            const v = allCols[s.key]?.[i] ?? null;
+            if (v === null) return null;
+            t += v;
+          }
+          return t;
+        })
+      : (allCols[(visible[0] ?? series[0])?.key] ?? [])
+    : [];
 
   return (
     <ChartFrame
@@ -305,6 +407,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
           zero={zero || kind !== "line"}
           yDomain={kind === "stacked100" ? [0, 1] : yDomain}
           references={references}
+          events={eventMarks}
           markers={markers}
           endLabels={endLabels}
           fIndex={fIndex}
@@ -314,6 +417,13 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
           focus={toggle.focus}
           highlight={highlight}
           highlightX={hxIndexes}
+          offset={offset}
+          gradient={!!gradient && kind === "area"}
+          brush={
+            brushOn
+              ? { times: allTimes, values: overview, range: win.range, zoomed: win.zoomed, onChange: win.setRange, xLabel: xLabelAll, presets }
+              : null
+          }
         />
       )}
     </ChartFrame>
@@ -335,9 +445,9 @@ function buildSummary(
     const first = vals[0];
     const last = vals[vals.length - 1];
     return `${s.label} from ${formatValue(first, format)} to ${formatValue(last, format)} (min ${formatValue(
-      Math.min(...vals),
+      vals.reduce((m, v) => (v < m ? v : m), Infinity),
       format,
-    )}, max ${formatValue(Math.max(...vals), format)})`;
+    )}, max ${formatValue(vals.reduce((m, v) => (v > m ? v : m), -Infinity), format)})`;
   });
   return `${name[0].toUpperCase()}${name.slice(1)} chart, ${n} points from ${xLabel(0)} to ${xLabel(n - 1)}. ${parts.join(
     "; ",
@@ -365,6 +475,7 @@ interface PlotProps {
   zero: boolean;
   yDomain?: [number | null, number | null];
   references: Reference[];
+  events: { i: number; label?: string }[];
   markers?: boolean;
   endLabels?: boolean;
   fIndex: number;
@@ -374,19 +485,36 @@ interface PlotProps {
   focus: string | null;
   highlight?: string | string[];
   highlightX: number[];
+  /** Index of the first plotted row in the full data (non-zero while the brush is zoomed). */
+  offset: number;
+  gradient: boolean;
+  brush: {
+    times: number[] | null;
+    values: (number | null)[];
+    range: BrushRange;
+    zoomed: boolean;
+    onChange: (r: BrushRange | null) => void;
+    xLabel: (i: number) => string;
+    presets: { label: string; range: BrushRange }[];
+  } | null;
 }
 
 function SeriesPlot(p: PlotProps) {
   const locale = useLocale(p.format);
   const L = useWords();
   const { width, height, n, times, cols, stack, kind, colors, curve, visible } = p;
-  const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: p.xLabel(i), row: p.rows[i] }) });
+  const { active, setActive, keyProps } = useActiveIndex(n, {
+    describe: (i) => ({ index: i + p.offset, label: p.xLabel(i), row: p.rows[i] }),
+  });
+  const gradId = useId().replace(/:/g, "");
   const stacked = !!stack;
 
   const tickCount = Math.max(2, Math.min(6, Math.floor(height / 50)));
   const { domain, ticks } = valueDomain(p.allValues, { includeZero: p.zero, ticks: tickCount, domain: p.yDomain });
-  const fmtTick = tickFormatter(p.yFormat, ticks);
-  const tickLabels = ticks.map(fmtTick);
+  // a streamgraph's baseline moves, so its y values have no meaning on their own: gridlines only, no labels
+  const stream = kind === "stream";
+  const fmtTick = stream ? () => "" : tickFormatter(p.yFormat, ticks);
+  const tickLabels = stream ? [] : ticks.map(fmtTick);
 
   // end labels: names at line ends (lines only, up to 4 visible series, enough width)
   const lastIndex = (key: string) => {
@@ -400,7 +528,7 @@ function SeriesPlot(p: PlotProps) {
     ? Math.min(146, Math.max(...visible.map((s) => textWidth(s.label!, AXIS_FONT))) + 20)
     : 0;
 
-  const forecastLabel = p.fIndex > 0 || p.pIndex > 0;
+  const forecastLabel = p.fIndex >= 0 || p.pIndex >= 0;
   const top = forecastLabel ? 20 : 8;
   const bottom = height - 24;
   const left = axisWidth(tickLabels);
@@ -451,7 +579,7 @@ function SeriesPlot(p: PlotProps) {
     );
   }
 
-  const splitX = (idx: number) => (idx <= 0 ? null : (xs[idx - 1] + xs[idx]) / 2);
+  const splitX = (idx: number) => (idx < 0 ? null : idx === 0 ? left : (xs[idx - 1] + xs[idx]) / 2);
   const fx = splitX(p.fIndex);
   const px = splitX(p.pIndex);
 
@@ -474,20 +602,32 @@ function SeriesPlot(p: PlotProps) {
     const c = colors[s.key];
     const isContext = hl !== null && !hl.has(s.key);
     const strokeW = isContext ? 1.5 : 2;
-    const solid = p.splitAt > 0 ? all.map((pt, i) => (i < p.splitAt ? pt : null)) : all;
-    const dashed = p.splitAt > 0 ? all.map((pt, i) => (i >= p.splitAt - 1 ? pt : null)) : [];
+    // long series: draw at most a few points per pixel (stacked areas keep every point so layers stay aligned)
+    const reduce = (pts0: MaybePoint[]) => (stacked ? pts0 : reduceToPixels(pts0, right - left));
+    const solid = reduce(p.splitAt >= 0 ? all.map((pt, i) => (i < p.splitAt ? pt : null)) : all);
+    const dashed = p.splitAt >= 0 ? reduce(all.map((pt, i) => (i >= p.splitAt - 1 ? pt : null))) : [];
     const areaFill =
       kind === "line"
         ? null
         : stacked
           ? areaPath(all, pts(stack!.bottoms[s.key]), curve)
-          : areaPath(all, y(Math.max(domain[0], Math.min(0, domain[1]))), curve);
-    const dots = showMarkers ? all : isolatedPoints(all);
+          : areaPath(reduce(all), y(Math.max(domain[0], Math.min(0, domain[1]))), curve);
+    const dots = showMarkers ? all : n > (right - left) * 2 ? [] : isolatedPoints(all);
     return (
       <g key={s.key} className={`clui-mark${isDim(s.key) ? " clui-dim" : ""}`}>
-        {areaFill && (
+        {areaFill && p.gradient && !stacked ? (
+          <>
+            <defs>
+              <linearGradient id={`${gradId}-${s.key.replace(/[^\w-]/g, "_")}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style={{ stopColor: c, stopOpacity: 0.32 }} />
+                <stop offset="100%" style={{ stopColor: c, stopOpacity: 0.02 }} />
+              </linearGradient>
+            </defs>
+            <path d={areaFill} fill={`url(#${gradId}-${s.key.replace(/[^\w-]/g, "_")})`} stroke="none" />
+          </>
+        ) : areaFill ? (
           <path d={areaFill} style={{ fill: c, opacity: stacked ? 0.85 : 0.12 }} stroke="none" />
-        )}
+        ) : null}
         {stacked && <path d={linePath(solid, curve)} style={{ stroke: "var(--clui-surface)" }} strokeWidth={1.5} fill="none" />}
         {!stacked && (
           <>
@@ -594,8 +734,8 @@ function SeriesPlot(p: PlotProps) {
       });
     }
     const tags = [
-      p.fIndex > 0 && active >= p.fIndex ? L.forecast : null,
-      p.pIndex > 0 && active >= p.pIndex ? "Partial period" : null,
+      p.fIndex >= 0 && active >= p.fIndex ? L.forecast : null,
+      p.pIndex >= 0 && active >= p.pIndex ? "Partial period" : null,
     ].filter(Boolean);
     const anyVal = visible.map((s) => (stacked ? stack!.tops[s.key][active] : cols[s.key]?.[active])).find((v) => v !== null && v !== undefined);
     tip = (
@@ -616,7 +756,7 @@ function SeriesPlot(p: PlotProps) {
         {px !== null && (fx === null || px < fx) && (
           <PeriodShade x0={px} x1={fx ?? right} top={top - 14} bottom={bottom} label={L.partial} kind="partial" />
         )}
-        <YGrid ticks={ticks} y={y} x0={left} x1={right} format={fmtTick} />
+        <YGrid ticks={stream ? [] : ticks} y={y} x0={left} x1={right} format={fmtTick} />
         {p.highlightX.map((i) => {
           const half = n > 1 ? Math.abs((xs[Math.min(n - 1, i + 1)] - xs[Math.max(0, i - 1)]) / (i === 0 || i === n - 1 ? 2 : 4)) : 12;
           const w = Math.max(10, Math.min(half * 2, 48));
@@ -635,9 +775,19 @@ function SeriesPlot(p: PlotProps) {
           );
         })}
         {xAxis}
-        {p.references.map((r, i) => (
-          <RefLine key={i} y={y(r.value)} x0={left} x1={right} label={r.label} />
-        ))}
+        {p.references.map((r, i) =>
+          r.to !== undefined ? (
+            <RefBand key={i} y0={y(r.value)} y1={y(r.to)} x0={left} x1={right} label={r.label} />
+          ) : (
+            <RefLine key={i} y={y(r.value)} x0={left} x1={right} label={r.label} />
+          ),
+        )}
+        {(() => {
+          const rowsOf = eventRows(p.events.map((e) => xs[e.i]));
+          return p.events.map((e, k) => (
+            <EventLine key={`ev${k}`} x={xs[e.i]} top={top} bottom={bottom} label={e.label} right={right} row={rowsOf[k]} />
+          ));
+        })()}
         {lines}
         {endLabelEls}
         {active !== null && active < n && (
@@ -671,6 +821,48 @@ function SeriesPlot(p: PlotProps) {
         />
       </svg>
       {tip}
+      {p.brush && (
+        <div className="clui-brush-row">
+          <Brush
+            n={p.brush.values.length}
+            times={p.brush.times}
+            values={p.brush.values}
+            left={left}
+            right={right}
+            range={p.brush.range}
+            onChange={p.brush.onChange}
+            xLabel={p.brush.xLabel}
+          />
+          {p.brush.presets.length > 0 ? (
+            <div className="clui-ranges" role="group" aria-label={L.zoomTo}>
+              {p.brush.presets.map((pr) => {
+                const [a, b] = p.brush!.range;
+                const on = pr.range[0] === a && pr.range[1] === b;
+                return (
+                  <button
+                    key={pr.label}
+                    type="button"
+                    className="clui-tool"
+                    aria-pressed={on}
+                    onClick={() => p.brush!.onChange(pr.range[0] === 0 ? null : pr.range)}
+                  >
+                    {pr.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="clui-tool clui-brush-reset"
+              hidden={!p.brush.zoomed}
+              onClick={() => p.brush!.onChange(null)}
+            >
+              {L.resetZoom}
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }
