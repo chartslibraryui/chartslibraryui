@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -61,7 +61,7 @@ export interface SeriesChartProps<T extends object = Row> extends FrameProps<T> 
   /** Key of the x value in each row. */
   x: string;
   series: SeriesInput[];
-  /** "category" treats x as labels (default); "time" reads ISO strings, Date or ms and spaces by real time. */
+  /** "category" treats x as labels; "time" reads ISO strings, Date or ms and spaces by real time. Default: "time" when every x is a Date, else "category". */
   xType?: "category" | "time";
   /** Date grain used to label time axes and tooltips. Auto-detected if omitted. */
   grain?: DateGrain;
@@ -157,11 +157,16 @@ function indexFrom(xs: unknown[], times: number[] | null, from: string | number 
 export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summaryName?: string }) {
   const format = useFormat(props.format);
   const L = useWords(props.words);
+  const locale = useLocale(format);
+  const fdate = (ms: number, g?: DateGrain, s?: "short" | "long") => formatDate(ms, g, s, locale);
+  const xType =
+    props.xType ??
+    (Array.isArray(props.data) && props.data.length > 0 && props.data.every((r) => (r as Row)?.[props.x] instanceof Date) ? "time" : "category");
   const {
     data,
     x,
     series: seriesInput,
-    xType = "category",
+    xType: _xType, // eslint-disable-line @typescript-eslint/no-unused-vars
     format: _format, // eslint-disable-line @typescript-eslint/no-unused-vars
     curve = "linear",
     highlight,
@@ -237,7 +242,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
   const nAll = allRows.length;
   const grain = props.grain ?? (allTimes ? guessGrain(allTimes) : "month");
   const xLabelAll = (i: number) =>
-    allTimes ? formatDate(allTimes[i], grain, "long") : String(allRows[i]?.[x] ?? "");
+    allTimes ? fdate(allTimes[i], grain, "long") : String(allRows[i]?.[x] ?? "");
 
   // brush window: the plot draws rows [wa, wb]; table, CSV and summary keep every row
   const brushOn = (!!brush || !!ranges) && nAll >= 3;
@@ -516,6 +521,7 @@ interface PlotProps {
 
 function SeriesPlot(p: PlotProps) {
   const locale = useLocale(p.format);
+  const fdate = (ms: number, g?: DateGrain, s?: "short" | "long") => formatDate(ms, g, s, locale);
   const L = useWords();
   const { width, height, n, times, cols, stack, kind, colors, curve, visible } = p;
   const { active, setActive, keyProps } = useActiveIndex(n, {
@@ -572,7 +578,7 @@ function SeriesPlot(p: PlotProps) {
     xAxis = (
       <XLabels
         positions={tt.map((t) => sx(t))}
-        labels={tt.map((t) => formatDate(t, tg === "week" ? "day" : tg))}
+        labels={tt.map((t) => fdate(t, tg === "week" ? "day" : tg))}
         y={bottom + 17}
         anchorEnds
         x0={left - 8}
@@ -585,7 +591,7 @@ function SeriesPlot(p: PlotProps) {
     xAxis = (
       <XLabels
         positions={xs}
-        labels={p.rows.map((r, i) => (times ? formatDate(times[i], p.grain) : String(r?.[p.x] ?? "")))}
+        labels={p.rows.map((r, i) => (times ? fdate(times[i], p.grain) : String(r?.[p.x] ?? "")))}
         y={bottom + 17}
         anchorEnds
         x0={left - 8}
@@ -766,7 +772,7 @@ function SeriesPlot(p: PlotProps) {
 
   return (
     <>
-      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Chart. Use arrow keys to read values." {...keyProps}>
+      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label={`${L.chart}. ${L.useArrowKeys}`} {...keyProps}>
         {fx !== null && <PeriodShade x0={fx} x1={right} top={top - 14} bottom={bottom} label={L.forecast} />}
         {px !== null && (fx === null || px < fx) && (
           <PeriodShade x0={px} x1={fx ?? right} top={top - 14} bottom={bottom} label={L.partial} kind="partial" />

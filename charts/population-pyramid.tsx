@@ -1,5 +1,5 @@
 "use client";
-// population-pyramid.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// population-pyramid.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
@@ -58,6 +58,9 @@ export function PopulationPyramid({ data, label, left, right, leftLabel, rightLa
     let invalid = 0;
     let negative = 0;
     let missing = 0;
+    // Highcharts-style pyramids store the left side as negative numbers: draw those as their size.
+    const lefts = data.map((r) => readNum(r?.[left]).value).filter((v): v is number => v !== null);
+    const mirrored = lefts.length > 0 && lefts.every((v) => v <= 0) && lefts.some((v) => v < 0);
     const bands: Band[] = data.map((r) => {
       const read = (k: string) => {
         const n = readNum(r?.[k]);
@@ -69,6 +72,7 @@ export function PopulationPyramid({ data, label, left, right, leftLabel, rightLa
           missing++;
           return null;
         }
+        if (k === left && mirrored) return -n.value;
         if (n.value < 0) {
           negative++;
           return null;
@@ -81,7 +85,8 @@ export function PopulationPyramid({ data, label, left, right, leftLabel, rightLa
     if (negative) issues.push({ level: "note", message: `${plural(negative, "negative value")} ${agree(negative, "are")} not drawn; a pyramid shows counts or shares.` });
     if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} left empty, not drawn as zero.` });
     const total = bands.reduce((s, b) => s + (b.l ?? 0) + (b.r ?? 0), 0);
-    if (!invalid && total <= 0) issues.push({ level: "warning", message: "Every value is zero or missing." });
+    if (mirrored) issues.push({ level: "note", message: `"${left}" holds negative numbers (the mirrored convention); they are drawn as their size.` });
+    if (!invalid && total <= 0) issues.push({ level: "error", message: "Nothing to draw: every value is zero, missing or negative." });
     return { bands: order === "bottom-up" ? [...bands].reverse() : bands, total, issues };
   }, [data, label, left, right, order]);
   const { bands, total } = prep;

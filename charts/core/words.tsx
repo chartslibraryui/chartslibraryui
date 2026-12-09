@@ -1,5 +1,5 @@
 "use client";
-// core/words.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/words.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Row } from "./data";
@@ -73,6 +73,18 @@ export interface ChartWords {
   all: string;
   /** Label of the range buttons group. */
   zoomTo: string;
+  // screen readers and messages
+  /** Ends every generated summary and names the keyboard model on the plot. */
+  useArrowKeys: string;
+  /** Title of the message shown instead of a chart whose data has errors. */
+  cannotDraw: string;
+  renderingFailed: string;
+  /** Under a long table. {shown} and {total} are replaced with numbers. */
+  tableTruncated: string;
+  /** Name of the scrollable table region. */
+  dataTable: string;
+  /** Name of the drilldown breadcrumb trail. */
+  drilldown: string;
 }
 
 export const DEFAULT_WORDS: ChartWords = {
@@ -127,6 +139,12 @@ export const DEFAULT_WORDS: ChartWords = {
   resetZoom: "Reset zoom",
   all: "All",
   zoomTo: "Zoom to",
+  useArrowKeys: "Use arrow keys to read values.",
+  cannotDraw: "This chart can’t be drawn",
+  renderingFailed: "Rendering failed",
+  tableTruncated: "Showing the first {shown} of {total} rows. Download the CSV for all of them.",
+  dataTable: "Data table",
+  drilldown: "Drilldown",
 };
 
 /**

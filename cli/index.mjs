@@ -8,7 +8,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "1.0.4";
+const VERSION = "1.0.5";
 const DEFAULT_REGISTRY = process.env.CHARTSLIBRARYUI_REGISTRY || "https://chartslibraryui.com/r";
 const DEFAULT_DIR = "components/charts";
 const TARGET_PREFIX = "components/charts/";
@@ -18,7 +18,7 @@ const c = process.stdout.isTTY && !process.env.NO_COLOR
   : { dim: (s) => s, green: (s) => s, yellow: (s) => s, red: (s) => s, bold: (s) => s };
 
 export function parseArgs(argv) {
-  const opts = { _: [], dir: DEFAULT_DIR, from: DEFAULT_REGISTRY, overwrite: false, dryRun: false, help: false, cwd: process.cwd() };
+  const opts = { _: [], dir: DEFAULT_DIR, dirGiven: false, from: DEFAULT_REGISTRY, overwrite: false, dryRun: false, help: false, cwd: process.cwd() };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -26,7 +26,10 @@ export function parseArgs(argv) {
       if (v === undefined || v.startsWith("--")) throw new Error(`${a} needs a value`);
       return v;
     };
-    if (a === "--dir" || a === "-d") opts.dir = val();
+    if (a === "--dir" || a === "-d") {
+      opts.dir = val();
+      opts.dirGiven = true;
+    }
     else if (a === "--from" || a === "--registry" || a === "-r") opts.from = val();
     else if (a === "--cwd") opts.cwd = val();
     else if (a === "--overwrite" || a === "-o") opts.overwrite = true;
@@ -68,10 +71,21 @@ const SAFE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 async function load(base, name) {
   if (!SAFE_NAME.test(name)) throw new Error(`Invalid chart name "${name}"`);
   if (isUrl(base)) {
-    const res = await fetch(`${base}/${name}.json`);
+    // CLUI_TOKEN (the Pro access key) lets the hosted registry serve Pro charts
+    const token = process.env.CLUI_TOKEN;
+    let res;
+    try {
+      res = await fetch(`${base}/${name}.json`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: AbortSignal.timeout(20000) });
+    } catch (e) {
+      throw new Error(`Couldn't reach the registry (${base}): ${clean(e?.name === "TimeoutError" ? "timed out after 20 s" : e?.message)}`);
+    }
     if (res.status === 404) return null;
     if (res.status === 401 || res.status === 403)
-      throw new Error(`${name} is a Pro chart. Install it from your Pro download (--from ./chartslibraryui-pro) or with the shadcn CLI and your access key: https://chartslibraryui.com/docs/installation#pro-charts`);
+      throw new Error(
+        process.env.CLUI_TOKEN
+          ? `${name} is a Pro chart and your CLUI_TOKEN wasn't accepted (revoked, mistyped, or no Pro license on that account). Check it under Account → Downloads.`
+          : `${name} is a Pro chart. Set your access key first (CLUI_TOKEN=clui_… from Account → Downloads), or install from your Pro download with --from ./chartslibraryui-pro. See https://chartslibraryui.com/docs/installation#pro-charts`,
+      );
     if (!res.ok) throw new Error(`Registry request failed: ${res.status} ${clean(res.statusText)} (${base}/${name}.json)`);
     if (res.url && !isSecureUrl(res.url)) throw new Error("Registry redirected to an insecure URL");
     const text = await res.text();
@@ -128,8 +142,48 @@ export function targetPath(cwd, dir, target) {
   return full;
 }
 
+/** Vite and other src/ projects keep components under src/: default there unless the project already has components/. */
+export function defaultDir(cwd) {
+  const has = (p) => fs.existsSync(path.join(cwd, p));
+  return has("src") && !has("components") ? `src/${DEFAULT_DIR}` : DEFAULT_DIR;
+}
+
+/** compilerOptions.paths["@/*"] from tsconfig/jsconfig (Vite keeps it in tsconfig.app.json), or null. */
+export function atAlias(cwd) {
+  for (const f of ["tsconfig.json", "tsconfig.app.json", "jsconfig.json"]) {
+    const p = path.join(cwd, f);
+    if (!fs.existsSync(p)) continue;
+    try {
+      // JSONC: drop comments and trailing commas
+      const text = fs
+        .readFileSync(p, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/(^|[^:"'])\/\/.*$/gm, "$1")
+        .replace(/,(\s*[}\]])/g, "$1");
+      const target = JSON.parse(text)?.compilerOptions?.paths?.["@/*"]?.[0];
+      if (typeof target === "string") return target.replace(/^\.\//, "").replace(/\*$/, "");
+    } catch {
+      // unreadable config: no alias
+    }
+  }
+  return null;
+}
+
+/** The import line for the theme: through the @ alias when the project has one, else relative to the entry file. */
+export function cssImport(cwd, dir) {
+  const css = path.join(dir, "core", "charts.css").split(path.sep).join("/").replace(/^\.?\//, "");
+  const alias = atAlias(cwd);
+  if (alias !== null && css.startsWith(alias)) return { line: `import "@/${css.slice(alias.length)}";`, where: "your root layout" };
+  const entry = ["src/main.tsx", "src/main.jsx", "src/main.ts", "src/index.tsx", "app/layout.tsx", "src/app/layout.tsx"].find((f) => fs.existsSync(path.join(cwd, f)));
+  if (!entry) return { line: `import "./${css}";`, where: "your entry file (path relative to it)" };
+  let rel = path.relative(path.dirname(path.join(cwd, entry)), path.join(cwd, css)).split(path.sep).join("/");
+  if (!rel.startsWith(".")) rel = `./${rel}`;
+  return { line: `import "${rel}";`, where: entry };
+}
+
 export async function add(opts, log = console.log) {
   if (!opts._.length) throw new Error("Name at least one chart, e.g. chartslibraryui add line-chart");
+  if (opts.dirGiven === false) opts.dir = defaultDir(opts.cwd);
   const base = registryBase(opts.from, opts.cwd);
   const items = await resolve(base, opts._);
   const results = { written: [], skipped: [], deps: new Set(), stale: [] };
@@ -173,9 +227,10 @@ export async function add(opts, log = console.log) {
     );
   }
   if (results.deps.size) log(c.yellow(`Install npm dependencies: npm install ${[...results.deps].join(" ")}`));
-  const css = path.join(opts.dir, "core", "charts.css").split(path.sep).join("/");
-  if (results.written.some((w) => w.endsWith("core/charts.css")))
-    log(`\nNext: import the theme once in your root layout:\n  ${c.bold(`import "@/${css.replace(/^\.?\//, "").replace(/^src\//, "")}";`)}`);
+  if (results.written.some((w) => w.endsWith("core/charts.css"))) {
+    const { line, where } = cssImport(opts.cwd, opts.dir);
+    log(`\nNext: import the theme once, in ${where}:\n  ${c.bold(line)}`);
+  }
   return results;
 }
 
@@ -209,14 +264,16 @@ Usage
   chartslibraryui info <chart>     Show a chart's files and dependencies
 
 Options
-  --dir <path>        Target folder (default ${DEFAULT_DIR})
+  --dir <path>        Target folder (default ${DEFAULT_DIR}, or src/${DEFAULT_DIR} in src/ projects)
   --from <path|url>   Registry folder or URL; point at your Pro download for Pro charts
+  --cwd <path>        Project folder (default: the current folder)
   --overwrite         Replace existing files (default: keep them)
   --dry-run           Show what would be written
 
 Examples
   npx chartslibraryui add line-chart bar-chart
   npx chartslibraryui add waterfall-chart --from ./chartslibraryui-pro
+  CLUI_TOKEN=clui_… npx chartslibraryui add waterfall-chart   (Pro, with your access key)
 `;
 
 export async function main(argv = process.argv.slice(2), log = console.log) {

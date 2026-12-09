@@ -1,5 +1,5 @@
 "use client";
-// histogram.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// histogram.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { XLabels, YGrid, axisWidth } from "./core/axis";
@@ -52,6 +52,13 @@ export function binValues(values: number[], opts: { bins?: number; binWidth?: nu
     }
     const ticks = niceTicks(lo, hi === lo ? lo + 1 : hi, n);
     width = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
+    // Rounded edges can still give too many bins (one far outlier): widen to the next 1-2-5 step until 40 or fewer.
+    const max = Math.max(40, opts.bins ?? 0);
+    while ((hi - Math.floor(lo / width) * width) / width >= max) {
+      const p: number = 10 ** Math.floor(Math.log10(width));
+      const m: number = width / p;
+      width = (m < 1.5 ? 2 : m < 3.5 ? 5 : 10) * p;
+    }
   }
   const start = Math.floor(lo / width) * width;
   const count = Math.max(1, Math.ceil((hi - start) / width + 1e-9) + (hi === start ? 1 : 0));

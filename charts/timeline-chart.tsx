@@ -1,11 +1,12 @@
 "use client";
-// timeline-chart.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// timeline-chart.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { parseDate, type Issue, type Row } from "./core/data";
 import { formatDate, type DateGrain } from "./core/format";
+import { useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { linearScale, timeTicks } from "./core/scale";
 import { textWidth, truncate, plural, agree } from "./core/text";
@@ -46,6 +47,8 @@ const FONT = 11;
  */
 export function TimelineChart<T extends object = Row>(props: TimelineChartProps<T>): ReactElement;
 export function TimelineChart({ data, date, end, label, lane, today, grain, height: hProp, ...frame }: TimelineChartProps) {
+  const locale = useLocale();
+  const fdate = (ms: number, g?: DateGrain, s?: "short" | "long") => formatDate(ms, g, s, locale);
   const L = useWords(frame.words);
   const prep = useMemo(() => {
     const issues: Issue[] = [];
@@ -89,16 +92,16 @@ export function TimelineChart({ data, date, end, label, lane, today, grain, heig
     columns: [
       { key: "name", label },
       ...(lane ? [{ key: "lane", label: lane }] : []),
-      { key: "t0", label: date, format: (v: unknown) => (typeof v === "number" ? formatDate(v, "day", "long") : "") },
-      ...(end ? [{ key: "t1", label: end, format: (v: unknown) => (typeof v === "number" ? formatDate(v, "day", "long") : "") }] : []),
+      { key: "t0", label: date, format: (v: unknown) => (typeof v === "number" ? fdate(v, "day", "long") : "") },
+      ...(end ? [{ key: "t1", label: end, format: (v: unknown) => (typeof v === "number" ? fdate(v, "day", "long") : "") }] : []),
     ],
     rows: events.map((e) => ({ name: e.name, lane: lanes[e.lane], t0: e.t0, t1: e.t1 })),
   };
-  const summary = `Timeline of ${plural(events.length, "event")}${lanes.length > 1 ? ` in ${lanes.length} lanes` : ""}, from ${times.length ? formatDate(tMin, "day", "long") : "–"} to ${
-    times.length ? formatDate(tMax, "day", "long") : "–"
+  const summary = `Timeline of ${plural(events.length, "event")}${lanes.length > 1 ? ` in ${lanes.length} lanes` : ""}, from ${times.length ? fdate(tMin, "day", "long") : "–"} to ${
+    times.length ? fdate(tMax, "day", "long") : "–"
   }. ${events
     .slice(0, 8)
-    .map((e) => `${formatDate(e.t0, "day")}: ${e.name}`)
+    .map((e) => `${fdate(e.t0, "day")}: ${e.name}`)
     .join("; ")}.`;
   return (
     <ChartFrame {...frame} height={hProp ?? 0} issues={prep.issues} table={table} summary={summary} legend={legend}>
@@ -108,6 +111,8 @@ export function TimelineChart({ data, date, end, label, lane, today, grain, heig
 }
 
 function Plot(p: { width: number; events: Event[]; lanes: string[]; domain: [number, number]; grain: DateGrain; todayT: number | null; todayLabel: string; fixedHeight?: number }) {
+  const locale = useLocale();
+  const fdate = (ms: number, g?: DateGrain, s?: "short" | "long") => formatDate(ms, g, s, locale);
   const { width, events, lanes, domain } = p;
   const showLanes = lanes.length > 1 || (lanes.length === 1 && lanes[0] !== "");
   const left = showLanes ? Math.min(width * 0.28, axisWidth(lanes.map((l) => l || "—"), AXIS_FONT, 16)) : 8;
@@ -169,9 +174,9 @@ function Plot(p: { width: number; events: Event[]; lanes: string[]; domain: [num
     setActive(best >= 0 ? best : null);
   };
   const tipFor = (pl: (typeof placed)[number]) => {
-    const rows = [{ label: pl.e.t1 !== null ? "Start" : "Date", value: formatDate(pl.e.t0, "day", "long"), color: tokens.series(pl.e.lane), shape: "dot" as const, strong: true }];
+    const rows = [{ label: pl.e.t1 !== null ? "Start" : "Date", value: fdate(pl.e.t0, "day", "long"), color: tokens.series(pl.e.lane), shape: "dot" as const, strong: true }];
     if (pl.e.t1 !== null) {
-      rows.push({ label: "End", value: formatDate(pl.e.t1, "day", "long"), color: tokens.series(pl.e.lane), shape: "dot" as const, strong: false });
+      rows.push({ label: "End", value: fdate(pl.e.t1, "day", "long"), color: tokens.series(pl.e.lane), shape: "dot" as const, strong: false });
       rows.push({ label: "Duration", value: `${Math.round((pl.e.t1 - pl.e.t0) / DAY)} days`, color: "", shape: "dot" as const, strong: false });
     }
     if (showLanes) rows.push({ label: "Lane", value: lanes[pl.e.lane] || "—", color: "", shape: "dot" as const, strong: false });
@@ -184,7 +189,7 @@ function Plot(p: { width: number; events: Event[]; lanes: string[]; domain: [num
           <g key={i} aria-hidden>
             <line x1={x(t)} x2={x(t)} y1={2} y2={plotBottom} style={{ stroke: "var(--clui-grid)" }} />
             <text x={x(t)} y={plotBottom + 16} textAnchor="middle" className="clui-tick">
-              {formatDate(t, p.grain)}
+              {fdate(t, p.grain)}
             </text>
           </g>
         ))}

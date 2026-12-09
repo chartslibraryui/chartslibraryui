@@ -1,12 +1,12 @@
 "use client";
-// burndown-chart.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// burndown-chart.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { PeriodShade, XLabels, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { checkRows, column, type Issue, type Row } from "./core/data";
-import { formatValue, tickFormatter, type FormatInput } from "./core/format";
-import { useFormat } from "./core/provider";
+import { checkRows, column, parseDate, type Issue, type Row } from "./core/data";
+import { formatDate, formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem, type TooltipRow } from "./core/frame";
 import { linePath, type MaybePoint } from "./core/path";
 import { linearScale, nearestIndex, pointScale, valueDomain } from "./core/scale";
@@ -43,6 +43,7 @@ export interface BurndownChartProps<T extends object = Row> extends FrameProps<T
 export function BurndownChart<T extends object = Row>(props: BurndownChartProps<T>): ReactElement;
 export function BurndownChart({ data, x, remaining, completed, scope, format: formatIn = "integer", unit = "points", ideal = true, projection = true, height = 300, ...frame }: BurndownChartProps) {
   const format = useFormat(formatIn);
+  const locale = useLocale(format);
   const unitFor = unitOf(unit);
   const mode: "down" | "up" = remaining ? "down" : "up";
   const workKey = remaining ?? completed ?? "";
@@ -118,8 +119,11 @@ export function BurndownChart({ data, x, remaining, completed, scope, format: fo
     ],
     rows: rows.map((r, i) => ({ __x: r?.[x], w: work[i], i: idealV[i], p: proj[i], s: scopeV[i] })),
   };
+  const lastX = rows[last]?.[x];
+  const lastT = lastX instanceof Date || (typeof lastX === "string" && /^\d{4}-\d{2}-\d{2}/.test(lastX)) ? parseDate(lastX) : null;
+  const at = lastT !== null ? formatDate(lastT, "day", "long", locale) : String(lastX ?? "");
   const summary = `${mode === "down" ? "Burndown" : "Burnup"} chart over ${rows.length} periods. ${
-    last >= 0 ? `${label} ${formatValue(work[last], format)} ${unitFor(work[last])} at ${String(rows[last]?.[x] ?? "")}.` : "No progress recorded yet."
+    last >= 0 ? `${label} ${formatValue(work[last], format)} ${unitFor(work[last])} at ${at}.` : "No progress recorded yet."
   } ${callout}.`;
   return (
     <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>

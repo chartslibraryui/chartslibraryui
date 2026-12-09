@@ -1,5 +1,5 @@
 "use client";
-// core/frame.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/frame.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import {
   Component,
@@ -17,7 +17,7 @@ import {
 } from "react";
 import { hasError, toCSV, type Issue, type Row } from "./data";
 import { downloadChart } from "./export";
-import { ChartScope, useWords, useSelectHandler, useSyncId, type ChartWords, type ChartSelectEvent } from "./words";
+import { ChartScope, DEFAULT_WORDS, useWords, useSelectHandler, useSyncId, type ChartWords, type ChartSelectEvent } from "./words";
 
 export { ChartWordsProvider, DEFAULT_WORDS, useWords, type ChartWords, type ChartSelectEvent } from "./words";
 
@@ -352,10 +352,11 @@ export interface TableData {
 export const TABLE_VIEW_LIMIT = 1000;
 
 export function DataTable({ table, maxHeight }: { table: TableData; maxHeight?: number }) {
+  const L = useWords();
   const total = table.rows.length;
   const rows = total > TABLE_VIEW_LIMIT ? table.rows.slice(0, TABLE_VIEW_LIMIT) : table.rows;
   return (
-    <div className="clui-table-wrap" style={maxHeight ? { maxHeight } : undefined} tabIndex={0}>
+    <div className="clui-table-wrap" style={maxHeight ? { maxHeight } : undefined} tabIndex={0} role="region" aria-label={table.caption ?? L.dataTable}>
       <table className="clui-table">
         {table.caption && <caption className="clui-sr">{table.caption}</caption>}
         <thead>
@@ -390,7 +391,7 @@ export function DataTable({ table, maxHeight }: { table: TableData; maxHeight?: 
           <tfoot>
             <tr>
               <td colSpan={table.columns.length} className="clui-table-more">
-                {`Showing the first ${rows.length.toLocaleString()} of ${total.toLocaleString()} rows. Download the CSV for all of them.`}
+                {L.tableTruncated.replace("{shown}", rows.length.toLocaleString()).replace("{total}", total.toLocaleString())}
               </td>
             </tr>
           </tfoot>
@@ -415,12 +416,13 @@ export function downloadCSV(table: TableData, filename = "chart-data.csv") {
 
 // ---------- messages ----------
 
-export function ChartMessage({ issues, height, empty: emptyText = "No data" }: { issues: Issue[]; height: number; empty?: ReactNode }) {
+export function ChartMessage({ issues, height, empty: emptyText = "No data", title }: { issues: Issue[]; height: number; empty?: ReactNode; title?: string }) {
+  const L = useWords();
   const errors = issues.filter((i) => i.level === "error");
   const empty = errors.length === 1 && errors[0].message === "No data to display.";
   return (
     <div className="clui-message" style={{ minHeight: height }} role={empty ? "status" : "alert"} data-kind={empty ? "empty" : "error"}>
-      <div className="clui-message-title">{empty ? emptyText : "This chart can’t be drawn"}</div>
+      <div className="clui-message-title">{empty ? emptyText : (title ?? L.cannotDraw)}</div>
       {!empty && (
         <ul>
           {errors.slice(0, 4).map((e, i) => (
@@ -445,7 +447,7 @@ export function ChartSkeleton({ height, label = "Loading…" }: { height: number
   );
 }
 
-class ChartBoundary extends Component<{ height: number; children: ReactNode }, { error: Error | null }> {
+class ChartBoundary extends Component<{ height: number; failedLabel: string; children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) {
     return { error };
@@ -458,7 +460,7 @@ class ChartBoundary extends Component<{ height: number; children: ReactNode }, {
       return (
         <ChartMessage
           height={this.props.height}
-          issues={[{ level: "error", message: `Rendering failed: ${this.state.error.message}` }]}
+          issues={[{ level: "error", message: `${this.props.failedLabel}: ${this.state.error.message}` }]}
         />
       );
     return this.props.children;
@@ -475,6 +477,8 @@ export type ChartMode = "light" | "dark" | "auto";
 export interface FrameProps<T = Row> {
   /** The takeaway, e.g. "Revenue passed plan in Q3". */
   title?: ReactNode;
+  /** Your own screen-reader summary, used instead of the generated one (which is in English): use it to translate or to state the takeaway. */
+  description?: string;
   /** What is measured: metric, unit, basis, period. */
   subtitle?: ReactNode;
   /** Data source, shown in the footer. */
@@ -575,6 +579,7 @@ function FrameBody(props: ChartFrameProps) {
     issues = [],
     table,
     summary,
+    description,
     csvName,
     minWidth = 0,
     defaultView = "chart",
@@ -654,7 +659,7 @@ function FrameBody(props: ChartFrameProps) {
         </div>
       )}
       {crumbs && crumbs.length > 1 && (
-        <nav className="clui-crumbs" aria-label="Drilldown">
+        <nav className="clui-crumbs" aria-label={L.drilldown}>
           {crumbs.map((c, i) => (
             <span key={i} className="clui-crumb">
               {i > 0 && <span aria-hidden> › </span>}
@@ -674,7 +679,9 @@ function FrameBody(props: ChartFrameProps) {
       )}
       <p className="clui-sr" id={`${id}-s`}>
         {/* A chart that refused its data must not describe the part it could read as if it were the whole. */}
-        {failed ? issues.filter((i) => i.level === "error").map((i) => i.message).join(" ") : summary}
+        {failed
+          ? issues.filter((i) => i.level === "error").map((i) => i.message).join(" ")
+          : (description ?? summary.replace(DEFAULT_WORDS.useArrowKeys, L.useArrowKeys))}
       </p>
       <div
         ref={ref}
@@ -688,7 +695,7 @@ function FrameBody(props: ChartFrameProps) {
         ) : view === "table" && table ? (
           <DataTable table={table} maxHeight={Math.max(height, 200)} />
         ) : measured > 0 ? (
-          <ChartBoundary height={height}>
+          <ChartBoundary height={height} failedLabel={L.renderingFailed}>
             <div style={{ position: "relative", width: plotWidth, minHeight: height || undefined }}>
               {children({ width: plotWidth, height })}
             </div>
@@ -716,8 +723,10 @@ function FrameBody(props: ChartFrameProps) {
 function slug(s: string) {
   return (
     s
+      .normalize("NFKD")
+      .replace(/[̀-ͯ]/g, "")
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
       .replace(/^-|-$/g, "")
       .slice(0, 60) || "chart-data"
   );

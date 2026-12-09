@@ -1,5 +1,5 @@
 "use client";
-// likert-chart.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// likert-chart.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
@@ -96,6 +96,7 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "answer value")} ${agree(invalid, "are")} not numbers. Convert to numbers before charting.` });
     if (negative) issues.push({ level: "note", message: `${plural(negative, "negative value")} ${agree(negative, "are")} not drawn; answers are counts or shares.` });
     if (empty) issues.push({ level: "note", message: `${plural(empty, "row")} without any answers ${agree(empty, "are")} not drawn.` });
+    if (!items.length && !invalid) issues.push({ level: "error", message: "Nothing to draw: no row has a positive answer count." });
     if (sort === "net") items = [...items].sort((a, b) => b.net - a.net);
     return { items, issues };
   }, [data, label, sig, sort]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,10 +111,12 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
     ],
     rows: items.map((it) => ({ name: it.name, ...Object.fromEntries(it.counts.map((c, i) => [`c${i}`, c])), net: it.net })),
   };
-  const summary = `Diverging stacked bars for ${plural(items.length, "item")} on a ${keys.length}-point scale. ${items
-    .slice(0, 8)
-    .map((it) => `${it.name}: ${netLabel} ${netText(it.net)}`)
-    .join("; ")}.`;
+  const summary = items.length
+    ? `Diverging stacked bars for ${plural(items.length, "item")} on a ${keys.length}-point scale. ${items
+        .slice(0, 8)
+        .map((it) => `${it.name}: ${netLabel} ${netText(it.net)}`)
+        .join("; ")}.`
+    : "Diverging stacked bars with nothing to draw.";
   return (
     <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
       {({ width }) => <Plot {...{ width, height, items, names, netLabel, showNet }} />}

@@ -1,5 +1,5 @@
 "use client";
-// donut-chart.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// donut-chart.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -38,6 +38,8 @@ interface Slice {
   name: string;
   value: number;
   share: number;
+  /** Share rounded to a whole percent so the labels add up to 100%. */
+  pct?: number;
   color: string;
   folded?: number;
 }
@@ -122,6 +124,20 @@ export function DonutChart({
         color: tokens.contextSoft,
         folded: items.length - kept.length,
       });
+    // Whole-percent labels by largest remainder, so the shown shares add up to 100% (not 33% + 33% + 33%).
+    const raw = slices.map((s) => s.share * 100);
+    const pct = raw.map(Math.floor);
+    let left = total ? 100 - pct.reduce((a, b) => a + b, 0) : 0;
+    raw
+      .map((v, i) => ({ i, rem: v - Math.floor(v) }))
+      .sort((a, b) => b.rem - a.rem)
+      .forEach(({ i }) => {
+        if (left > 0) {
+          pct[i]++;
+          left--;
+        }
+      });
+    slices.forEach((s, i) => (s.pct = pct[i] / 100));
     return { slices, issues, total };
   }, [data, label, value, maxSlices, highlight, otherLabel, locale]);
 
@@ -138,7 +154,7 @@ export function DonutChart({
     format,
   )}. ${slices
     .slice(0, 6)
-    .map((s) => `${s.name} ${formatShare(s.share, 0, locale)}`)
+    .map((s) => `${s.name} ${formatShare(s.pct ?? s.share, 0, locale)}`)
     .join(", ")}.`;
 
   return (
@@ -257,7 +273,7 @@ function DonutPlot({
               {a.name}
             </span>
             <span style={{ fontVariantNumeric: "tabular-nums" }}>{labelFormatter(format, all.map((x) => x.value))(a.value)}</span>
-            <span style={{ fontVariantNumeric: "tabular-nums", minWidth: 36, textAlign: "right", color: "var(--clui-ink)" }}>{formatShare(a.share, 0, locale)}</span>
+            <span style={{ fontVariantNumeric: "tabular-nums", minWidth: 36, textAlign: "right", color: "var(--clui-ink)" }}>{formatShare(a.pct ?? a.share, 0, locale)}</span>
           </li>
         ))}
       </ul>

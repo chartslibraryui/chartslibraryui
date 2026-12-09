@@ -1,4 +1,4 @@
-/* ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading */
+/* ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading */
 /*
  * ChartslibraryUI chart theme. Import once, e.g. in your root layout:
  *   import "@/components/charts/core/charts.css";
@@ -26,10 +26,10 @@
   --clui-total: #4b4b4b;
   --clui-neutral: #a3a3a3;
   --clui-s1: #257de0;
-  --clui-s2: #f47230;
-  --clui-s3: #00b894;
-  --clui-s4: #f2a600;
-  --clui-s5: #ee7fac;
+  --clui-s2: #e0600f;
+  --clui-s3: #009b7d;
+  --clui-s4: #c08400;
+  --clui-s5: #db4f8c;
   --clui-s6: #008a17;
   --clui-s7: #6a4ce2;
   --clui-s8: #ec4647;
@@ -172,10 +172,10 @@
   --clui-total: #4b4b4b;
   --clui-neutral: #a3a3a3;
   --clui-s1: #257de0;
-  --clui-s2: #f47230;
-  --clui-s3: #00b894;
-  --clui-s4: #f2a600;
-  --clui-s5: #ee7fac;
+  --clui-s2: #e0600f;
+  --clui-s3: #009b7d;
+  --clui-s4: #c08400;
+  --clui-s5: #db4f8c;
   --clui-s6: #008a17;
   --clui-s7: #6a4ce2;
   --clui-s8: #ec4647;

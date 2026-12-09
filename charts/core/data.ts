@@ -1,5 +1,5 @@
 export {};
-// core/data.ts · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/data.ts · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Data checks. Charts never silently "fix" data: invalid input becomes an error message drawn on the chart,
  * and questionable input (missing values, duplicates, too many series) becomes a visible footnote.
@@ -63,6 +63,8 @@ export function checkRows(
   if (rows.length === 0) return [{ level: "error", message: "No data to display." }];
   if (opts.valueKeys.length === 0)
     return [{ level: "error", message: "No series to draw. Pass at least one key." }];
+  const blank = rows.filter((r) => r == null || typeof r !== "object").length;
+  if (blank) return [{ level: "error", message: `${plural(blank, "row")} ${blank === 1 ? "is" : "are"} empty (null or not an object). Remove ${blank === 1 ? "it" : "them"} before charting.` }];
   if (opts.xKey && !rows.some((r) => r && (r as Row)[opts.xKey!] !== undefined)) {
     issues.push({ level: "error", message: `No row has the x key "${opts.xKey}".` });
   }
@@ -76,7 +78,12 @@ export function checkRows(
     if (c.invalid) {
       const sample = c.invalidRows
         .slice(0, 3)
-        .map((i) => JSON.stringify((rows as Row[])[i][key]))
+        .map((i) => {
+          const v = (rows as Row[])[i][key];
+          // JSON.stringify(Infinity) is "null", which hides the real problem
+          if (typeof v === "number") return Number.isNaN(v) ? "not a number" : v > 0 ? "infinite" : "−infinite";
+          return JSON.stringify(v);
+        })
         .join(", ");
       issues.push({
         level: "error",
@@ -130,6 +137,25 @@ export function checkRows(
       });
     }
   }
+  // x values written as dates must be real dates, even on a category axis: 2026-02-30 is a typo, not a label.
+  if (opts.xKey) {
+    const first = (rows as Row[]).find((r) => r?.[opts.xKey!] != null)?.[opts.xKey];
+    if (typeof first === "string" && DATE_LIKE.test(first.trim())) {
+      const bad: string[] = [];
+      for (const r of rows as Row[]) {
+        const v = r?.[opts.xKey];
+        if (typeof v === "string" && DATE_LIKE.test(v.trim()) && parseDate(v) === null) bad.push(v);
+      }
+      if (bad.length)
+        issues.push({
+          level: "error",
+          message: `${plural(bad.length, `${opts.xKey} value`)} ${bad.length === 1 ? "is not a real date" : "are not real dates"} (${bad
+            .slice(0, 3)
+            .map((b) => `"${b}"`)
+            .join(", ")}). Use ISO dates such as 2026-03-01.`,
+        });
+    }
+  }
   if (opts.maxSeries && opts.valueKeys.length > opts.maxSeries) {
     issues.push({
       level: "warning",
@@ -147,22 +173,45 @@ function realDate(y: number, m: number, d: number): boolean {
   return d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
 
-/** Parse a date-like value to UTC ms. Impossible dates (2026-02-30) return null, so the chart reports them. Date-only ISO strings ("2026-03-01") are read as UTC midnight. */
+/** Strings that are meant as dates: 2026-03-01, 2026/3/1, 2026.03.01, 03/01/2026. */
+const DATE_LIKE = /^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}\/\d{1,2}\/\d{4})(?:[T ]|$)/;
+const YMD =/^(\d{4})([-/.])(\d{1,2})(?:\2(\d{1,2}))?(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i;
+const MDY = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+const ZONED = /(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})\s*$/i;
+
+/**
+ * Parse a date-like value to a calendar timestamp (ms, read in UTC). Charts work in calendar time: a `Date`, or a
+ * datetime without an offset ("2026-01-01T09:00"), keeps its wall-clock date in every time zone, so January stays
+ * January in Amsterdam, Tokyo and New York. Strings with Z or an offset are exact instants. Impossible dates
+ * (2026-02-30, 2026/02/30, 02/30/2026) return null, so the chart reports them.
+ */
 export function parseDate(v: unknown): number | null {
-  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.getTime();
+  if (v instanceof Date) {
+    if (Number.isNaN(v.getTime())) return null;
+    return Date.UTC(v.getFullYear(), v.getMonth(), v.getDate(), v.getHours(), v.getMinutes(), v.getSeconds(), v.getMilliseconds());
+  }
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
   if (typeof v !== "string" || !v.trim()) return null;
   const s = v.trim();
-  const dateOnly = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(s);
-  if (dateOnly) {
-    const [, y, m, d] = dateOnly;
-    return realDate(Number(y), Number(m), d ? Number(d) : 1) ? Date.UTC(Number(y), Number(m) - 1, d ? Number(d) : 1) : null;
+  const ymd = YMD.exec(s);
+  if (ymd) {
+    const [, y, , m, d, hh, mm, ss, ms, zone] = ymd;
+    const day = d ? Number(d) : 1;
+    if (!realDate(Number(y), Number(m), day)) return null;
+    if (hh !== undefined && (Number(hh) > 23 || Number(mm) > 59 || Number(ss ?? 0) > 59)) return null;
+    const wall = Date.UTC(Number(y), Number(m) - 1, day, Number(hh ?? 0), Number(mm ?? 0), Number(ss ?? 0), Number((ms ?? "0").padEnd(3, "0")));
+    if (!zone || zone.toUpperCase() === "Z") return wall;
+    const sign = zone[0] === "-" ? -1 : 1;
+    const digits = zone.slice(1).replace(":", "");
+    return wall - sign * (Number(digits.slice(0, 2)) * 60 + Number(digits.slice(2))) * 60000;
   }
-  // Date.parse rolls impossible days over (2026-02-30 → 2 March): check the calendar part of ISO strings first.
-  const iso = /^(\d{4})-(\d{2})-(\d{2})[T ]/.exec(s);
-  if (iso && !realDate(Number(iso[1]), Number(iso[2]), Number(iso[3]))) return null;
+  // US order, as Date.parse reads it: 03/01/2026.
+  const us = MDY.exec(s);
+  if (us) return realDate(Number(us[3]), Number(us[1]), Number(us[2])) ? Date.UTC(Number(us[3]), Number(us[1]) - 1, Number(us[2])) : null;
   const t = Date.parse(s);
-  return Number.isNaN(t) ? null : t;
+  if (Number.isNaN(t)) return null;
+  // Text dates ("Mar 1, 2026") parse in local time: keep their wall-clock date. Ones with a zone are exact instants.
+  return ZONED.test(s) ? t : parseDate(new Date(t));
 }
 
 export function sum(values: (number | null)[]): number {

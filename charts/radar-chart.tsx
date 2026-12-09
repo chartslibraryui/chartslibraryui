@@ -1,5 +1,5 @@
 "use client";
-// radar-chart.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// radar-chart.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -43,15 +43,18 @@ export function RadarChart({ data, axis, series, format: formatIn, max: maxProp,
     if (!Array.isArray(data) || data.length < 3) return { axes: [] as string[], values: [] as (number | null)[][], issues: [{ level: "error", message: "A radar chart needs at least three axes (rows)." }] as Issue[] };
     if (series.length > 3) issues.push({ level: "note", message: `Only the first three of ${series.length} series are drawn. Use small multiples for more.` });
     let missing = 0;
+    const negAxes = new Set<string>();
     const values = shown.map((s) =>
       data.map((r) => {
         const n = readNum(r?.[s.key]);
         if (n.state === "invalid") issues.push({ level: "error", message: `"${r?.[axis]}" has a non-numeric ${s.label ?? s.key}.` });
         if (n.value === null) missing++;
-        else if (n.value < 0) issues.push({ level: "warning", message: `Negative values are drawn at the centre ("${r?.[axis]}").` });
+        else if (n.value < 0) negAxes.add(String(r?.[axis] ?? ""));
         return n.value;
       }),
     );
+    if (negAxes.size)
+      issues.push({ level: "warning", message: `Negative values are drawn at the centre (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).` });
     if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} drawn at the centre and marked with a hollow dot.` });
     return { axes: data.map((r) => String(r?.[axis] ?? "")), values, issues };
   }, [data, axis, series]);

@@ -1,5 +1,5 @@
 "use client";
-// core/provider.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/provider.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * App-wide chart settings as a React context: locale and currency for every chart's numbers, and optionally

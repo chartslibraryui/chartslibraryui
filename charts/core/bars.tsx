@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -154,6 +154,8 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
       rows = rows.sort((a, b) => (sort === "asc" ? val(a) - val(b) : val(b) - val(a)));
     }
     const cols = Object.fromEntries(keys.map((k) => [k, column(rows, k).values]));
+    if (rows.length > 300)
+      issues.push({ level: "warning", message: `${rows.length} bars are too many to read (each is a few pixels wide or less). Aggregate the categories, or use a line chart.` });
     return { issues, rows, cols };
   }, [data, x, keySig, sort, layout]); // eslint-disable-line react-hooks/exhaustive-deps
   const { issues, rows, cols } = prep;
@@ -236,19 +238,28 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   const summary = (() => {
     if (!n) return "Bar chart with no data.";
     const s0 = series[0];
-    const vals = cols[s0?.key] ?? [];
+    const share = layout === "stacked100";
+    const raw = cols[s0?.key] ?? [];
+    // 100% stacked bars compare shares of each category's total, so the summary does too.
+    const vals = share
+      ? raw.map((v, i) => {
+          const t = series.reduce((a, s) => a + Math.max(0, cols[s.key][i] ?? 0), 0);
+          return v === null || t === 0 ? null : v / t;
+        })
+      : raw;
+    const fmt = (v: number | null) => (share ? formatValue(v, { kind: "percent", decimals: 0, locale: localeOf(format) }) : formatValue(v, format));
     let maxI = 0;
     let minI = 0;
     vals.forEach((v, i) => {
       if ((v ?? -Infinity) > (vals[maxI] ?? -Infinity)) maxI = i;
       if ((v ?? Infinity) < (vals[minI] ?? Infinity)) minI = i;
     });
-    return `${summaryName ?? "Bar chart"} of ${series.map((s) => s.label).join(", ")} across ${n} categories. ${
-      s0?.label
-    } is highest for ${cats[maxI]} (${formatValue(vals[maxI], format)}) and lowest for ${cats[minI]} (${formatValue(
-      vals[minI],
-      format,
-    )}). Use arrow keys to read values.`;
+    const what = share ? `${s0?.label}'s share` : s0?.label;
+    const extremes =
+      vals[maxI] === vals[minI]
+        ? `${what} is the same in every category (${fmt(vals[maxI])}).`
+        : `${what} is highest for ${cats[maxI]} (${fmt(vals[maxI])}) and lowest for ${cats[minI]} (${fmt(vals[minI])}).`;
+    return `${summaryName ?? "Bar chart"} of ${series.map((s) => s.label).join(", ")} across ${n} categories. ${extremes} Use arrow keys to read values.`;
   })();
 
   return (
@@ -424,7 +435,7 @@ function VerticalPlot(p: PlotP) {
 
   return (
     <>
-      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Bar chart. Use arrow keys to read values." {...keyProps}>
+      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label={`${L.chart}. ${L.useArrowKeys}`} {...keyProps}>
         {p.patternId && <PatternDefs id={p.patternId} colors={p.patternColors} />}
         <YGrid ticks={ticks} y={y} x0={left} x1={right} format={fmtTick} />
         <XLabels
@@ -566,7 +577,7 @@ function HorizontalPlot(p: PlotP) {
 
   return (
     <>
-      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Bar chart. Use arrow keys to read values." {...keyProps}>
+      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label={`${L.chart}. ${L.useArrowKeys}`} {...keyProps}>
         {p.patternId && <PatternDefs id={p.patternId} colors={p.patternColors} />}
         {showAxis && <XGrid ticks={ticks} x={xs} y0={top} y1={bottom} format={fmtTick} />}
         {active !== null && (

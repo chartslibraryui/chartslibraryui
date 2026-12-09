@@ -1,5 +1,5 @@
 "use client";
-// waffle-chart.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// waffle-chart.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -59,6 +59,9 @@ export function WaffleChart({
       } else if (r.value === null) issues.push({ level: "warning", message: `"${name}" has no value and is left out.` });
       else items.push({ name, value: r.value });
     }
+    const names = items.map((d) => d.name);
+    const dup = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+    if (dup.length) issues.push({ level: "warning", message: `Duplicate names: ${dup.slice(0, 3).map((n) => `"${n}"`).join(", ")}. Each is drawn as its own part; add them up first if that is not intended.` });
     const sum = items.reduce((a, b) => a + b.value, 0);
     const total = totalProp ?? sum;
     if (totalProp !== undefined && sum > totalProp + 1e-9)
@@ -92,7 +95,7 @@ export function WaffleChart({
     return { parts, issues };
   }, [data, label, value, totalProp, cells, remainderLabel, format]);
 
-  const legend = parts.map((p) => ({ key: p.name, label: `${p.name} ${formatShare(p.share, 0, locale)}`, color: p.color }));
+  const legend = parts.map((p, i) => ({ key: `${i}:${p.name}`, label: `${p.name} ${formatShare(p.share, 0, locale)}`, color: p.color }));
   const table = {
     columns: [
       { key: "name", label },

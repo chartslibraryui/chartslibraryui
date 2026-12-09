@@ -1,5 +1,5 @@
 export {};
-// core/format.ts · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/format.ts · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Number and date formatting shared by every chart: axes, tooltips, labels, legends, tables and KPI tiles.
  *
@@ -120,8 +120,37 @@ const MAGNITUDES: Magnitude[] = [
   { divisor: 1e3, suffix: "K" },
 ];
 
-function magnitudeFor(abs: number): Magnitude {
-  for (const m of MAGNITUDES) if (abs >= m.divisor * 0.9995) return m;
+const magnitudeCache = new Map<string, Magnitude[]>();
+
+/**
+ * The locale's own short magnitudes, read from Intl's compact notation: K/M/B/T in English, Mio./Mrd. in German
+ * (no thousands), 万/億/兆 in Japanese, L/Cr in Indian English. Falls back to K/M/B/T.
+ */
+function magnitudesOf(locale = "en-US"): Magnitude[] {
+  let list = magnitudeCache.get(locale);
+  if (list) return list;
+  list = [];
+  try {
+    const f = new Intl.NumberFormat(locale, { notation: "compact", compactDisplay: "short", maximumFractionDigits: 0 });
+    for (let p = 12; p >= 3; p--) {
+      const parts = f.formatToParts(10 ** p);
+      const at = parts.findIndex((x) => x.type === "compact");
+      const int = parts.filter((x) => x.type === "integer").map((x) => x.value).join("");
+      if (at < 0 || int !== "1") continue;
+      const lastNum = parts.reduce((k, x, i) => (x.type === "integer" ? i : k), -1);
+      const suffix = parts.slice(lastNum + 1, at + 1).map((x) => x.value).join("");
+      if (suffix.trim()) list.push({ divisor: 10 ** p, suffix });
+    }
+  } catch {
+    list = [];
+  }
+  if (!list.length) list = MAGNITUDES;
+  magnitudeCache.set(locale, list);
+  return list;
+}
+
+function magnitudeFor(abs: number, locale?: string): Magnitude {
+  for (const m of magnitudesOf(locale)) if (abs >= m.divisor * 0.9995) return m;
   return { divisor: 1, suffix: "" };
 }
 
@@ -142,21 +171,22 @@ function defaultDecimals(spec: FormatSpec, scaledAbs: number, compacted: boolean
   if (spec.decimals !== undefined) return spec.decimals;
   switch (spec.kind) {
     case "integer":
-      return compacted ? (scaledAbs < 100 ? 1 : 0) : 0;
+      return compacted ? (Number.isInteger(scaledAbs) || scaledAbs >= 100 ? 0 : 1) : 0;
     case "percent":
-      return 1;
+      // "80%" and "100%", not "80.0%"; fractions keep one decimal
+      return Number.isInteger(scaledAbs) ? 0 : 1;
     case "pp":
       return 1;
     case "currency": {
       // Money keeps its own decimals, so one chart never mixes "€386.6" and "€7.15": cents in tooltips and
       // tables, whole amounts on labels from 100 up, and never a single decimal.
-      if (compacted) return scaledAbs < 100 ? 1 : 0;
+      if (compacted) return Number.isInteger(scaledAbs) || scaledAbs >= 100 ? 0 : 1;
       if (Number.isInteger(scaledAbs)) return 0;
       if (context === "table" || context === "tooltip") return currencyDigits(spec.currency);
       return scaledAbs >= 100 ? 0 : currencyDigits(spec.currency);
     }
     default: {
-      if (compacted) return scaledAbs < 100 ? 1 : 0;
+      if (compacted) return Number.isInteger(scaledAbs) || scaledAbs >= 100 ? 0 : 1;
       // whole numbers are written whole: "$40", not "$40.0"
       if (Number.isInteger(scaledAbs)) return 0;
       if (context === "table" || context === "tooltip") {
@@ -239,7 +269,7 @@ export function formatValue(value: number | null | undefined, input?: FormatInpu
   if (spec.kind === "percent") scaled = value * 100;
 
   const abs = Math.abs(scaled);
-  const mag = options.magnitude ?? (shouldCompact(spec, abs, context) ? magnitudeFor(abs) : { divisor: 1, suffix: "" });
+  const mag = options.magnitude ?? (shouldCompact(spec, abs, context) ? magnitudeFor(abs, spec.locale) : { divisor: 1, suffix: "" });
   const display = scaled / mag.divisor;
   const decimals = options.decimals ?? defaultDecimals(spec, Math.abs(display), mag.divisor > 1, context);
 
@@ -269,7 +299,7 @@ export function tickFormatter(input: FormatInput | undefined, ticks: number[]): 
   const spec = resolved;
   const scale = spec.kind === "percent" ? 100 : 1;
   const maxAbs = Math.max(0, ...ticks.map((t) => Math.abs(t * scale)));
-  const mag = shouldCompact(spec, maxAbs, "axis") ? magnitudeFor(maxAbs) : { divisor: 1, suffix: "" };
+  const mag = shouldCompact(spec, maxAbs, "axis") ? magnitudeFor(maxAbs, spec.locale) : { divisor: 1, suffix: "" };
   const zeroFirst = (fn: (v: number) => string) => (v: number) => (v === 0 ? formatValue(0, { ...spec, decimals: undefined }) : fn(v));
   // Ticks are round numbers: they always use the fewest decimals that keep them distinct, even when the
   // format fixes decimals for labels and tooltips ("10 h", not "10.0 h").
@@ -308,7 +338,7 @@ export function labelFormatter(input: FormatInput | undefined, values: (number |
     return (v: number | null | undefined) =>
       v === 0 || v === null || v === undefined || !Number.isFinite(v) ? single(v) : formatValue(v, input, { decimals: 0, signed: opts.delta });
   }
-  const magnitude = magnitudeFor(maxAbs);
+  const magnitude = magnitudeFor(maxAbs, spec.locale);
   const decimals = spec.decimals ?? (maxAbs / magnitude.divisor >= 100 ? 0 : 1);
   return (v: number | null | undefined) =>
     v === 0 || v === null || v === undefined || !Number.isFinite(v) ? single(v) : formatValue(v, input, { magnitude, decimals, signed: opts.delta });
@@ -361,12 +391,40 @@ export type DateGrain = "day" | "week" | "month" | "quarter" | "year";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Format a timestamp (ms) in UTC at the given grain. */
-export function formatDate(ms: number, grain: DateGrain = "day", style: "short" | "long" = "short"): string {
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+function localDate(d: Date, locale: string, grain: DateGrain, style: "short" | "long"): string {
+  const key = `${locale}|${grain}|${style}`;
+  let f = dateFormats.get(key);
+  if (!f) {
+    const o: Intl.DateTimeFormatOptions =
+      grain === "month"
+        ? { month: style === "long" ? "long" : "short", year: style === "long" ? "numeric" : "2-digit" }
+        : style === "long"
+          ? { day: "numeric", month: "short", year: "numeric" }
+          : { day: "numeric", month: "short" };
+    f = new Intl.DateTimeFormat(locale, { ...o, timeZone: "UTC" });
+    dateFormats.set(key, f);
+  }
+  return f.format(d);
+}
+
+/**
+ * Format a calendar timestamp (ms, read in UTC) at the given grain. English keeps its own short forms ("Mar ’26",
+ * never "Mar 26", which reads as a day); other locales use Intl ("Mär. 26", "26年3月").
+ */
+export function formatDate(ms: number, grain: DateGrain = "day", style: "short" | "long" = "short", locale?: string): string {
   const d = new Date(ms);
   if (Number.isNaN(d.getTime())) return "–";
   const y = d.getUTCFullYear();
   const m = d.getUTCMonth();
+  if (locale && !/^en\b/i.test(locale) && grain !== "year" && grain !== "quarter") {
+    try {
+      return localDate(d, locale, grain === "week" ? "day" : grain, style);
+    } catch {
+      // unknown locale: fall through to English
+    }
+  }
   switch (grain) {
     case "year":
       return String(y);
