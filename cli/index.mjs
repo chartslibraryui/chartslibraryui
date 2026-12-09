@@ -6,8 +6,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
-const VERSION = "1.0.3";
+const VERSION = "1.0.4";
 const DEFAULT_REGISTRY = process.env.CHARTSLIBRARYUI_REGISTRY || "https://chartslibraryui.com/r";
 const DEFAULT_DIR = "components/charts";
 const TARGET_PREFIX = "components/charts/";
@@ -131,7 +132,7 @@ export async function add(opts, log = console.log) {
   if (!opts._.length) throw new Error("Name at least one chart, e.g. chartslibraryui add line-chart");
   const base = registryBase(opts.from, opts.cwd);
   const items = await resolve(base, opts._);
-  const results = { written: [], skipped: [], deps: new Set() };
+  const results = { written: [], skipped: [], deps: new Set(), stale: [] };
   for (const item of items) {
     for (const d of item.dependencies ?? []) if (typeof d === "string" && NPM_NAME.test(d)) results.deps.add(d);
     for (const f of item.files ?? []) {
@@ -140,6 +141,8 @@ export async function add(opts, log = console.log) {
       if (results.written.includes(rel) || results.skipped.includes(rel)) continue;
       if (fs.existsSync(dest) && !opts.overwrite) {
         results.skipped.push(rel);
+        // A kept shared-core file that differs from this release means mixed versions (unsupported).
+        if (item.name === "core" && fs.readFileSync(dest, "utf8") !== f.content) results.stale.push(rel);
         continue;
       }
       if (!opts.dryRun) {
@@ -154,6 +157,21 @@ export async function add(opts, log = console.log) {
   for (const s of results.skipped) log(`  ${c.dim("=")} ${s} ${c.dim("(exists, kept; use --overwrite to replace)")}`);
   log("");
   log(`${verb} ${results.written.length} file${results.written.length === 1 ? "" : "s"}${results.skipped.length ? `, kept ${results.skipped.length} existing` : ""}.`);
+  if (results.stale.length) {
+    const ver = items.find((i) => i.name === "core")?.meta?.version;
+    log(
+      c.yellow(
+        [
+          "",
+          `Warning: your core/ differs from the core these charts were built with${ver ? ` (${clean(ver)})` : ""} in ${results.stale.length} file${results.stale.length === 1 ? "" : "s"}:`,
+          ...results.stale.map((s) => `  ${s}`),
+          "New charts may not work with an older core. Update it (your edits to core/ will be replaced):",
+          "  npx chartslibraryui add core --overwrite",
+          "See https://chartslibraryui.com/docs/upgrading",
+        ].join("\n"),
+      ),
+    );
+  }
   if (results.deps.size) log(c.yellow(`Install npm dependencies: npm install ${[...results.deps].join(" ")}`));
   const css = path.join(opts.dir, "core", "charts.css").split(path.sep).join("/");
   if (results.written.some((w) => w.endsWith("core/charts.css")))
@@ -213,7 +231,20 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   throw new Error(`Unknown command "${cmd}". Run chartslibraryui --help.`);
 }
 
-const invoked = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
+/** True when run as a program. npx and npm link start us through a symlink (node_modules/.bin), so compare real paths. */
+export function isEntry(argv1, moduleUrl) {
+  if (!argv1) return false;
+  const real = (p) => {
+    try {
+      return fs.realpathSync(p);
+    } catch {
+      return path.resolve(p);
+    }
+  };
+  return real(argv1) === real(fileURLToPath(moduleUrl));
+}
+
+const invoked = isEntry(process.argv[1], import.meta.url);
 if (invoked) {
   main().catch((e) => {
     console.error(c.red(`error: ${e.message}`));

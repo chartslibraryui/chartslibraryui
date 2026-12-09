@@ -1,5 +1,5 @@
 "use client";
-// core/brush.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/brush.tsx · ChartslibraryUI 1.6.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Range brush: a small overview of the whole series under the plot, with a window that can be dragged, resized from

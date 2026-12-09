@@ -1,5 +1,5 @@
 "use client";
-// confusion-matrix.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// confusion-matrix.tsx · ChartslibraryUI 1.6.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";

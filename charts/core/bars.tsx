@@ -1,12 +1,13 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.6.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
  * Bars always start at zero. Bars are at most 24px thick, with a rounded data end and a square baseline.
  */
 
-import { useMemo, type PointerEvent } from "react";
+import { useId, useMemo, type PointerEvent } from "react";
+import { PatternDefs, patternBackground, patternFill } from "./patterns";
 import { AXIS_FONT, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels, type LabelMode } from "./axis";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf, type Favorable } from "./color";
 import { checkRows, column, type Issue, type Row } from "./data";
@@ -71,6 +72,11 @@ export interface BarChartBaseProps<T extends object = Row> extends FrameProps<T>
    */
   drilldown?: Drilldown<T>;
   /**
+   * A texture per series on top of its colour (the first stays solid, then diagonal lines, dots, crosses…), so
+   * series stay apart in print, in greyscale and for colour-blind readers. The legend shows the same textures.
+   */
+  patterns?: boolean;
+  /**
    * Plot height in px. Horizontal and diverging bars size themselves from the number of bars (about 34px each)
    * when you leave it out; columns default to 280.
    */
@@ -120,6 +126,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
     favorable = "up",
     legend,
     maxBarSize = 24,
+    patterns = false,
     labelMode = "auto",
     layout,
     orientation,
@@ -158,6 +165,9 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   const height = heightProp ?? (horizontal ? Math.max(120, n * rowSize + 30) : 280);
 
   const colors = seriesColors(series);
+  const uid = useId().replace(/[^\w-]/g, "");
+  const patternId = patterns && !colorBySign ? `clui-pat-${uid}` : null;
+  const seriesIndex = Object.fromEntries(series.map((s, i) => [s.key, i]));
   // highlight, partialFrom and forecastFrom name rows by `highlightBy` (default: the x label)
   const ids = highlightBy && highlightBy !== x ? rows.map((r) => String(r?.[highlightBy] ?? "")) : cats;
   const wanted = highlight === undefined ? null : new Set((Array.isArray(highlight) ? highlight : [highlight]).map(String));
@@ -201,7 +211,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   const legendItems: LegendItem[] =
     legend === false || (legend === undefined && series.length < 2)
       ? []
-      : series.map((s) => ({ key: s.key, label: s.label!, color: colors[s.key], shape: "square" }));
+      : series.map((s, i) => ({ key: s.key, label: s.label!, color: colors[s.key], shape: "square", ...(patternId ? { swatch: patternBackground(colors[s.key], i) } : {}) }));
   if (colorBySign && legend !== false && series.length === 1) {
     legendItems.push(
       { key: "__good", label: favorable === "down" ? "Decrease (favorable)" : "Increase (favorable)", color: "var(--clui-good)" },
@@ -278,6 +288,9 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
           labelMode,
           focus: toggle.focus,
           rawCols: cols,
+          patternId,
+          patternColors: series.map((s) => colors[s.key]),
+          seriesIndex,
         };
         return horizontal ? <HorizontalPlot {...p} /> : <VerticalPlot {...p} />;
       }}
@@ -288,6 +301,10 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
 type Seg = { key: string; j: number; v: number | null; a: number; b: number; raw: number | null };
 
 interface PlotP {
+  /** Pattern ids when `patterns` is on, with each series' colour and its stable index (legend order). */
+  patternId: string | null;
+  patternColors: string[];
+  seriesIndex: Record<string, number>;
   width: number;
   height: number;
   n: number;
@@ -316,7 +333,7 @@ interface PlotP {
 function fillFor(p: PlotP, seg: Seg, cat: string) {
   if (p.hl && !p.hl.has(cat) && (p.visible.length === 1 || p.colorBySign)) return "var(--clui-context)";
   if (p.colorBySign) return toneColor(toneOf(seg.raw, p.favorable));
-  return p.colors[seg.key];
+  return (p.patternId && patternFill(p.patternId, p.seriesIndex[seg.key] ?? 0)) || p.colors[seg.key];
 }
 
 /** Muted when another series is focused (legend hover) or, with several series, another category is highlighted. */
@@ -408,6 +425,7 @@ function VerticalPlot(p: PlotP) {
   return (
     <>
       <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Bar chart. Use arrow keys to read values." {...keyProps}>
+        {p.patternId && <PatternDefs id={p.patternId} colors={p.patternColors} />}
         <YGrid ticks={ticks} y={y} x0={left} x1={right} format={fmtTick} />
         <XLabels
           positions={cats.map((_, i) => band(i) + band.bandwidth / 2)}
@@ -549,6 +567,7 @@ function HorizontalPlot(p: PlotP) {
   return (
     <>
       <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Bar chart. Use arrow keys to read values." {...keyProps}>
+        {p.patternId && <PatternDefs id={p.patternId} colors={p.patternColors} />}
         {showAxis && <XGrid ticks={ticks} x={xs} y0={top} y1={bottom} format={fmtTick} />}
         {active !== null && (
           <rect x={0} y={band(active) - (band.step - band.bandwidth) / 2} width={width} height={band.step} style={{ fill: "var(--clui-grid)", opacity: 0.6 }} />

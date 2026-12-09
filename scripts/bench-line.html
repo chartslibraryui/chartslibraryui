@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><script src="chartslibraryui.js"></script></head>
+<body style="width:1000px"><div id="t"></div><script>
+window.bench = async (n) => {
+  const t0 = Date.now() - 1000 * 3600 * n;
+  const data = new Array(n);
+  let v = 100;
+  for (let i = 0; i < n; i++) { v += Math.sin(i / 50) + (Math.random() - 0.5) * 2; data[i] = { t: t0 + i * 3600 * 1000, v }; }
+  document.getElementById("t").innerHTML = "";
+  const start = performance.now();
+  const c = ChartsLibraryUI.render("#t", "line-chart", { data, x: "t", xType: "time", series: ["v"], title: "bench", height: 320 });
+  await new Promise((r) => { const check = () => document.querySelector("#t svg path.clui-line, #t svg path") ? requestAnimationFrame(() => requestAnimationFrame(r)) : setTimeout(check, 5); check(); });
+  const ms = performance.now() - start;
+  const pts = [...document.querySelectorAll("#t svg path")].reduce((s, p) => s + (p.getAttribute("d") || "").split(/[ML]/).length, 0);
+  // hover cost
+  const svg = document.querySelector("#t svg[tabindex='0']") || document.querySelector("#t svg");
+  const r = svg.getBoundingClientRect(); let hs = performance.now();
+  for (let i = 0; i < 50; i++) svg.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + 20 + i * 15, clientY: r.top + 100, bubbles: true }));
+  await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const hover = (performance.now() - hs) / 50;
+  c.destroy();
+  return { n, ms: Math.round(ms), pathVertices: pts, hoverMs: +hover.toFixed(2) };
+};
+</script></body></html>

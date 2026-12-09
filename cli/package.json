@@ -1,6 +1,6 @@
 {
   "name": "chartslibraryui",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Install ChartslibraryUI React chart components into your project as source files.",
   "type": "module",
   "bin": {

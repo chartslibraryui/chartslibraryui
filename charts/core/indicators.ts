@@ -1,5 +1,5 @@
 export {};
-// core/indicators.ts · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/indicators.ts · ChartslibraryUI 1.6.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Technical indicators for price series. Pure functions over closing prices: each returns one value per input row,
  * null where there is not enough history yet (never a made-up zero).

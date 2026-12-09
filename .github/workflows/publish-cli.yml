@@ -19,4 +19,6 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - run: npm install -g npm@^11.5.1 # trusted publishing needs npm 11.5.1+
+      # Pack, install and run through npx exactly as users do; refuse to publish a CLI that writes nothing.
+      - run: node ../scripts/cli-smoke.mjs --from https://chartslibraryui.com/r
       - run: npm publish --access public

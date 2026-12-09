@@ -1,5 +1,5 @@
 export {};
-// core/data.ts · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/data.ts · ChartslibraryUI 1.6.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Data checks. Charts never silently "fix" data: invalid input becomes an error message drawn on the chart,
  * and questionable input (missing values, duplicates, too many series) becomes a visible footnote.
@@ -36,15 +36,20 @@ export function column(rows: Row[], key: string) {
   let missing = 0;
   let invalid = 0;
   const invalidRows: number[] = [];
-  const values = rows.map((row, i) => {
-    const r = readNum(row?.[key]);
-    if (r.state === "missing") missing++;
-    if (r.state === "invalid") {
-      invalid++;
-      invalidRows.push(i);
+  // Same rules as readNum, without an object per cell (a million rows would mean a million allocations).
+  const values: (number | null)[] = new Array(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    const v = rows[i]?.[key];
+    if (typeof v === "number" && Number.isFinite(v)) values[i] = v;
+    else {
+      values[i] = null;
+      if (v === null || v === undefined || (typeof v === "number" && Number.isNaN(v))) missing++;
+      else {
+        invalid++;
+        invalidRows.push(i);
+      }
     }
-    return r.value;
-  });
+  }
   return { values, missing, invalid, invalidRows };
 }
 
@@ -92,7 +97,21 @@ export function checkRows(
       });
     }
   }
+  // Strictly increasing numbers (timestamps in ms, the usual large series) can't repeat: skip the counting pass,
+  // which costs about a second at a million rows.
+  let increasing = !!opts.xKey;
   if (opts.xKey) {
+    let prev = -Infinity;
+    for (const r of rows as Row[]) {
+      const v = r?.[opts.xKey];
+      if (typeof v !== "number" || !(v > prev)) {
+        increasing = false;
+        break;
+      }
+      prev = v;
+    }
+  }
+  if (opts.xKey && !increasing) {
     const seen = new Map<string, number>();
     for (const r of rows as Row[]) {
       const k = String(r?.[opts.xKey]);
@@ -122,7 +141,13 @@ export function checkRows(
 
 export const hasError = (issues: Issue[]) => issues.some((i) => i.level === "error");
 
-/** Parse a date-like value to UTC ms. Date-only ISO strings ("2026-03-01") are read as UTC midnight. */
+/** True for a real calendar day: 2026-02-30 and 2026-13-01 are not. */
+function realDate(y: number, m: number, d: number): boolean {
+  if (m < 1 || m > 12 || d < 1) return false;
+  return d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+/** Parse a date-like value to UTC ms. Impossible dates (2026-02-30) return null, so the chart reports them. Date-only ISO strings ("2026-03-01") are read as UTC midnight. */
 export function parseDate(v: unknown): number | null {
   if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.getTime();
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
@@ -131,8 +156,11 @@ export function parseDate(v: unknown): number | null {
   const dateOnly = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(s);
   if (dateOnly) {
     const [, y, m, d] = dateOnly;
-    return Date.UTC(Number(y), Number(m) - 1, d ? Number(d) : 1);
+    return realDate(Number(y), Number(m), d ? Number(d) : 1) ? Date.UTC(Number(y), Number(m) - 1, d ? Number(d) : 1) : null;
   }
+  // Date.parse rolls impossible days over (2026-02-30 → 2 March): check the calendar part of ISO strings first.
+  const iso = /^(\d{4})-(\d{2})-(\d{2})[T ]/.exec(s);
+  if (iso && !realDate(Number(iso[1]), Number(iso[2]), Number(iso[3]))) return null;
   const t = Date.parse(s);
   return Number.isNaN(t) ? null : t;
 }

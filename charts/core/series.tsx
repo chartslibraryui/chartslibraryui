@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.6.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -78,7 +78,7 @@ export interface SeriesChartProps<T extends object = Row> extends FrameProps<T> 
   partialFrom?: string | number | Date;
   /** Include zero in the y axis. Default true; set false to zoom in on a rate (lines only). */
   zero?: boolean;
-  /** Fixed y domain; null keeps the computed bound. */
+  /** Fixed y domain; null keeps the computed bound. Areas and bars still include zero (their height is read from it), so a domain that leaves zero out is widened to it. */
   yDomain?: [number | null, number | null];
   references?: Reference[];
   /** Dots on every point. Default: only when there are few points. */
@@ -123,11 +123,11 @@ const END_LABEL_GAP = 17;
 
 function guessGrain(times: number[]): DateGrain {
   if (times.length < 2) return "day";
-  const gaps = times
-    .slice(1)
-    .map((t, i) => t - times[i])
-    .filter((g) => g > 0)
-    .sort((a, b) => a - b);
+  // The median gap; on long series a few thousand evenly spaced gaps give the same answer without sorting a million.
+  const step = Math.max(1, Math.floor((times.length - 1) / 4000));
+  const gaps: number[] = [];
+  for (let i = 1; i < times.length; i += step) if (times[i] - times[i - 1] > 0) gaps.push(times[i] - times[i - 1]);
+  gaps.sort((a, b) => a - b);
   const g = gaps[Math.floor(gaps.length / 2)] ?? DAY;
   if (g >= 360 * DAY) return "year";
   if (g >= 89 * DAY) return "quarter";
@@ -135,6 +135,9 @@ function guessGrain(times: number[]): DateGrain {
   if (g >= 6.5 * DAY) return "week";
   return "day";
 }
+
+/** Widen a fixed domain to include zero (areas are read from the baseline). */
+const withZero = ([lo, hi]: [number | null, number | null]): [number | null, number | null] => [lo === null ? null : Math.min(0, lo), hi === null ? null : Math.max(0, hi)];
 
 export function normalizeSeries(series: SeriesInput[]): SeriesDef[] {
   return (series ?? []).map((s) => (typeof s === "string" ? { key: s, label: s } : { ...s, label: s.label ?? s.key }));
@@ -203,7 +206,15 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
       const parsed = rows.map((r) => parseDate(r?.[x]));
       const bad = parsed.filter((t) => t === null).length;
       if (bad) issues.push({ level: "error", message: `${plural(bad, "row")} ${agree(bad, "have")} an unreadable date in "${x}".` });
-      order = order.filter((i) => parsed[i] !== null).sort((a, b) => parsed[a]! - parsed[b]!);
+      order = order.filter((i) => parsed[i] !== null);
+      // Most time series arrive in order: check before paying for a sort.
+      let sorted = true;
+      for (let k = 1; k < order.length; k++)
+        if (parsed[order[k]]! < parsed[order[k - 1]]!) {
+          sorted = false;
+          break;
+        }
+      if (!sorted) order.sort((a, b) => parsed[a]! - parsed[b]!);
       times = order.map((i) => parsed[i]!);
     }
     const sorted = order.map((i) => rows[i]);
@@ -330,6 +341,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     if (r.to !== undefined) allValues.push(r.to);
   }
 
+  let tableRows: Row[] | undefined;
   const tableData: TableData = {
     columns: [
       { key: "__x", label: x },
@@ -340,10 +352,13 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
         format: (v: unknown) => formatValue(v as number, format, { context: "table" }),
       })),
     ],
-    rows: allRows.map((r, i) => ({
-      __x: allTimes ? new Date(allTimes[i]).toISOString().slice(0, 10) : r?.[x],
-      ...Object.fromEntries(series.map((s) => [s.key, allCols[s.key]?.[i] ?? null])),
-    })),
+    // Built on first use (table view, CSV download): a million rows of date strings cost seconds on every render.
+    get rows() {
+      return (tableRows ??= allRows.map((r, i) => ({
+        __x: allTimes ? new Date(allTimes[i]).toISOString().slice(0, 10) : r?.[x],
+        ...Object.fromEntries(series.map((s) => [s.key, allCols[s.key]?.[i] ?? null])),
+      })));
+    },
   };
 
   const legendItems: LegendItem[] =
@@ -405,7 +420,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
           format={format}
           allValues={allValues}
           zero={zero || kind !== "line"}
-          yDomain={kind === "stacked100" ? [0, 1] : yDomain}
+          yDomain={kind === "stacked100" ? [0, 1] : kind !== "line" && yDomain ? withZero(yDomain) : yDomain}
           references={references}
           events={eventMarks}
           markers={markers}

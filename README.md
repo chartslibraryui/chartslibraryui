@@ -304,6 +304,14 @@ How each chart type works, when to use it and how to build one:
 
 Building dashboards:
 
+- [Fintech dashboard in React: payments and lending charts (2027)](https://chartslibraryui.com/guides/fintech-dashboard-react)
+- [Crypto and trading dashboard in React: candlesticks, P&L and allocation (2027)](https://chartslibraryui.com/guides/crypto-trading-dashboard-react)
+- [Marketing analytics dashboard in React: spend, CAC, ROAS and funnels (2027)](https://chartslibraryui.com/guides/marketing-analytics-dashboard-react)
+- [Build a dashboard from Postgres in React (Next.js, 2027)](https://chartslibraryui.com/guides/postgres-dashboard-react)
+- [Build a React dashboard from Snowflake (Next.js, 2027)](https://chartslibraryui.com/guides/snowflake-dashboard-react)
+- [Build a React dashboard from BigQuery (Next.js, 2027)](https://chartslibraryui.com/guides/bigquery-dashboard-react)
+- [Build a Stripe revenue dashboard in React (MRR, revenue, churn)](https://chartslibraryui.com/guides/stripe-dashboard-react)
+- [Turn a Google Sheet into a live dashboard (React or plain HTML)](https://chartslibraryui.com/guides/google-sheets-dashboard)
 - [The best React chart libraries in 2027](https://chartslibraryui.com/guides/best-react-chart-libraries-2027)
 - [The best React charts for finance dashboards (2027)](https://chartslibraryui.com/guides/best-react-charts-for-finance-dashboards-2027)
 - [The best shadcn chart components in 2027](https://chartslibraryui.com/guides/best-shadcn-chart-components-2027)

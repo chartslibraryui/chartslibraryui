@@ -1,5 +1,5 @@
 "use client";
-// core/frame.tsx · ChartslibraryUI 1.6.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/frame.tsx · ChartslibraryUI 1.6.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import {
   Component,
@@ -52,12 +52,14 @@ export interface LegendItem {
   label: string;
   color: string;
   shape?: KeyShape;
+  /** Custom swatch background (pattern fills), drawn instead of the plain colour. */
+  swatch?: CSSProperties;
   /** A reference entry (e.g. "Chance", "Other cohorts") that can't be hidden from the legend. */
   fixed?: boolean;
 }
 
-export function KeySwatch({ color, shape = "square" }: { color: string; shape?: KeyShape }) {
-  const s: CSSProperties = { background: color };
+export function KeySwatch({ color, shape = "square", swatch }: { color: string; shape?: KeyShape; swatch?: CSSProperties }) {
+  const s: CSSProperties = swatch ?? { background: color };
   if (shape === "line") return <span className="clui-key clui-key-line" style={s} aria-hidden />;
   if (shape === "dash")
     return (
@@ -92,7 +94,7 @@ export function Legend({
         const off = hidden?.has(it.key);
         const content = (
           <>
-            <KeySwatch color={it.color} shape={it.shape} />
+            <KeySwatch color={it.color} shape={it.shape} swatch={it.swatch} />
             <span>{it.label}</span>
           </>
         );
@@ -346,7 +348,12 @@ export interface TableData {
   caption?: string;
 }
 
+/** The table view renders at most this many rows; the CSV download keeps them all. 100k <tr> would freeze the page. */
+export const TABLE_VIEW_LIMIT = 1000;
+
 export function DataTable({ table, maxHeight }: { table: TableData; maxHeight?: number }) {
+  const total = table.rows.length;
+  const rows = total > TABLE_VIEW_LIMIT ? table.rows.slice(0, TABLE_VIEW_LIMIT) : table.rows;
   return (
     <div className="clui-table-wrap" style={maxHeight ? { maxHeight } : undefined} tabIndex={0}>
       <table className="clui-table">
@@ -361,7 +368,7 @@ export function DataTable({ table, maxHeight }: { table: TableData; maxHeight?: 
           </tr>
         </thead>
         <tbody>
-          {table.rows.map((row, i) => (
+          {rows.map((row, i) => (
             <tr key={i}>
               {table.columns.map((c, j) => {
                 const v = row[c.key];
@@ -379,6 +386,15 @@ export function DataTable({ table, maxHeight }: { table: TableData; maxHeight?: 
             </tr>
           ))}
         </tbody>
+        {total > rows.length && (
+          <tfoot>
+            <tr>
+              <td colSpan={table.columns.length} className="clui-table-more">
+                {`Showing the first ${rows.length.toLocaleString()} of ${total.toLocaleString()} rows. Download the CSV for all of them.`}
+              </td>
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );
@@ -657,7 +673,8 @@ function FrameBody(props: ChartFrameProps) {
         <Legend items={legend} hidden={legendHidden} onToggle={onLegendToggle} onHover={onLegendHover} />
       )}
       <p className="clui-sr" id={`${id}-s`}>
-        {summary}
+        {/* A chart that refused its data must not describe the part it could read as if it were the whole. */}
+        {failed ? issues.filter((i) => i.level === "error").map((i) => i.message).join(" ") : summary}
       </p>
       <div
         ref={ref}
