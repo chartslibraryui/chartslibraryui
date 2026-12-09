@@ -1,5 +1,5 @@
 "use client";
-// area-chart.tsx · ChartslibraryUI 1.6.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// area-chart.tsx · ChartslibraryUI 1.7.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import type { Row } from "./core/data";
 import type { ReactElement } from "react";
