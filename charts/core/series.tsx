@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.7.3 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.7.4 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -154,7 +154,7 @@ function indexFrom(xs: unknown[], times: number[] | null, from: string | number 
   return xs.findIndex((v) => String(v) === String(from));
 }
 
-export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summaryName?: string }) {
+export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summaryName?: string; /** Notes from a wrapping chart (e.g. index-chart), shown with the chart's own. */ extraIssues?: Issue[] }) {
   const format = useFormat(props.format);
   const L = useWords(props.words);
   const locale = useLocale(format);
@@ -187,6 +187,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     gradient,
     kind,
     summaryName,
+    extraIssues,
     height = 280,
     ...frame
   } = props;
@@ -309,14 +310,15 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
   const shownIssues = useMemo(
     () =>
       allTimes
-        ? issues
+        ? [...(extraIssues ?? []), ...issues]
         : [
+            ...(extraIssues ?? []),
             ...issues,
             ...unmatchedNames("highlightX", x, highlightX, xIds),
             ...unmatchedNames("partialFrom", x, partialFrom, xIds),
             ...unmatchedNames("forecastFrom", x, forecastFrom, xIds),
           ],
-    [issues, x, String(highlightX), String(partialFrom), String(forecastFrom), xIds.join("|")], // eslint-disable-line react-hooks/exhaustive-deps
+    [issues, extraIssues, x, String(highlightX), String(partialFrom), String(forecastFrom), xIds.join("|")], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const hxIndexes = (highlightX === undefined ? [] : Array.isArray(highlightX) ? highlightX : [highlightX])
     .map((v) => {
