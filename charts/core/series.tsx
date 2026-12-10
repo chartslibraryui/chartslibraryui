@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.7.3 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis

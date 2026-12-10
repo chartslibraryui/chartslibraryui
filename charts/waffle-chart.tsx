@@ -1,5 +1,5 @@
 "use client";
-// waffle-chart.tsx · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// waffle-chart.tsx · ChartslibraryUI 1.7.3 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -126,7 +126,9 @@ function WafflePlot({
   grid: number;
 }) {
   const locale = useLocale();
-  const { active, setActive, keyProps } = useActiveIndex(parts.length);
+  const { active, setActive, keyProps } = useActiveIndex(parts.length, {
+    announce: (i) => `${parts[i].name}: ${formatShare(parts[i].share, 0, locale)}`,
+  });
   const size = Math.min(height, width);
   const gap = 2;
   const cell = (size - gap * (grid - 1)) / grid;

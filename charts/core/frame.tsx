@@ -1,5 +1,5 @@
 "use client";
-// core/frame.tsx · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/frame.tsx · ChartslibraryUI 1.7.3 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import {
   Component,
@@ -157,6 +157,34 @@ export interface TooltipData {
   footer?: string;
 }
 
+// ---------- screen-reader announcements ----------
+
+/**
+ * One visually hidden live region for the page, created when the first chart mounts. A live region that is
+ * inserted together with its text is often not read by NVDA or JAWS, so readouts go into this one, which
+ * already exists by the time a user presses an arrow key.
+ */
+function liveRegion(): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  let el = document.getElementById("clui-live");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "clui-live";
+    el.className = "clui-sr";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.setAttribute("aria-atomic", "true");
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+/** The tooltip as one sentence: "Feb ’24: MRR $460K, Plan $437K". */
+export function tooltipText(data: TooltipData): string {
+  const rows = data.rows.map((r) => [r.label, r.value].filter(Boolean).join(" ") + (r.note ? ` ${r.note}` : "")).join(", ");
+  return [data.title ? `${data.title}:` : "", rows, data.footer ?? ""].filter(Boolean).join(" ").trim();
+}
+
 /** Tooltip positioned inside the plot. Flips to the left of the pointer on the right half. */
 export function ChartTooltip({
   x,
@@ -171,6 +199,15 @@ export function ChartTooltip({
   height: number;
   data: TooltipData | null;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const text = data ? tooltipText(data) : "";
+  // Announce only while the chart has keyboard focus, so hovering with a mouse stays quiet.
+  useEffect(() => {
+    const fig = ref.current?.closest("figure");
+    if (!text || !fig || !fig.contains(document.activeElement)) return;
+    const live = liveRegion();
+    if (live) live.textContent = text;
+  }, [text]);
   if (!data) return null;
   const flip = x > width * 0.55;
   const top = Math.max(8, Math.min(height - 8, y));
@@ -180,7 +217,7 @@ export function ChartTooltip({
     transform: `translate(${flip ? "calc(-100% - 14px)" : "14px"}, ${top > height * 0.6 ? "-100%" : top < height * 0.3 ? "0" : "-50%"})`,
   };
   return (
-    <div className="clui-tooltip" style={style} role="status" aria-live="polite">
+    <div ref={ref} className="clui-tooltip" style={style} aria-hidden="true">
       {data.title && <div className="clui-tooltip-title">{data.title}</div>}
       {data.rows.length > 0 && (
         <table>
@@ -244,6 +281,8 @@ export function useActiveIndex(
     columns?: number;
     /** What a click on mark i reports to the chart's onSelect (label and data row). */
     describe?: (i: number) => Omit<ChartSelectEvent, "index"> & { index?: number };
+    /** Text a screen reader hears when the keyboard moves to item i, for charts that show no ChartTooltip. */
+    announce?: (i: number) => string;
   } = {},
 ) {
   const [active, setLocal] = useState<number | null>(null);
@@ -321,6 +360,10 @@ export function useActiveIndex(
     }
     e.preventDefault();
     setActive(next);
+    if (next !== null && opts.announce) {
+      const live = liveRegion();
+      if (live) live.textContent = opts.announce(next);
+    }
   };
   const keyProps = {
     tabIndex: 0,
@@ -606,6 +649,15 @@ function FrameBody(props: ChartFrameProps) {
   const failed = !loading && hasError(issues);
   const notes = loading || !showNotes ? [] : issues.filter((i) => (showNotes === "warnings" ? i.level === "warning" : i.level !== "error"));
   const plotWidth = Math.max(measured, minWidth);
+  useEffect(() => {
+    liveRegion();
+  }, []);
+  // The focusable plot is drawn by each chart; point its description at this figure's summary so a screen
+  // reader announces the summary (not only "Chart. Use arrow keys") when keyboard focus lands on the plot.
+  useIsoLayoutEffect(() => {
+    const plot = figRef.current?.querySelector<SVGElement>('svg[tabindex="0"]');
+    if (plot && plot.getAttribute("aria-describedby") !== `${id}-s`) plot.setAttribute("aria-describedby", `${id}-s`);
+  });
 
   return (
     <figure
