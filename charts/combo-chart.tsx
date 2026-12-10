@@ -1,8 +1,8 @@
 "use client";
-// combo-chart.tsx · ChartslibraryUI 1.7.4 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// combo-chart.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
-import { XLabels, YGrid, axisWidth } from "./core/axis";
+import { AXIS_FONT, XLabels, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { checkRows, column, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
@@ -10,6 +10,7 @@ import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { barPath, linePath, type MaybePoint } from "./core/path";
 import { bandScale, linearScale, valueDomain } from "./core/scale";
+import { textWidth } from "./core/text";
 
 export interface ComboMeasure {
   key: string;
@@ -32,14 +33,21 @@ export interface ComboChartProps<T extends object = Row> extends FrameProps<T> {
   bottom: ComboMeasure;
   /** Share of the height given to the top panel. Default 0.45. */
   split?: number;
+  /**
+   * "panels" (default): each measure in its own panel with its own axis, the clearest way to read two units.
+   * "overlay": one panel with two y axes, `bottom` on the left and `top` on the right (the classic bars-and-line
+   * chart). Each axis is titled with its measure; use it when the reader needs both at one glance and space is short.
+   */
+  layout?: "panels" | "overlay";
 }
 
 /**
  * Two measures in different units on the same periods, e.g. orders (bars) and average order value (line). Each
- * measure gets its own panel and its own honest axis, sharing one x axis and one crosshair. Never a dual axis.
+ * measure gets its own panel and its own honest axis, sharing one x axis and one crosshair. `layout="overlay"` draws
+ * both in one panel with a second y axis instead, when that's what the reader expects.
  */
 export function ComboChart<T extends object = Row>(props: ComboChartProps<T>): ReactElement;
-export function ComboChart({ data, x, top, bottom, split = 0.45, height = 320, ...frame }: ComboChartProps) {
+export function ComboChart({ data, x, top, bottom, split = 0.45, layout = "panels", height = 320, ...frame }: ComboChartProps) {
   const topFormat = useFormat(top.format);
   const bottomFormat = useFormat(bottom.format);
   const t = { type: "line" as const, label: top.key, ...top, format: topFormat };
@@ -61,10 +69,14 @@ export function ComboChart({ data, x, top, bottom, split = 0.45, height = 320, .
     ],
     rows: prep.rows.map((r, i) => ({ x: r?.[x], t: prep.tv[i], b: prep.bv[i] })),
   };
-  const summary = `Two-panel chart over ${prep.rows.length} periods: ${t.label} (top) and ${b.label} (bottom), each on its own axis.`;
+  const overlay = layout === "overlay";
+  const summary = overlay
+    ? `Chart with two y axes over ${prep.rows.length} periods: ${b.label} on the left axis and ${t.label} on the right axis.`
+    : `Two-panel chart over ${prep.rows.length} periods: ${t.label} (top) and ${b.label} (bottom), each on its own axis.`;
   return (
-    <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
-      {({ width }) => <ComboInner width={width} height={height} rows={prep.rows} x={x} t={t} b={b} tv={prep.tv} bv={prep.bv} split={split} />}
+    // overlay: the axis titles name both measures with their key, so a legend would repeat them
+    <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={overlay ? [] : legend}>
+      {({ width }) => <ComboInner width={width} height={height} rows={prep.rows} x={x} t={t} b={b} tv={prep.tv} bv={prep.bv} split={split} overlay={overlay} />}
     </ChartFrame>
   );
 }
@@ -79,27 +91,34 @@ function ComboInner(p: {
   tv: (number | null)[];
   bv: (number | null)[];
   split: number;
+  overlay: boolean;
 }) {
   const { width, height, rows } = p;
   const n = rows.length;
   const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: String(rows[i]?.[p.x] ?? ""), row: rows[i] }) });
   const gapBetween = 34;
-  const plotTop = 16;
+  const plotTop = p.overlay ? 28 : 16;
   const plotBottom = height - 24;
   const avail = plotBottom - plotTop - gapBetween;
-  const tH = avail * Math.max(0.2, Math.min(0.8, p.split));
-  const panels = [
-    { m: p.t, v: p.tv, y0: plotTop, y1: plotTop + tH, accent: true },
-    { m: p.b, v: p.bv, y0: plotTop + tH + gapBetween, y1: plotBottom, accent: p.t.type === "bar" },
-  ];
+  const tH = p.overlay ? (plotBottom - plotTop) / 2 : avail * Math.max(0.2, Math.min(0.8, p.split));
+  const panels = p.overlay
+    ? [
+        { m: p.t, v: p.tv, y0: plotTop, y1: plotBottom, accent: true },
+        { m: p.b, v: p.bv, y0: plotTop, y1: plotBottom, accent: p.t.type === "bar" },
+      ]
+    : [
+        { m: p.t, v: p.tv, y0: plotTop, y1: plotTop + tH, accent: true },
+        { m: p.b, v: p.bv, y0: plotTop + tH + gapBetween, y1: plotBottom, accent: p.t.type === "bar" },
+      ];
   const scales = panels.map((pn) => {
     const isBar = pn.m.type === "bar";
     const { domain, ticks } = valueDomain(pn.v.filter((v): v is number => v !== null), { includeZero: isBar || !!pn.m.zero, ticks: Math.max(2, Math.floor((pn.y1 - pn.y0) / 40)) });
     const f = tickFormatter(pn.m.format, ticks);
     return { domain, ticks, f, sy: linearScale(domain, [pn.y1, pn.y0]) };
   });
-  const left = Math.max(...scales.map((s) => axisWidth(s.ticks.map(s.f))));
-  const right = width - 8;
+  // overlay: `bottom` reads on the left axis (with gridlines), `top` on the right axis (labels only)
+  const left = p.overlay ? axisWidth(scales[1].ticks.map(scales[1].f)) : Math.max(...scales.map((s) => axisWidth(s.ticks.map(s.f))));
+  const right = width - (p.overlay ? axisWidth(scales[0].ticks.map(scales[0].f)) : 8);
   const band = bandScale(n, [left, right], { paddingInner: 0.35, paddingOuter: 0.15 });
   const cx = (i: number) => band(i) + band.bandwidth / 2;
   const barW = Math.min(24, band.bandwidth);
@@ -107,16 +126,42 @@ function ComboInner(p: {
 
   return (
     <>
-      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Two-panel chart. Use arrow keys to read values." {...keyProps}>
-        {panels.map((pn, k) => {
+      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label={`${p.overlay ? "Chart with two y axes" : "Two-panel chart"}. Use arrow keys to read values.`} {...keyProps}>
+        {p.overlay && (
+          <g className="clui-axis" aria-hidden>
+            {[1, 0].map((k) => {
+              const atLeft = k === 1;
+              const label = panels[k].m.label;
+              const c = panels[k].accent ? tokens.series(0) : tokens.context;
+              const kx = atLeft ? 0 : width - textWidth(label, AXIS_FONT) - 16;
+              return (
+                <g key={k}>
+                  <line x1={kx} x2={kx + 10} y1={9} y2={9} style={{ stroke: c, strokeWidth: panels[k].m.type === "bar" ? 6 : 2 }} />
+                  <text x={atLeft ? 16 : width} y={9} dy="0.32em" textAnchor={atLeft ? "start" : "end"} className="clui-tick">
+                    {label}
+                  </text>
+                </g>
+              );
+            })}
+            {scales[0].ticks.map((tk) => (
+              <text key={tk} x={right + 8} y={Math.round(scales[0].sy(tk)) + 0.5} dy="0.32em" className="clui-tick">
+                {scales[0].f(tk)}
+              </text>
+            ))}
+          </g>
+        )}
+        {(p.overlay ? [1, 0] : [0, 1]).map((k) => {
+          const pn = panels[k];
           const s = scales[k];
           const c = pn.accent ? tokens.series(0) : tokens.context;
           return (
             <g key={k}>
-              <text x={left} y={pn.y0 - 6} className="clui-annot">
-                {pn.m.label}
-              </text>
-              <YGrid ticks={s.ticks} y={s.sy} x0={left} x1={right} format={s.f} />
+              {!p.overlay && (
+                <text x={left} y={pn.y0 - 6} className="clui-annot">
+                  {pn.m.label}
+                </text>
+              )}
+              {(!p.overlay || k === 1) && <YGrid ticks={s.ticks} y={s.sy} x0={left} x1={right} format={s.f} />}
               {pn.m.type === "bar"
                 ? pn.v.map((v, i) => {
                     if (v === null) return null;

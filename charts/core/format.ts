@@ -1,5 +1,5 @@
 export {};
-// core/format.ts · ChartslibraryUI 1.7.4 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/format.ts · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Number and date formatting shared by every chart: axes, tooltips, labels, legends, tables and KPI tiles.
  *
@@ -314,6 +314,23 @@ export function tickFormatter(input: FormatInput | undefined, ticks: number[]): 
     }
   }
   return zeroFirst((v) => formatValue(v, spec, { context: "axis", magnitude: mag, decimals: 2, trim: false }));
+}
+
+/**
+ * Tick formatter for a log axis: ticks span decades, so each one gets its own magnitude ("1", "100", "1K", "1M")
+ * instead of one shared unit. Once any tick compacts, 1,000 and up compact too, so the axis reads 1K, 10K, 100K.
+ */
+export function logTickFormatter(input: FormatInput | undefined, ticks: number[]): (v: number) => string {
+  const resolved = resolveFormat(input);
+  if (typeof resolved === "function") return resolved;
+  const spec = resolved;
+  const scale = spec.kind === "percent" ? 100 : 1;
+  const anyCompact = ticks.some((t) => shouldCompact(spec, Math.abs(t * scale), "axis"));
+  return (v: number) => {
+    const abs = Math.abs(v * scale);
+    const mag = (anyCompact && abs >= 1000 && shouldCompact({ ...spec, compact: spec.compact ?? true }, abs, "axis")) ? magnitudeFor(abs, spec.locale) : { divisor: 1, suffix: "" };
+    return formatValue(v, spec, { context: "axis", magnitude: mag });
+  };
 }
 
 /**

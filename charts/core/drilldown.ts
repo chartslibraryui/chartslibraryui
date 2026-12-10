@@ -1,5 +1,5 @@
 "use client";
-// core/drilldown.ts · ChartslibraryUI 1.7.4 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/drilldown.ts · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useEffect, useRef, useState } from "react";
 import type { Crumb } from "./frame";

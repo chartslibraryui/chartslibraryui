@@ -1,6 +1,6 @@
 /** Minimal scales: linear, band, point and UTC time. Pure functions, no dependencies. */
 import type { DateGrain } from "./format";
-// core/scale.ts · ChartslibraryUI 1.7.4 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/scale.ts · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 export interface LinearScale {
   (value: number): number;
@@ -81,6 +81,73 @@ export function valueDomain(values: number[], opts: ValueDomainOptions = {}) {
   const lo = fixedMin ?? ticks[0];
   const hi = fixedMax ?? ticks[ticks.length - 1];
   return { domain: [lo, hi] as [number, number], ticks: ticks.filter((t) => t >= lo - 1e-9 && t <= hi + 1e-9) };
+}
+
+// ---------- log ----------
+
+/** 10^k without floating-point drift (Math.pow(10, -3) is 0.0010000000000000002). */
+const pow10 = (k: number) => Number(`1e${k}`);
+const STEPS = [1, 2, 5];
+
+/** Base-10 log scale. Only for positive domains; values ≤ 0 map to NaN, so callers draw them as gaps. */
+export function logScale(domain: [number, number], range: [number, number]): LinearScale {
+  const [d0, d1] = domain;
+  const [r0, r1] = range;
+  const l0 = Math.log10(d0);
+  const span = Math.log10(d1) - l0 || 1;
+  const fn = ((v: number) => (v > 0 ? r0 + ((Math.log10(v) - l0) / span) * (r1 - r0) : Number.NaN)) as LinearScale;
+  fn.domain = domain;
+  fn.range = range;
+  fn.invert = (px: number) => 10 ** (l0 + ((px - r0) / (r1 - r0 || 1)) * span);
+  return fn;
+}
+
+/**
+ * Domain and ticks for a log axis over the positive values (others are ignored). The domain snaps to 1-2-5 steps
+ * around the data; ticks are 1, 2 and 5 per decade over short ranges, powers of ten over longer ones.
+ */
+export function logDomain(values: number[], opts: { domain?: [number | null, number | null] } = {}) {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const v of values)
+    if (v > 0 && Number.isFinite(v)) {
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+  const fixedMin = opts.domain?.[0];
+  const fixedMax = opts.domain?.[1];
+  if (fixedMin != null && fixedMin > 0) min = fixedMin;
+  if (fixedMax != null && fixedMax > 0) max = fixedMax;
+  if (!Number.isFinite(min)) {
+    min = 1;
+    max = 10;
+  }
+  if (max <= min) max = min * 10;
+  const down = (v: number) => {
+    const k = Math.floor(Math.log10(v));
+    const m = [...STEPS].reverse().find((s) => s * pow10(k) <= v * (1 + 1e-9)) ?? 1;
+    return m * pow10(k);
+  };
+  const up = (v: number) => {
+    const k = Math.floor(Math.log10(v));
+    const m = STEPS.find((s) => s * pow10(k) >= v * (1 - 1e-9));
+    return m ? m * pow10(k) : pow10(k + 1);
+  };
+  const lo = fixedMin != null && fixedMin > 0 ? fixedMin : down(min);
+  const hi = fixedMax != null && fixedMax > 0 ? fixedMax : up(max);
+  const k0 = Math.floor(Math.log10(lo));
+  const k1 = Math.ceil(Math.log10(hi));
+  const decades = k1 - k0;
+  const ticks: number[] = [];
+  if (decades <= 2) {
+    for (let k = k0; k <= k1; k++) for (const s of STEPS) ticks.push(s * pow10(k));
+  } else {
+    const every = Math.max(1, Math.ceil(decades / 6));
+    // aligned to multiples of `every`, so 1, 100, 10K, 1M… stay on the axis when it skips decades
+    for (let k = Math.ceil(k0 / every) * every; k <= k1; k += every) ticks.push(pow10(k));
+  }
+  const inside = ticks.filter((t) => t >= lo * (1 - 1e-9) && t <= hi * (1 + 1e-9));
+  return { domain: [lo, hi] as [number, number], ticks: inside.length >= 2 ? inside : [lo, hi] };
 }
 
 export interface BandScale {

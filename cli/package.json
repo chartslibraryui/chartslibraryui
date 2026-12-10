@@ -1,15 +1,30 @@
 {
   "name": "chartslibraryui",
-  "version": "1.0.5",
-  "description": "Install ChartslibraryUI React chart components into your project as source files.",
+  "version": "1.1.0",
+  "description": "Install ChartslibraryUI React chart components into your project as source files, and render charts as PNG, SVG or PDF on a server.",
   "type": "module",
   "bin": {
     "chartslibraryui": "index.mjs"
   },
+  "exports": {
+    ".": "./index.mjs",
+    "./render": "./render.mjs",
+    "./serve": "./serve.mjs"
+  },
   "files": [
     "index.mjs",
+    "render.mjs",
+    "serve.mjs",
     "README.md"
   ],
+  "peerDependencies": {
+    "playwright": ">=1.40"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  },
   "engines": {
     "node": ">=18"
   },
@@ -20,6 +35,9 @@
     "dashboard",
     "shadcn",
     "cli",
+    "server-side rendering",
+    "chart image",
+    "pdf",
     "finance",
     "saas"
   ],

@@ -1,0 +1,132 @@
+// Server-side chart images: SVG, PNG and PDF from Node, for emails, reports and scheduled exports.
+// The chart is drawn by the real component in headless Chromium (via Playwright, which you install), then exported
+// with the same code as the toolbar's "SVG" button, so the file matches what people see on screen.
+//
+//   import { createRenderer } from "chartslibraryui/render";
+//   const r = await createRenderer();                       // free charts, from the public CDN
+//   const png = await r.render({ chart: "line-chart", props: { data, x: "month", series: ["revenue"] }, format: "png" });
+//   await r.close();
+//
+// Pro charts: createRenderer({ bundle: "./vendor/chartslibraryui-pro.js" }) or { pro: true } with CLUI_TOKEN set.
+import fs from "node:fs";
+import path from "node:path";
+
+const SITE = (process.env.CHARTSLIBRARYUI_SITE || "https://chartslibraryui.com").replace(/\/$/, "");
+export const FREE_BUNDLE = `${SITE}/cdn/chartslibraryui.js`;
+export const FORMATS = { svg: "image/svg+xml", png: "image/png", pdf: "application/pdf" };
+/** Charts use the page's font; a blank page would fall back to a serif, so the renderer sets a clean sans stack. */
+export const DEFAULT_FONT = 'Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif';
+
+async function loadPlaywright() {
+  for (const name of ["playwright", "playwright-core", "@playwright/test"]) {
+    try {
+      const m = await import(name);
+      if (m.chromium) return m.chromium;
+    } catch {
+      // try the next one
+    }
+  }
+  throw new Error(
+    "Rendering images needs Playwright and its Chromium, installed next to your project:\n" +
+      "  npm i -D playwright && npx playwright install chromium",
+  );
+}
+
+/** The bundle's JavaScript: a local file, a URL, or (pro: true) the licensed Pro bundle with your access key. */
+export async function loadBundle({ bundle, pro = false, token = process.env.CLUI_TOKEN } = {}) {
+  if (bundle && !/^https?:\/\//i.test(bundle)) return fs.readFileSync(path.resolve(bundle), "utf8");
+  let url = bundle || FREE_BUNDLE;
+  const headers = {};
+  if (pro && !bundle) {
+    if (!token) throw new Error("Pro charts need your access key: set CLUI_TOKEN (Account → Downloads), or pass --bundle <chartslibraryui-pro.js>.");
+    url = `${SITE}/api/pro/download?file=cdn-js`;
+    headers.authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(url, { headers });
+  if (!res.ok) {
+    let msg = `${res.status} ${res.statusText}`;
+    try {
+      msg = (await res.json()).error || msg;
+    } catch {
+      // not JSON
+    }
+    throw new Error(`Could not load the chart bundle from ${url}: ${msg}`);
+  }
+  return res.text();
+}
+
+/**
+ * One headless browser, reused for every render (start it once per process; each render takes ~100-300 ms).
+ * Options: bundle (path or URL), pro (download the Pro bundle with CLUI_TOKEN), launch (Playwright launch options).
+ */
+export async function createRenderer(opts = {}) {
+  const chromium = await loadPlaywright();
+  const code = await loadBundle(opts);
+  const browser = await chromium.launch(opts.launch ?? {});
+  let closed = false;
+
+  /**
+   * render({ chart, props, format = "png", width = 800, scale = 2, theme = "light", font })
+   * → Buffer (png, pdf) or string (svg). Props are JSON: format functions can't cross into the browser, use the
+   * format objects instead ({ kind: "currency", currency: "EUR" }). Throws with the chart's own message if it can't
+   * be drawn; non-blocking notes (e.g. "2 values … left as gaps") come back in `warnings` via renderWithInfo().
+   */
+  async function renderWithInfo({ chart, props = {}, format = "png", width = 800, scale = 2, theme = "light", font = opts.font ?? DEFAULT_FONT }) {
+    if (closed) throw new Error("This renderer is closed.");
+    if (!Object.hasOwn(FORMATS, format)) throw new Error(`format must be svg, png or pdf (got "${format}")`);
+    if (typeof chart !== "string" || !/^[a-z0-9-]+$/.test(chart)) throw new Error('chart must be a slug like "line-chart"');
+    const w = Math.max(200, Math.min(4000, Math.round(Number(width) || 800)));
+    const s = Math.max(1, Math.min(4, Number(scale) || 2));
+    const context = await browser.newContext({ viewport: { width: w + 40, height: 800 }, deviceScaleFactor: s, colorScheme: theme === "dark" ? "dark" : "light" });
+    try {
+      const page = await context.newPage();
+      // only the bundle runs: no network for the page itself (data comes in props)
+      await page.route("**/*", (r) => r.abort());
+      const dark = theme === "dark" ? ' class="dark"' : "";
+      await page.setContent(`<!doctype html><html${dark}><head><meta charset="utf-8"></head><body style="margin:0;font-family:${String(font).replace(/[<>"]/g, "")}"><div id="c" style="width:${w}px"></div></body></html>`);
+      await page.addScriptTag({ content: code });
+      const info = await page
+        .evaluate(
+        async ({ chart, props }) => {
+          const api = window.ChartsLibraryUI;
+          if (!api?.toSvg) throw new Error("This chart bundle is too old to export images: use version 1.8.0 or later.");
+          api.render("#c", chart, { ...props, toolbar: false });
+          const until = Date.now() + 10000;
+          while (!document.querySelector("#c figure.clui svg, #c .clui-message") && Date.now() < until) await new Promise((r) => setTimeout(r, 20));
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          await document.fonts.ready;
+          const blocked = document.querySelector("#c .clui-message");
+          if (blocked) return { error: [...blocked.querySelectorAll(".clui-message-title, li")].map((n) => n.textContent.trim()).join(" ") || blocked.textContent.trim() };
+          const warnings = [...document.querySelectorAll("#c .clui-note[data-level]")].map((n) => n.textContent.trim()).filter(Boolean);
+          return { ...api.toSvg("#c"), warnings };
+        },
+          { chart, props },
+        )
+        // keep the chart's own message, not Playwright's wrapper and the bundle's stack
+        .catch((e) => ({ error: String(e?.message ?? e).replace(/^page\.evaluate: (Error: )?/, "").split("\n")[0] }));
+      if (info.error) throw new Error(`${chart}: ${info.error}`);
+      const { svg, width: iw, height: ih, warnings } = info;
+      if (format === "svg") return { data: svg, width: iw, height: ih, warnings };
+      await page.setViewportSize({ width: Math.ceil(iw), height: Math.ceil(ih) });
+      await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0}svg{display:block}</style></head><body>${svg}</body></html>`);
+      const data =
+        format === "png"
+          ? await page.screenshot({ clip: { x: 0, y: 0, width: iw, height: ih }, type: "png" })
+          : await page.pdf({ width: `${iw}px`, height: `${ih}px`, printBackground: true, pageRanges: "1", margin: { top: "0", right: "0", bottom: "0", left: "0" } });
+      return { data, width: iw, height: ih, warnings };
+    } finally {
+      await context.close();
+    }
+  }
+
+  return {
+    renderWithInfo,
+    async render(o) {
+      return (await renderWithInfo(o)).data;
+    },
+    async close() {
+      closed = true;
+      await browser.close();
+    },
+  };
+}

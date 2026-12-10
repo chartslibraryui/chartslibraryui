@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.7.4 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -12,7 +12,7 @@ import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, ax
 import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, type BrushRange, type RangePreset } from "./brush";
 import { seriesColors, PALETTE_SIZE } from "./color";
 import { checkRows, column, parseDate, unmatchedNames, type Issue, type Row } from "./data";
-import { formatDate, formatValue, tickFormatter, type DateGrain, type FormatInput } from "./format";
+import { formatDate, formatValue, logTickFormatter, tickFormatter, type DateGrain, type FormatInput } from "./format";
 import {
   ChartFrame,
   ChartTooltip,
@@ -25,7 +25,7 @@ import {
   type TooltipRow,
 } from "./frame";
 import { areaPath, isolatedPoints, linePath, reduceToPixels, type Curve, type MaybePoint } from "./path";
-import { linearScale, nearestIndex, pointScale, timeTicks, valueDomain } from "./scale";
+import { linearScale, logDomain, logScale, nearestIndex, pointScale, timeTicks, valueDomain } from "./scale";
 import { agree, plural, textWidth } from "./text";
 import { useWords } from "./words";
 import { useFormat, useLocale } from "./provider";
@@ -37,6 +37,12 @@ export interface SeriesDef {
   color?: string;
   /** Draw this whole series dashed (e.g. a plan or target line). */
   dashed?: boolean;
+  /**
+   * Line charts: "right" plots this series against a second y axis on the right, with its own scale and
+   * `rightFormat`. Use it for two measures in different units (revenue and margin %), not to make two lines in the
+   * same unit look alike. Each axis is titled with its series, and the legend marks the right-axis ones.
+   */
+  axis?: "left" | "right";
 }
 
 export type SeriesInput = string | SeriesDef;
@@ -80,6 +86,17 @@ export interface SeriesChartProps<T extends object = Row> extends FrameProps<T> 
   zero?: boolean;
   /** Fixed y domain; null keeps the computed bound. Areas and bars still include zero (their height is read from it), so a domain that leaves zero out is widened to it. */
   yDomain?: [number | null, number | null];
+  /**
+   * "log" spaces the y axis by orders of magnitude (1, 10, 100…), for growth that compounds or values that span
+   * several decades. Lines only; values of zero or below can't be placed on it and are left as gaps (with a note).
+   */
+  yScale?: "linear" | "log";
+  /** Format of the right y axis (series with `axis: "right"`), e.g. "percent". Default: `format`. */
+  rightFormat?: FormatInput;
+  /** Fixed domain of the right y axis; null keeps the computed bound. */
+  rightDomain?: [number | null, number | null];
+  /** Include zero in the right y axis. Default: same as `zero`. */
+  rightZero?: boolean;
   references?: Reference[];
   /** Dots on every point. Default: only when there are few points. */
   markers?: boolean;
@@ -156,6 +173,7 @@ function indexFrom(xs: unknown[], times: number[] | null, from: string | number 
 
 export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summaryName?: string; /** Notes from a wrapping chart (e.g. index-chart), shown with the chart's own. */ extraIssues?: Issue[] }) {
   const format = useFormat(props.format);
+  const rightFormat = useFormat(props.rightFormat ?? props.format);
   const L = useWords(props.words);
   const locale = useLocale(format);
   const fdate = (ms: number, g?: DateGrain, s?: "short" | "long") => formatDate(ms, g, s, locale);
@@ -175,6 +193,10 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     partialFrom,
     zero = true,
     yDomain,
+    yScale = "linear",
+    rightFormat: _rightFormat, // eslint-disable-line @typescript-eslint/no-unused-vars
+    rightDomain,
+    rightZero,
     references = [],
     markers,
     endLabels,
@@ -350,13 +372,35 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
           .filter((p): p is { label: string; range: BrushRange } => p.range !== null)
       : [];
 
+  const log = yScale === "log" && kind === "line";
+  // second y axis: lines only, and only when both axes have a series (otherwise one axis is enough)
+  const wantsRight = series.some((s) => s.axis === "right");
+  const dual = kind === "line" && wantsRight && series.some((s) => s.axis !== "right");
+  const rightKeys = new Set(dual ? series.filter((s) => s.axis === "right").map((s) => s.key) : []);
+  const fmtOf = (key: string) => (rightKeys.has(key) ? rightFormat : format);
+  const logIssues: Issue[] = [];
+  if (wantsRight && kind !== "line")
+    logIssues.push({ level: "warning", message: `A second y axis needs lines: ${kind} charts stack or fill from one baseline, so every series shares the left axis.` });
+  if (yScale === "log" && kind !== "line")
+    logIssues.push({ level: "warning", message: `A log scale needs lines: ${kind} charts are read from zero, so this one keeps a linear axis.` });
+  if (log) {
+    let bad = 0;
+    for (const s of series) for (const v of allCols[s.key] ?? []) if (v !== null && v <= 0) bad++;
+    if (bad)
+      logIssues.push({
+        level: "warning",
+        message: `${plural(bad, "value")} of zero or below can't sit on a log scale: ${bad === 1 ? "it's" : "they're"} left as gaps.`,
+      });
+  }
   const allValues: number[] = [];
   if (stack) {
     for (const k of Object.keys(stack.tops)) for (const v of stack.tops[k]) if (v !== null) allValues.push(v);
     if (kind === "stream") for (const k of Object.keys(stack.bottoms)) for (const v of stack.bottoms[k]) if (v !== null) allValues.push(v);
   } else {
-    for (const s of visible) for (const v of cols[s.key] ?? []) if (v !== null) allValues.push(v);
+    for (const s of visible) if (!rightKeys.has(s.key)) for (const v of cols[s.key] ?? []) if (v !== null) allValues.push(v);
   }
+  const rightValues: number[] = [];
+  for (const s of visible) if (rightKeys.has(s.key)) for (const v of cols[s.key] ?? []) if (v !== null) rightValues.push(v);
   for (const r of references) {
     allValues.push(r.value);
     if (r.to !== undefined) allValues.push(r.to);
@@ -370,7 +414,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
         key: s.key,
         label: s.label!,
         align: "right" as const,
-        format: (v: unknown) => formatValue(v as number, format, { context: "table" }),
+        format: (v: unknown) => formatValue(v as number, fmtOf(s.key), { context: "table" }),
       })),
     ],
     // Built on first use (table view, CSV download): a million rows of date strings cost seconds on every render.
@@ -387,12 +431,15 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
       ? []
       : series.map((s) => ({
           key: s.key,
-          label: s.label!,
+          label: rightKeys.has(s.key) ? `${s.label!} (${L.rightAxis})` : s.label!,
           color: colors[s.key],
           shape: stacked || kind === "area" ? "square" : s.dashed ? "dash" : "line",
         }));
 
-  const summary = buildSummary(summaryName ?? kind, series, allCols, nAll, xLabelAll, format);
+  const rightNames = series.filter((s) => rightKeys.has(s.key)).map((s) => s.label);
+  const summary = `${buildSummary(summaryName ?? kind, series, allCols, nAll, xLabelAll, fmtOf)}${
+    log ? " The y axis uses a log scale: each gridline is a multiple of the one below." : ""
+  }${dual ? ` ${rightNames.join(", ")} ${rightNames.length === 1 ? "is" : "are"} read on the right axis, the others on the left.` : ""}`;
 
   // overview line for the brush: the stack total, or the first visible series
   const overview = brushOn
@@ -413,7 +460,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     <ChartFrame
       {...frame}
       height={height}
-      issues={shownIssues}
+      issues={logIssues.length ? [...shownIssues, ...logIssues] : shownIssues}
       table={tableData}
       summary={summary}
       legend={legendItems}
@@ -441,6 +488,18 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
           format={format}
           allValues={allValues}
           zero={zero || kind !== "line"}
+          log={log}
+          right={
+            dual
+              ? {
+                  keys: rightKeys,
+                  values: rightValues,
+                  format: rightFormat,
+                  zero: rightZero ?? zero,
+                  domain: rightDomain,
+                }
+              : null
+          }
           yDomain={kind === "stacked100" ? [0, 1] : kind !== "line" && yDomain ? withZero(yDomain) : yDomain}
           references={references}
           events={eventMarks}
@@ -472,10 +531,11 @@ function buildSummary(
   cols: Record<string, (number | null)[]>,
   n: number,
   xLabel: (i: number) => string,
-  format?: FormatInput,
+  fmtOf: (key: string) => FormatInput | undefined,
 ) {
   if (!n) return `${name} chart with no data.`;
   const parts = series.slice(0, 4).map((s) => {
+    const format = fmtOf(s.key);
     const vals = (cols[s.key] ?? []).filter((v): v is number => v !== null);
     if (!vals.length) return `${s.label}: no values`;
     const first = vals[0];
@@ -510,6 +570,9 @@ interface PlotProps {
   allValues: number[];
   zero: boolean;
   yDomain?: [number | null, number | null];
+  log: boolean;
+  /** Second y axis (series with axis: "right"). */
+  right: { keys: Set<string>; values: number[]; format?: FormatInput; zero: boolean; domain?: [number | null, number | null] } | null;
   references: Reference[];
   events: { i: number; label?: string }[];
   markers?: boolean;
@@ -547,31 +610,46 @@ function SeriesPlot(p: PlotProps) {
   const stacked = !!stack;
 
   const tickCount = Math.max(2, Math.min(6, Math.floor(height / 50)));
-  const { domain, ticks } = valueDomain(p.allValues, { includeZero: p.zero, ticks: tickCount, domain: p.yDomain });
+  const { domain, ticks } = p.log
+    ? logDomain(p.allValues, { domain: p.yDomain })
+    : valueDomain(p.allValues, { includeZero: p.zero, ticks: tickCount, domain: p.yDomain });
   // a streamgraph's baseline moves, so its y values have no meaning on their own: gridlines only, no labels
   const stream = kind === "stream";
-  const fmtTick = stream ? () => "" : tickFormatter(p.yFormat, ticks);
+  // log ticks span decades: each one gets its own magnitude ("1", "100", "10K", "1M"), not one shared unit
+  const fmtTick = stream ? () => "" : p.log ? logTickFormatter(p.yFormat, ticks) : tickFormatter(p.yFormat, ticks);
   const tickLabels = stream ? [] : ticks.map(fmtTick);
+  // second y axis
+  const R = p.right;
+  const rd = R
+    ? p.log
+      ? logDomain(R.values, { domain: R.domain })
+      : valueDomain(R.values, { includeZero: R.zero, ticks: tickCount, domain: R.domain })
+    : null;
+  const fmtRight = R && rd ? (p.log ? logTickFormatter(R.format, rd.ticks) : tickFormatter(R.format, rd.ticks)) : null;
+  const rightLabels = rd && fmtRight ? rd.ticks.map(fmtRight) : [];
 
   // end labels: names at line ends (lines only, up to 4 visible series, enough width)
   const lastIndex = (key: string) => {
     const vals = stacked ? stack!.tops[key] : cols[key];
-    for (let i = (vals?.length ?? 0) - 1; i >= 0; i--) if (vals[i] !== null) return i;
+    for (let i = (vals?.length ?? 0) - 1; i >= 0; i--) if (vals[i] !== null && (!p.log || vals[i]! > 0)) return i;
     return -1;
   };
-  const wantEnd =
-    p.endLabels ?? (kind === "line" && visible.length >= 2 && visible.length <= 4 && width >= 420);
+  // with two y axes the legend names the series (and which axis they're on); end labels would crowd the right axis
+  const wantEnd = !R && (p.endLabels ?? (kind === "line" && visible.length >= 2 && visible.length <= 4 && width >= 420));
   const endLabelWidth = wantEnd
     ? Math.min(146, Math.max(...visible.map((s) => textWidth(s.label!, AXIS_FONT))) + 20)
     : 0;
 
   const forecastLabel = p.fIndex >= 0 || p.pIndex >= 0;
-  const top = forecastLabel ? 20 : 8;
+  const top = R ? 26 : forecastLabel ? 20 : 8;
   const bottom = height - 24;
   const left = axisWidth(tickLabels);
-  const right = width - Math.max(10, endLabelWidth);
+  const right = width - (R ? axisWidth(rightLabels) : Math.max(10, endLabelWidth));
 
-  const y = linearScale(domain, [bottom, top]);
+  const y = p.log ? logScale(domain, [bottom, top]) : linearScale(domain, [bottom, top]);
+  const yR = rd ? (p.log ? logScale(rd.domain, [bottom, top]) : linearScale(rd.domain, [bottom, top])) : y;
+  const yOf = (key: string) => (R?.keys.has(key) ? yR : y);
+  const fmtOf = (key: string) => (R?.keys.has(key) ? R.format : p.format);
   const xs: number[] = (() => {
     if (times && times.length) {
       const t0 = times[0];
@@ -583,8 +661,10 @@ function SeriesPlot(p: PlotProps) {
     return Array.from({ length: n }, (_, i) => ps(i));
   })();
 
-  const pts = (vals: (number | null)[] | undefined): MaybePoint[] =>
-    (vals ?? []).map((v, i) => (v === null || v === undefined ? null : [xs[i], y(v)]));
+  const pts = (vals: (number | null)[] | undefined, key?: string): MaybePoint[] => {
+    const sy = key ? yOf(key) : y;
+    return (vals ?? []).map((v, i) => (v === null || v === undefined || (p.log && v <= 0) ? null : [xs[i], sy(v)]));
+  };
 
   // x axis labels
   let xAxis;
@@ -635,7 +715,7 @@ function SeriesPlot(p: PlotProps) {
 
   const lines = drawOrder.map((s) => {
     const vals = stacked ? stack!.tops[s.key] : cols[s.key];
-    const all = pts(vals);
+    const all = pts(vals, s.key);
     const c = colors[s.key];
     const isContext = hl !== null && !hl.has(s.key);
     const strokeW = isContext ? 1.5 : 2;
@@ -714,7 +794,7 @@ function SeriesPlot(p: PlotProps) {
       .filter((o) => o.i >= 0)
       .map((o) => {
         const v = stacked ? stack!.tops[o.s.key][o.i]! : cols[o.s.key][o.i]!;
-        return { ...o, y: y(v) };
+        return { ...o, y: yOf(o.s.key)(v) };
       });
     // Lines that end close together get their labels spread apart, each tied to its line by a short leader.
     const placed = placeEndLabels(
@@ -757,7 +837,7 @@ function SeriesPlot(p: PlotProps) {
         kind === "stacked100" && stack && stack.totals[active] ? (v ?? 0) / stack.totals[active]! : null;
       return {
         label: s.label!,
-        value: formatValue(v, p.format, { context: "tooltip" }),
+        value: formatValue(v, fmtOf(s.key), { context: "tooltip" }),
         note: share !== null ? `(${formatValue(share, { kind: "percent", decimals: 0, locale })})` : undefined,
         color: colors[s.key],
         shape: (stacked || kind === "area" ? "square" : "line") as "square" | "line",
@@ -774,11 +854,15 @@ function SeriesPlot(p: PlotProps) {
       p.fIndex >= 0 && active >= p.fIndex ? L.forecast : null,
       p.pIndex >= 0 && active >= p.pIndex ? "Partial period" : null,
     ].filter(Boolean);
-    const anyVal = visible.map((s) => (stacked ? stack!.tops[s.key][active] : cols[s.key]?.[active])).find((v) => v !== null && v !== undefined);
+    const anyS = visible.find((s) => {
+      const v = stacked ? stack!.tops[s.key][active] : cols[s.key]?.[active];
+      return v !== null && v !== undefined && (!p.log || v > 0);
+    });
+    const anyVal = anyS ? (stacked ? stack!.tops[anyS.key][active] : cols[anyS.key]?.[active]) : undefined;
     tip = (
       <ChartTooltip
         x={xs[active]}
-        y={anyVal !== undefined && anyVal !== null ? y(anyVal) : (top + bottom) / 2}
+        y={anyS && anyVal !== undefined && anyVal !== null ? yOf(anyS.key)(anyVal) : (top + bottom) / 2}
         width={width}
         height={height}
         data={{ title: p.xLabel(active), rows, footer: tags.length ? tags.join(" · ") : undefined }}
@@ -794,6 +878,17 @@ function SeriesPlot(p: PlotProps) {
           <PeriodShade x0={px} x1={fx ?? right} top={top - 14} bottom={bottom} label={L.partial} kind="partial" />
         )}
         <YGrid ticks={stream ? [] : ticks} y={y} x0={left} x1={right} format={fmtTick} />
+        {R && rd && (
+          <g className="clui-axis" aria-hidden>
+            {rd.ticks.map((t, i) => (
+              <text key={t} x={right + 8} y={Math.round(yR(t)) + 0.5} dy="0.32em" className="clui-tick">
+                {rightLabels[i]}
+              </text>
+            ))}
+            <AxisTitle x={0} anchor="start" series={visible.filter((s) => !R.keys.has(s.key))} colors={colors} />
+            <AxisTitle x={width} anchor="end" series={visible.filter((s) => R.keys.has(s.key))} colors={colors} />
+          </g>
+        )}
         {p.highlightX.map((i) => {
           const half = n > 1 ? Math.abs((xs[Math.min(n - 1, i + 1)] - xs[Math.max(0, i - 1)]) / (i === 0 || i === n - 1 ? 2 : 4)) : 12;
           const w = Math.max(10, Math.min(half * 2, 48));
@@ -812,7 +907,7 @@ function SeriesPlot(p: PlotProps) {
           );
         })}
         {xAxis}
-        {p.references.map((r, i) =>
+        {p.references.filter((r) => !p.log || (r.value > 0 && (r.to === undefined || r.to > 0))).map((r, i) =>
           r.to !== undefined ? (
             <RefBand key={i} y0={y(r.value)} y1={y(r.to)} x0={left} x1={right} label={r.label} />
           ) : (
@@ -832,12 +927,12 @@ function SeriesPlot(p: PlotProps) {
             <line x1={xs[active]} x2={xs[active]} y1={top} y2={bottom} style={{ stroke: "var(--clui-axis)" }} />
             {visible.map((s) => {
               const v = stacked ? stack!.tops[s.key][active] : cols[s.key]?.[active];
-              if (v === null || v === undefined) return null;
+              if (v === null || v === undefined || (p.log && v <= 0)) return null;
               return (
                 <circle
                   key={s.key}
                   cx={xs[active]}
-                  cy={y(v)}
+                  cy={yOf(s.key)(v)}
                   r={4.5}
                   style={{ fill: colors[s.key], stroke: "var(--clui-surface)" }}
                   strokeWidth={2}
@@ -904,3 +999,18 @@ function SeriesPlot(p: PlotProps) {
   );
 }
 
+/** Title above a y axis when there are two: a colour key and the names of the series read on it. */
+function AxisTitle({ x, anchor, series, colors }: { x: number; anchor: "start" | "end"; series: SeriesDef[]; colors: Record<string, string> }) {
+  if (!series.length) return null;
+  const text = series.map((s) => s.label).join(", ");
+  const w = textWidth(text, AXIS_FONT);
+  const keyX = anchor === "start" ? x : x - w - 16;
+  return (
+    <g>
+      {series.length === 1 && <line x1={keyX} x2={keyX + 10} y1={9} y2={9} style={{ stroke: colors[series[0].key], strokeWidth: 2 }} />}
+      <text x={anchor === "start" ? x + (series.length === 1 ? 16 : 0) : x} y={9} dy="0.32em" textAnchor={anchor} className="clui-tick">
+        {text}
+      </text>
+    </g>
+  );
+}

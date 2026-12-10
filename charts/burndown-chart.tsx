@@ -1,5 +1,5 @@
 "use client";
-// burndown-chart.tsx · ChartslibraryUI 1.7.4 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// burndown-chart.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { PeriodShade, XLabels, YGrid, axisWidth } from "./core/axis";

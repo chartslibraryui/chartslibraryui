@@ -3,12 +3,14 @@
 // Usage: chartslibraryui add <chart...> [--dir components/charts] [--from <folder|url>] [--overwrite] [--dry-run]
 //        chartslibraryui list [--from <folder|url>]
 //        chartslibraryui info <chart> [--from <folder|url>]
+//        chartslibraryui render <chart> --props props.json --out chart.png|svg|pdf   (needs Playwright, see render.mjs)
+//        chartslibraryui serve [--port 3999]                                         (HTTP render server)
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "1.0.5";
+const VERSION = "1.1.0";
 const DEFAULT_REGISTRY = process.env.CHARTSLIBRARYUI_REGISTRY || "https://chartslibraryui.com/r";
 const DEFAULT_DIR = "components/charts";
 const TARGET_PREFIX = "components/charts/";
@@ -35,6 +37,19 @@ export function parseArgs(argv) {
     else if (a === "--overwrite" || a === "-o") opts.overwrite = true;
     else if (a === "--dry-run") opts.dryRun = true;
     else if (a === "--help" || a === "-h") opts.help = true;
+    // render / serve
+    else if (a === "--props" || a === "-p") opts.props = val();
+    else if (a === "--data") opts.data = val();
+    else if (a === "--out") opts.out = val();
+    else if (a === "--format") opts.format = val();
+    else if (a === "--width" || a === "-w") opts.width = Number(val());
+    else if (a === "--scale") opts.scale = Number(val());
+    else if (a === "--theme") opts.theme = val();
+    else if (a === "--font") opts.font = val();
+    else if (a === "--bundle") opts.bundle = val();
+    else if (a === "--pro") opts.pro = true;
+    else if (a === "--port") opts.port = Number(val());
+    else if (a === "--host") opts.host = val();
     else if (a === "--version" || a === "-v") opts.version = true;
     else if (a.startsWith("-")) throw new Error(`Unknown option ${a}`);
     else opts._.push(a);
@@ -256,12 +271,43 @@ async function info(opts, log = console.log) {
   log(`Installs: ${all.flatMap((i) => i.files.map((f) => clean(f.target))).join(", ")}`);
 }
 
-const HELP = `chartslibraryui ${VERSION}: install chart components as source files
+async function renderCmd(opts, log = console.log) {
+  const chart = opts._[0];
+  if (!chart || !opts.out) throw new Error("Usage: chartslibraryui render <chart> --props props.json --out chart.png (or .svg, .pdf)");
+  const read = (f) => JSON.parse(fs.readFileSync(path.resolve(opts.cwd, f), "utf8"));
+  const props = opts.props ? read(opts.props) : {};
+  if (opts.data) props.data = read(opts.data);
+  const format = (opts.format || path.extname(opts.out).slice(1) || "png").toLowerCase();
+  const { createRenderer } = await import("./render.mjs");
+  const r = await createRenderer({ bundle: opts.bundle, pro: opts.pro });
+  try {
+    const { data, width, height, warnings } = await r.renderWithInfo({ chart, props, format, width: opts.width, scale: opts.scale, theme: opts.theme, font: opts.font });
+    const out = path.resolve(opts.cwd, opts.out);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, data);
+    for (const w of warnings) log(c.yellow(`  ${clean(w)}`));
+    log(`${c.green("wrote")} ${path.relative(opts.cwd, out) || out} (${Math.round(width)}×${Math.round(height)} px, ${format})`);
+  } finally {
+    await r.close();
+  }
+}
+
+async function serveCmd(opts, log = console.log) {
+  const { startServer } = await import("./serve.mjs");
+  const { url } = await startServer({ port: opts.port, host: opts.host, bundle: opts.bundle, pro: opts.pro, font: opts.font });
+  log(`Render server on ${url}
+  POST ${url}/render  {"chart":"line-chart","props":{...},"format":"png"}
+  Ctrl+C to stop.`);
+}
+
+const HELP = `chartslibraryui ${VERSION}: install chart components as source files, render charts as images
 
 Usage
   chartslibraryui add <chart...>   Install charts (and core/) into your project
   chartslibraryui list             List available charts
   chartslibraryui info <chart>     Show a chart's files and dependencies
+  chartslibraryui render <chart>   Save a chart as PNG, SVG or PDF (for emails and reports)
+  chartslibraryui serve            Start an HTTP server that renders charts on request
 
 Options
   --dir <path>        Target folder (default ${DEFAULT_DIR}, or src/${DEFAULT_DIR} in src/ projects)
@@ -270,10 +316,21 @@ Options
   --overwrite         Replace existing files (default: keep them)
   --dry-run           Show what would be written
 
+Render and serve (need Playwright: npm i -D playwright && npx playwright install chromium)
+  --props <file>      JSON file with the chart's props (data, x, series, format…)
+  --data <file>       JSON file with the rows (sets props.data)
+  --out <file>        Output file; .png, .svg or .pdf picks the format
+  --width <px>        Chart width (default 800)    --scale <n>  PNG pixel ratio (default 2)
+  --theme dark        Dark theme (default light)   --font <css>  Font family (default: a sans-serif stack)
+  --pro               Pro charts: downloads the licensed bundle with CLUI_TOKEN
+  --bundle <file>     Use this chart bundle (e.g. your copy of chartslibraryui-pro.js)
+  --port <n>          serve: port (default 3999)   --host <h>  serve: address (default 127.0.0.1)
+
 Examples
   npx chartslibraryui add line-chart bar-chart
   npx chartslibraryui add waterfall-chart --from ./chartslibraryui-pro
   CLUI_TOKEN=clui_… npx chartslibraryui add waterfall-chart   (Pro, with your access key)
+  npx chartslibraryui render line-chart --props revenue.json --out revenue.png
 `;
 
 export async function main(argv = process.argv.slice(2), log = console.log) {
@@ -285,6 +342,8 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   if (cmd === "add") return add(opts, log);
   if (cmd === "list" || cmd === "ls") return list(opts, log);
   if (cmd === "info") return info(opts, log);
+  if (cmd === "render") return renderCmd(opts, log);
+  if (cmd === "serve") return serveCmd(opts, log);
   throw new Error(`Unknown command "${cmd}". Run chartslibraryui --help.`);
 }
 

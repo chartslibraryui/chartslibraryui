@@ -104,10 +104,10 @@ Recorded from [chartslibraryui.com](https://chartslibraryui.com); light or dark 
 <td width="50%" valign="top">
 <a href="https://chartslibraryui.com/charts/combo-chart"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/combo-chart-dark.png">
-<img alt="Combo chart: Two measures in different units on stacked panels sharing one x axis: never a dual axis." src="./.github/assets/showcase/combo-chart-light.png" width="100%">
+<img alt="Combo chart: Two measures in different units: stacked panels sharing one x axis, or one panel with two y axes." src="./.github/assets/showcase/combo-chart-light.png" width="100%">
 </picture></a>
 <br><a href="https://chartslibraryui.com/charts/combo-chart"><b>Combo chart</b></a><br>
-<sub>Two measures in different units on stacked panels sharing one x axis: never a dual axis.</sub>
+<sub>Two measures in different units: stacked panels sharing one x axis, or one panel with two y axes.</sub>
 </td>
 </tr>
 </table>
@@ -262,7 +262,7 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 | [KPI tile](https://chartslibraryui.com/charts/kpi-tile) | A headline number with its comparison, direction-aware colour and an optional sparkline. | [`kpi-tile.tsx`](./charts/kpi-tile.tsx) |
 | [KPI row](https://chartslibraryui.com/charts/kpi-row) | A responsive row of KPI tiles that wraps cleanly. | [`kpi-row.tsx`](./charts/kpi-row.tsx) |
 | [Target bar chart](https://chartslibraryui.com/charts/target-bar-chart) | Progress against a target per item: bar, target tick and attainment in words. | [`target-bar-chart.tsx`](./charts/target-bar-chart.tsx) |
-| [Combo chart](https://chartslibraryui.com/charts/combo-chart) | Two measures in different units on stacked panels sharing one x axis: never a dual axis. | [`combo-chart.tsx`](./charts/combo-chart.tsx) |
+| [Combo chart](https://chartslibraryui.com/charts/combo-chart) | Two measures in different units: stacked panels sharing one x axis, or one panel with two y axes. | [`combo-chart.tsx`](./charts/combo-chart.tsx) |
 | [Table chart](https://chartslibraryui.com/charts/table-chart) | A sortable, searchable table with inline bars, coloured deltas, sparklines and paging. | [`table-chart.tsx`](./charts/table-chart.tsx) |
 | [Gauge chart](https://chartslibraryui.com/charts/gauge-chart) | One number on a half-circle scale against a fixed limit, with an optional target. | [`gauge-chart.tsx`](./charts/gauge-chart.tsx) |
 | [Radial bar chart](https://chartslibraryui.com/charts/radial-bar-chart) | Progress toward a few goals as concentric rings, each filled to its share of the goal. | [`radial-bar-chart.tsx`](./charts/radial-bar-chart.tsx) |

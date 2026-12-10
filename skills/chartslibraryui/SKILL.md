@@ -314,7 +314,7 @@ Avoid when: You need qualitative ranges as well (poor/fair/good) (use bullet-cha
 
 ### Combo chart: `<ComboChart />` (free), install `@chartslibraryui/combo-chart`
 
-Two measures in different units on stacked panels sharing one x axis: never a dual axis.
+Two measures in different units: stacked panels sharing one x axis, or one panel with two y axes.
 
 Use for: Orders (bars) and average order value (line); Volume and rate on the same periods.
 Avoid when: Both measures share a unit (use line-chart); Only growth matters (use index-chart).

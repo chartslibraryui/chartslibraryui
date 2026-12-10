@@ -4,7 +4,7 @@
  * crosses… in the order below. The same texture is drawn in the legend swatch, so the key still matches.
  */
 import type { CSSProperties } from "react";
-// core/patterns.tsx · ChartslibraryUI 1.7.4 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/patterns.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 export const PATTERN_KINDS = ["solid", "diagonal", "dots", "horizontal", "cross", "vertical", "back-diagonal", "grid"] as const;
 export type PatternKind = (typeof PATTERN_KINDS)[number];

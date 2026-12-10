@@ -1,7 +1,7 @@
 # chartslibraryui
 
-Install [ChartslibraryUI](https://chartslibraryui.com) React chart components into your project as source files.
-Zero dependencies. Node 18+.
+Install [ChartslibraryUI](https://chartslibraryui.com) React chart components into your project as source files,
+and render charts as PNG, SVG or PDF on a server. Zero dependencies for installing. Node 18+.
 
 ```bash
 npx chartslibraryui add line-chart bar-chart          # free charts from the public registry
@@ -18,3 +18,22 @@ npx chartslibraryui info pie-chart
 | `--dry-run` | off | Show what would be written |
 
 Files outside `--dir` are never written. MIT licensed.
+
+## Render charts as images (emails, reports)
+
+Needs Playwright next to your project: `npm i -D playwright && npx playwright install chromium`.
+
+```bash
+npx chartslibraryui render line-chart --props revenue.json --out revenue.png   # or .svg, .pdf
+npx chartslibraryui serve --port 3999                                         # POST /render {chart, props, format}
+```
+
+```js
+import { createRenderer } from "chartslibraryui/render";
+const r = await createRenderer();
+const png = await r.render({ chart: "line-chart", props: { data, x: "month", series: ["revenue"] }, format: "png" });
+await r.close();
+```
+
+Pro charts: add `--pro` with `CLUI_TOKEN` set, or `--bundle ./chartslibraryui-pro.js`.
+Guide: https://chartslibraryui.com/docs/server-images

@@ -1,5 +1,5 @@
 export {};
-// core/export.ts · ChartslibraryUI 1.7.4 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/export.ts · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Chart image export: turns a rendered chart (its <figure>) into one standalone SVG, then optionally a PNG.
  * Works for every chart, including the parts drawn in HTML (title, legend, KPI tiles, notes): each SVG is copied with
@@ -33,7 +33,10 @@ const SVG_PROPS = [
   "visibility",
 ];
 
-const SKIP = ".clui-toolbar, .clui-tooltip, .clui-sr, .clui-brush-row, [aria-hidden='true'].clui-skip, script, style, button";
+// Buttons are controls, not content, except legend entries: they're buttons when series can be toggled, and an
+// exported chart needs its legend (hidden series stay out).
+const SKIP =
+  ".clui-toolbar, .clui-tooltip, .clui-sr, .clui-brush-row, [aria-hidden='true'].clui-skip, script, style, button:not(.clui-legend-btn), .clui-legend-btn[data-off]";
 
 function skip(el: Element) {
   return el.matches(SKIP);
