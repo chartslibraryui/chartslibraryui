@@ -1,5 +1,5 @@
 "use client";
-// core/words.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/words.tsx · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Row } from "./data";

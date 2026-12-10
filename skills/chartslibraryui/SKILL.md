@@ -67,7 +67,7 @@ Use for: One metric over time, or up to four that share a unit; Actual against p
 Avoid when: Series are in different units: don't add a second axis (use combo-chart); More than four or five series overlap (use small-multiples); Only two points in time matter (use slope-chart); You're showing parts of a total (use stacked-area-chart).
 
 ```ts
-[{ month: "Jan 26", revenue: 1840000, plan: 1800000 }, ...]
+[{ month: "Jan ’26", revenue: 1840000, plan: 1800000 }, ...]
 ```
 
 ### Area chart: `<AreaChart />` (free), install `@chartslibraryui/area-chart`
@@ -606,7 +606,7 @@ Use for: Customer or logo retention; Revenue retention (values above 100% allowe
 Avoid when: You only have one cohort (use line-chart).
 
 ```ts
-[{ cohort: "Jan 26", size: 340, values: [1, 0.78, 0.72, null] }]
+[{ cohort: "Jan ’26", size: 340, values: [1, 0.78, 0.72, null] }]
 ```
 
 ### Calendar heatmap: `<CalendarHeatmap />` (pro), install `@chartslibraryui/calendar-heatmap`
@@ -716,7 +716,7 @@ Use for: Board and investor updates; Internal SaaS dashboards.
 Avoid when: You need a different layout; compose the charts directly.
 
 ```ts
-monthly: [{ month: "Jan 25", mrr: 438000, plan: 423000, newMrr: 26000, expansion: 9000, churned: -11000 }]
+monthly: [{ month: "Jan ’25", mrr: 438000, plan: 423000, newMrr: 26000, expansion: 9000, churned: -11000 }]
 ```
 
 ### P&L summary: `<PnlSummary />` (pro), install `@chartslibraryui/pnl-summary`
@@ -782,7 +782,7 @@ Use for: Customer or user retention by signup month; Revenue retention by cohort
 Avoid when: Exact values for every cohort and month (use cohort-heatmap); One retention number over time (use line-chart).
 
 ```ts
-[{ cohort: "Jan 25", size: 320, values: [1, 0.78, 0.72, null] }, ...]
+[{ cohort: "Jan ’25", size: 320, values: [1, 0.78, 0.72, null] }, ...]
 ```
 
 ### Runway chart: `<RunwayChart />` (pro), install `@chartslibraryui/runway-chart`
@@ -793,7 +793,7 @@ Use for: Startup cash runway for the board; Scenario planning: current burn vs a
 Avoid when: Where the cash went (use waterfall-chart); Spend against a budget (use variance-chart).
 
 ```ts
-[{ month: "Jan 26", cash: 2290000 }, ..., { month: "Dec 26", cash: null }]
+[{ month: "Jan ’26", cash: 2290000 }, ..., { month: "Dec ’26", cash: null }]
 ```
 
 ### Break-even chart: `<BreakEvenChart />` (pro), install `@chartslibraryui/break-even-chart`

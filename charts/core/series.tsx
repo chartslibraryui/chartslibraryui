@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -11,7 +11,7 @@ import { useId, useMemo, type PointerEvent } from "react";
 import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis";
 import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, type BrushRange, type RangePreset } from "./brush";
 import { seriesColors, PALETTE_SIZE } from "./color";
-import { checkRows, column, parseDate, type Issue, type Row } from "./data";
+import { checkRows, column, parseDate, unmatchedNames, type Issue, type Row } from "./data";
 import { formatDate, formatValue, tickFormatter, type DateGrain, type FormatInput } from "./format";
 import {
   ChartFrame,
@@ -304,6 +304,20 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
 
   const fIndex = toWindow(indexFrom(allRows.map((r) => r?.[x]), allTimes, forecastFrom));
   const pIndex = toWindow(indexFrom(allRows.map((r) => r?.[x]), allTimes, partialFrom));
+  // On a category axis a name that matches no row would mark nothing: say so (time axes match by date instead).
+  const xIds = allTimes ? [] : allRows.map((r) => String(r?.[x] ?? ""));
+  const shownIssues = useMemo(
+    () =>
+      allTimes
+        ? issues
+        : [
+            ...issues,
+            ...unmatchedNames("highlightX", x, highlightX, xIds),
+            ...unmatchedNames("partialFrom", x, partialFrom, xIds),
+            ...unmatchedNames("forecastFrom", x, forecastFrom, xIds),
+          ],
+    [issues, x, String(highlightX), String(partialFrom), String(forecastFrom), xIds.join("|")], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const hxIndexes = (highlightX === undefined ? [] : Array.isArray(highlightX) ? highlightX : [highlightX])
     .map((v) => {
       if (allTimes) {
@@ -397,7 +411,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     <ChartFrame
       {...frame}
       height={height}
-      issues={issues}
+      issues={shownIssues}
       table={tableData}
       summary={summary}
       legend={legendItems}

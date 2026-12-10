@@ -1,5 +1,5 @@
 "use client";
-// strip-plot.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// strip-plot.tsx · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";

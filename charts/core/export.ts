@@ -1,5 +1,5 @@
 export {};
-// core/export.ts · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/export.ts · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Chart image export: turns a rendered chart (its <figure>) into one standalone SVG, then optionally a PNG.
  * Works for every chart, including the parts drawn in HTML (title, legend, KPI tiles, notes): each SVG is copied with

@@ -1,5 +1,5 @@
 "use client";
-// core/axis.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/axis.tsx · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useId, type ReactNode, type SVGProps } from "react";
 import { textWidth, thinLabels, truncate } from "./text";
@@ -130,6 +130,15 @@ function wrapTwo(label: string, room: number, force = false): string[] | null {
   return force ? [first.trim(), truncate(rest, room, AXIS_FONT)] : null;
 }
 
+/** Break a label at its last space when both halves fit, else null. */
+function splitLast(label: string, room: number): string[] | null {
+  const at = label.trimEnd().lastIndexOf(" ");
+  if (at <= 0) return null;
+  const head = label.slice(0, at).trim();
+  const tail = label.slice(at + 1).trim();
+  return head && tail && textWidth(head, AXIS_FONT) <= room && textWidth(tail, AXIS_FONT) <= room ? [head, tail] : null;
+}
+
 /** Decide how to lay out category labels for bands `step` px apart. Call it before placing the plot's bottom. */
 export function planXLabels(labels: string[], step: number, mode: LabelMode = "auto"): XLabelPlan {
   const room = Math.max(8, step - 10);
@@ -140,7 +149,10 @@ export function planXLabels(labels: string[], step: number, mode: LabelMode = "a
     const lines = labels.map((l) => wrapTwo(l, room, mode === "wrap"));
     if (lines.every((l): l is string[] => !!l)) {
       const two = lines.some((l) => l.length > 1);
-      return { mode: two ? "wrap" : "plain", extra: two ? AXIS_FONT + 2 : 0, lines };
+      // Once some labels take two lines, break the others at their last space too ("Jan" over "’25" on every
+      // month), so the axis reads evenly instead of mixing one- and two-line labels.
+      const even = two ? labels.map((l, i) => (lines[i].length > 1 ? lines[i] : splitLast(l, room) ?? lines[i])) : lines;
+      return { mode: two ? "wrap" : "plain", extra: two ? AXIS_FONT + 2 : 0, lines: even };
     }
   }
   if (step >= AXIS_FONT + 2 || mode === "rotate") {

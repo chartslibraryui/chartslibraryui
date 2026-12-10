@@ -1,5 +1,5 @@
 "use client";
-// small-multiples.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// small-multiples.tsx · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, useState, type ReactElement } from "react";
 import { color as tokens } from "./core/color";

@@ -1,5 +1,5 @@
 export {};
-// core/data.ts · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/data.ts · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Data checks. Charts never silently "fix" data: invalid input becomes an error message drawn on the chart,
  * and questionable input (missing values, duplicates, too many series) becomes a visible footnote.
@@ -13,6 +13,27 @@ export interface Issue {
 }
 
 export type Row = Record<string, unknown>;
+
+/**
+ * Props like `highlight`, `partialFrom` and `forecastFrom` name rows by their label. A name that matches no row
+ * would silently mark nothing, so it becomes a visible warning that suggests the closest label.
+ */
+export function unmatchedNames(prop: string, key: string, wanted: unknown, ids: string[]): Issue[] {
+  if (wanted === undefined || wanted === null || !ids.length) return [];
+  const have = new Set(ids);
+  const missing = (Array.isArray(wanted) ? wanted : [wanted]).map(String).filter((w) => !have.has(w));
+  if (!missing.length) return [];
+  const loose = (v: string) => v.replace(/[’'\s]/g, "").toLowerCase();
+  const near = ids.find((id) => loose(id) === loose(missing[0]));
+  const names = missing.slice(0, 3).map((m) => `"${m}"`).join(", ") + (missing.length > 3 ? ", …" : "");
+  const one = missing.length === 1;
+  return [
+    {
+      level: "warning",
+      message: `${prop}: ${names} ${one ? "is not a" : "are not"} "${key}" value${one ? "" : "s"}, so nothing is marked${near ? `. Did you mean "${near}"?` : "."}`,
+    },
+  ];
+}
 
 export function isNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);

@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.7.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.7.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -10,7 +10,7 @@ import { useId, useMemo, type PointerEvent } from "react";
 import { PatternDefs, patternBackground, patternFill } from "./patterns";
 import { AXIS_FONT, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels, type LabelMode } from "./axis";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf, type Favorable } from "./color";
-import { checkRows, column, type Issue, type Row } from "./data";
+import { checkRows, column, unmatchedNames, type Issue, type Row } from "./data";
 import { formatValue, labelFormatter, localeOf, tickFormatter, type FormatInput } from "./format";
 import {
   ChartFrame,
@@ -177,6 +177,16 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
 
   const partialIndex = partialFrom !== undefined ? ids.indexOf(String(partialFrom)) : -1;
   const forecastIndex = forecastFrom !== undefined ? ids.indexOf(String(forecastFrom)) : -1;
+  const nameKey = highlightBy ?? x;
+  const shownIssues = useMemo(
+    () => [
+      ...issues,
+      ...unmatchedNames("highlight", nameKey, highlight, ids),
+      ...unmatchedNames("partialFrom", nameKey, partialFrom, ids),
+      ...unmatchedNames("forecastFrom", nameKey, forecastFrom, ids),
+    ],
+    [issues, nameKey, String(highlight), partialFrom, forecastFrom, ids.join("|")], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   // per category segments
   const visibleSig = visible.map((s) => s.key).join("|");
@@ -266,7 +276,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
     <ChartFrame
       {...frame}
       height={height}
-      issues={issues}
+      issues={shownIssues}
       table={table}
       summary={summary}
       legend={legendItems}
