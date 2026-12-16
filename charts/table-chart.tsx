@@ -1,5 +1,5 @@
 "use client";
-// table-chart.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// table-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode, type UIEvent } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";
@@ -133,8 +133,15 @@ export function TableChart({
   const padBottom = virtual ? Math.max(0, (visibleRows.length - first - drawn.length) * rowH) : 0;
   const maxes = useMemo(() => {
     const m: Record<string, number> = {};
-    for (const c of columns)
-      if (c.type === "bar") m[c.key] = Math.max(0, ...rows.map((r) => (typeof r?.[c.key] === "number" ? Math.abs(r[c.key] as number) : 0)));
+    for (const c of columns) {
+      if (c.type !== "bar") continue;
+      let max = 0;
+      for (const row of rows) {
+        const value = row?.[c.key];
+        if (typeof value === "number") max = Math.max(max, Math.abs(value));
+      }
+      m[c.key] = max;
+    }
     return m;
   }, [columns, rows]);
 

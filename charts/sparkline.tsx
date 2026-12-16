@@ -1,5 +1,5 @@
 "use client";
-// sparkline.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// sparkline.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useWidth } from "./core/frame";
 import { linePath, areaPath, type MaybePoint } from "./core/path";
@@ -52,17 +52,23 @@ export function Sparkline({
   const finite = values.filter((v): v is number => v !== null);
   const first = finite[0];
   const last = finite[finite.length - 1];
+  let low = Infinity;
+  let high = -Infinity;
+  for (const value of finite) {
+    low = Math.min(low, value);
+    high = Math.max(high, value);
+  }
   const aria = finite.length
     ? `${label}: ${finite.length} points, from ${formatValue(first, format)} to ${formatValue(last, format)}, low ${formatValue(
-        Math.min(...finite),
+        low,
         format,
-      )}, high ${formatValue(Math.max(...finite), format)}.`
+      )}, high ${formatValue(high, format)}.`
     : `${label}: no data.`;
 
   let content = null;
   if (width > 0 && finite.length > 0) {
-    let lo = Math.min(...finite);
-    let hi = Math.max(...finite);
+    let lo = low;
+    let hi = high;
     if (zero) {
       lo = Math.min(0, lo);
       hi = Math.max(0, hi);

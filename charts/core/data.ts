@@ -1,5 +1,5 @@
 export {};
-// core/data.ts · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/data.ts · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Data checks. Charts never silently "fix" data: invalid input becomes an error message drawn on the chart,
  * and questionable input (missing values, duplicates, too many series) becomes a visible footnote.
@@ -13,6 +13,32 @@ export interface Issue {
 }
 
 export type Row = Record<string, unknown>;
+
+/**
+ * The sign convention of a set of costs: most exports write costs as positive numbers, some ledgers as negative ones.
+ * The more common sign wins, so a single credit or refund among the costs doesn't stop the chart. Only an even split,
+ * where either reading could be right, is an error.
+ */
+export function costConvention(values: Iterable<number | null | undefined>): { multiplier: 1 | -1; issue?: Issue } {
+  let negative = 0;
+  let positive = 0;
+  for (const value of values) {
+    if (value == null || !Number.isFinite(value)) continue;
+    if (value < 0) negative++;
+    if (value > 0) positive++;
+  }
+  if (!negative) return { multiplier: 1 };
+  if (negative === positive) {
+    return { multiplier: 1, issue: { level: "error", message: "Mixed cost signs: as many costs are negative as positive. Write costs with one sign, and credits with the other." } };
+  }
+  if (negative < positive) {
+    return { multiplier: 1, issue: { level: "note", message: "Costs are positive here, so negative cost values are read as credits." } };
+  }
+  return {
+    multiplier: -1,
+    issue: { level: "note", message: `Negative cost values are shown as positive expenses for comparison.${positive ? " Positive ones are read as credits." : ""}` },
+  };
+}
 
 /**
  * Props like `highlight`, `partialFrom` and `forecastFrom` name rows by their label. A name that matches no row
@@ -196,6 +222,7 @@ function realDate(y: number, m: number, d: number): boolean {
 
 /** Strings that are meant as dates: 2026-03-01, 2026/3/1, 2026.03.01, 03/01/2026. */
 const DATE_LIKE = /^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}\/\d{1,2}\/\d{4})(?:[T ]|$)/;
+export const looksLikeDate = (value: unknown): value is string => typeof value === "string" && DATE_LIKE.test(value.trim());
 const YMD =/^(\d{4})([-/.])(\d{1,2})(?:\2(\d{1,2}))?(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i;
 const MDY = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 const ZONED = /(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})\s*$/i;

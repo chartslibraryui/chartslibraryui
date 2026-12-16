@@ -1,7 +1,7 @@
 {
   "name": "chartslibraryui",
-  "version": "1.1.0",
-  "description": "Install ChartslibraryUI React chart components into your project as source files, and render charts as PNG, SVG or PDF on a server.",
+  "version": "1.1.1",
+  "description": "Add ChartslibraryUI dashboard charts to a React project as source files, and render charts as PNG, SVG or PDF on a server.",
   "type": "module",
   "bin": {
     "chartslibraryui": "index.mjs"

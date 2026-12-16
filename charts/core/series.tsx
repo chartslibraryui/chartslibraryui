@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -287,7 +287,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
   const n = rows.length;
   const xLabel = (i: number) => xLabelAll(i + offset);
   /** Full-data index → window index (-1 when outside, 0 when it starts before the window). */
-  const toWindow = (i: number) => (i <= 0 || i > wb ? -1 : Math.max(0, i - offset));
+  const toWindow = (i: number) => (i < 0 || i > wb ? -1 : Math.max(0, i - offset));
 
   const colors = seriesColors(series, highlight);
   const visible = series.filter((s) => !toggle.hidden.has(s.key));
@@ -329,6 +329,10 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
   const pIndex = toWindow(indexFrom(allRows.map((r) => r?.[x]), allTimes, partialFrom));
   // On a category axis a name that matches no row would mark nothing: say so (time axes match by date instead).
   const xIds = allTimes ? [] : allRows.map((r) => String(r?.[x] ?? ""));
+  const highlightXKey = String(highlightX);
+  const partialKey = String(partialFrom);
+  const forecastKey = String(forecastFrom);
+  const xIdsKey = xIds.join("|");
   const shownIssues = useMemo(
     () =>
       allTimes
@@ -340,7 +344,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
             ...unmatchedNames("partialFrom", x, partialFrom, xIds),
             ...unmatchedNames("forecastFrom", x, forecastFrom, xIds),
           ],
-    [issues, extraIssues, x, String(highlightX), String(partialFrom), String(forecastFrom), xIds.join("|")], // eslint-disable-line react-hooks/exhaustive-deps
+    [issues, extraIssues, x, highlightXKey, partialKey, forecastKey, xIdsKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const hxIndexes = (highlightX === undefined ? [] : Array.isArray(highlightX) ? highlightX : [highlightX])
     .map((v) => {
@@ -401,6 +405,14 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
   }
   const rightValues: number[] = [];
   for (const s of visible) if (rightKeys.has(s.key)) for (const v of cols[s.key] ?? []) if (v !== null) rightValues.push(v);
+  const leftDomain: PlotProps["yDomain"] = kind === "stacked100" ? [0, 1] : kind !== "line" && yDomain ? withZero(yDomain) : yDomain;
+  const countOutside = (values: number[], fixed: readonly [number | null, number | null] | undefined) => {
+    if (!fixed) return 0;
+    const [min, max] = fixed;
+    return values.filter((v) => (!log || v > 0) && ((min !== null && v < min) || (max !== null && v > max))).length;
+  };
+  const outside = countOutside(allValues, leftDomain) + (dual ? countOutside(rightValues, rightDomain) : 0);
+  if (outside) logIssues.push({ level: "warning", message: `${plural(outside, "value")} outside the fixed y axis ${outside === 1 ? "is" : "are"} clipped.` });
   for (const r of references) {
     allValues.push(r.value);
     if (r.to !== undefined) allValues.push(r.to);
@@ -500,7 +512,8 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
                 }
               : null
           }
-          yDomain={kind === "stacked100" ? [0, 1] : kind !== "line" && yDomain ? withZero(yDomain) : yDomain}
+          yDomain={leftDomain}
+          clipMarks={outside > 0}
           references={references}
           events={eventMarks}
           markers={markers}
@@ -551,6 +564,7 @@ function buildSummary(
 }
 
 interface PlotProps {
+  clipMarks: boolean;
   width: number;
   height: number;
   n: number;
@@ -607,6 +621,7 @@ function SeriesPlot(p: PlotProps) {
     describe: (i) => ({ index: i + p.offset, label: p.xLabel(i), row: p.rows[i] }),
   });
   const gradId = useId().replace(/:/g, "");
+  const clipId = `${gradId}-plot`;
   const stacked = !!stack;
 
   const tickCount = Math.max(2, Math.min(6, Math.floor(height / 50)));
@@ -795,7 +810,8 @@ function SeriesPlot(p: PlotProps) {
       .map((o) => {
         const v = stacked ? stack!.tops[o.s.key][o.i]! : cols[o.s.key][o.i]!;
         return { ...o, y: yOf(o.s.key)(v) };
-      });
+      })
+      .filter((o) => !p.clipMarks || (o.y >= top && o.y <= bottom));
     // Lines that end close together get their labels spread apart, each tied to its line by a short leader.
     const placed = placeEndLabels(
       items.map((o) => o.y),
@@ -920,10 +936,19 @@ function SeriesPlot(p: PlotProps) {
             <EventLine key={`ev${k}`} x={xs[e.i]} top={top} bottom={bottom} label={e.label} right={right} row={rowsOf[k]} />
           ));
         })()}
-        {lines}
+        {p.clipMarks ? (
+          <>
+            <defs>
+              <clipPath id={clipId}>
+                <rect x={left} y={top} width={Math.max(0, right - left)} height={Math.max(0, bottom - top)} />
+              </clipPath>
+            </defs>
+            <g clipPath={`url(#${clipId})`}>{lines}</g>
+          </>
+        ) : lines}
         {endLabelEls}
         {active !== null && active < n && (
-          <g aria-hidden>
+          <g aria-hidden clipPath={p.clipMarks ? `url(#${clipId})` : undefined}>
             <line x1={xs[active]} x2={xs[active]} y1={top} y2={bottom} style={{ stroke: "var(--clui-axis)" }} />
             {visible.map((s) => {
               const v = stacked ? stack!.tops[s.key][active] : cols[s.key]?.[active];

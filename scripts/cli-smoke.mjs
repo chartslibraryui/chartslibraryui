@@ -1,12 +1,14 @@
 // Packs the CLI exactly as npm publishes it, installs it into a fresh project, and runs it through npx
 // (the node_modules/.bin path users hit). Fails if nothing is printed or no files are written.
-// Usage: node scripts/cli-smoke.mjs [--from <registry folder or url>]   (default: ./public/r, the local build)
+// Usage: node scripts/release/cli-smoke.mjs [--from <registry folder or url>]   (default: ./public/r, the local build)
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+// the folder that holds cli/: two levels up here, one level up in the public repo (scripts/cli-smoke.mjs)
+const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
+const root = ["..", "../.."].map((up) => path.resolve(here, up)).find((dir) => fs.existsSync(path.join(dir, "cli", "package.json")));
 const i = process.argv.indexOf("--from");
 const from = i > 0 ? process.argv[i + 1] : path.join(root, "public", "r");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "clui-smoke-"));

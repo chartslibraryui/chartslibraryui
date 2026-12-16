@@ -1,5 +1,5 @@
 "use client";
-// core/frame.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/frame.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import {
   Component,
@@ -285,7 +285,9 @@ export function useActiveIndex(
     announce?: (i: number) => string;
   } = {},
 ) {
-  const [active, setLocal] = useState<number | null>(null);
+  const [storedActive, setLocal] = useState<number | null>(null);
+  const active = storedActive !== null && storedActive >= 0 && storedActive < count ? storedActive : null;
+  if (active !== storedActive) setLocal(active);
   const onSelect = useSelectHandler();
   const cols = opts.columns;
   // hover sync: charts with the same syncId follow each other, matched by label (e.g. the same month), else index
@@ -497,6 +499,9 @@ class ChartBoundary extends Component<{ height: number; failedLabel: string; chi
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
     if (typeof console !== "undefined") console.error("[chart] render failed", error, info.componentStack);
+  }
+  componentDidUpdate(previous: Readonly<typeof this.props>) {
+    if (this.state.error && previous.children !== this.props.children) this.setState({ error: null });
   }
   render() {
     if (this.state.error)

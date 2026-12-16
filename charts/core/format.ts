@@ -1,5 +1,5 @@
 export {};
-// core/format.ts · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/format.ts · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Number and date formatting shared by every chart: axes, tooltips, labels, legends, tables and KPI tiles.
  *
@@ -132,11 +132,12 @@ function magnitudesOf(locale = "en-US"): Magnitude[] {
   list = [];
   try {
     const f = new Intl.NumberFormat(locale, { notation: "compact", compactDisplay: "short", maximumFractionDigits: 0 });
+    const one = new Intl.NumberFormat(locale).format(1);
     for (let p = 12; p >= 3; p--) {
       const parts = f.formatToParts(10 ** p);
       const at = parts.findIndex((x) => x.type === "compact");
       const int = parts.filter((x) => x.type === "integer").map((x) => x.value).join("");
-      if (at < 0 || int !== "1") continue;
+      if (at < 0 || int !== one) continue;
       const lastNum = parts.reduce((k, x, i) => (x.type === "integer" ? i : k), -1);
       const suffix = parts.slice(lastNum + 1, at + 1).map((x) => x.value).join("");
       if (suffix.trim()) list.push({ divisor: 10 ** p, suffix });
@@ -215,11 +216,14 @@ function intlFormat(
   suffix: string,
   trim: boolean,
   significant?: number,
+  signed = false,
 ): string {
   const locale = spec.locale ?? "en-US";
   const opts: Intl.NumberFormatOptions = significant
     ? { maximumSignificantDigits: significant }
     : { minimumFractionDigits: trim ? 0 : decimals, maximumFractionDigits: decimals };
+  // Use the rounded value and localized digits when deciding whether to show a sign.
+  if (signed || scaled < 0) opts.signDisplay = "exceptZero";
   if (spec.kind === "currency") {
     opts.style = "currency";
     opts.currency = spec.currency ?? "USD";
@@ -276,16 +280,12 @@ export function formatValue(value: number | null | undefined, input?: FormatInpu
   // Very small non-zero values must not collapse to "0".
   const tiny = display !== 0 && Math.abs(display) < 0.5 * 10 ** -decimals && spec.decimals === undefined;
   let text = tiny
-    ? intlFormat(display, spec, decimals, mag.suffix, true, 2)
-    : intlFormat(display, spec, decimals, mag.suffix, !!options.trim);
-
-  // Normalise "−0" / "−0.0"
-  if (!/[1-9]/.test(text)) text = text.replace(MINUS, "");
+    ? intlFormat(display, spec, decimals, mag.suffix, true, 2, signed)
+    : intlFormat(display, spec, decimals, mag.suffix, !!options.trim, undefined, signed);
 
   if (spec.kind === "percent") text += "%";
   if (spec.kind === "pp") text = appendUnit(text, "pp");
   text = appendUnit(text, spec.unit);
-  if (signed && value > 0 && /[1-9]/.test(text)) text = `+${text}`;
   return text;
 }
 

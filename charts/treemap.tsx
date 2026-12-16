@@ -1,5 +1,5 @@
 "use client";
-// treemap.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// treemap.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -46,12 +46,10 @@ export function squarify(values: number[], box: Rect): Rect[] {
   const scale = (box.w * box.h) / total;
   let rect = { ...box };
   let row: { v: number; i: number }[] = [];
-  const worst = (r: { v: number }[], side: number) => {
-    const s = r.reduce((a, d) => a + d.v * scale, 0);
-    const max = Math.max(...r.map((d) => d.v * scale));
-    const min = Math.min(...r.map((d) => d.v * scale));
-    return Math.max((side * side * max) / (s * s), (s * s) / (side * side * min));
-  };
+  // Descending size order puts a row's largest and smallest tiles at its ends.
+  const worst = (sum: number, max: number, min: number, side: number) =>
+    Math.max((side * side * max) / (sum * sum), (sum * sum) / (side * side * min));
+  let rowArea = 0;
   const layoutRow = (r: { v: number; i: number }[]) => {
     const s = r.reduce((a, d) => a + d.v * scale, 0);
     if (rect.w >= rect.h) {
@@ -76,10 +74,15 @@ export function squarify(values: number[], box: Rect): Rect[] {
   };
   for (const d of order) {
     const side = Math.min(rect.w, rect.h);
-    if (row.length === 0 || worst([...row, d], side) <= worst(row, side)) row.push(d);
-    else {
+    const area = d.v * scale;
+    const largest = row.length ? row[0].v * scale : area;
+    if (!row.length || worst(rowArea + area, largest, area, side) <= worst(rowArea, largest, row[row.length - 1].v * scale, side)) {
+      row.push(d);
+      rowArea += area;
+    } else {
       layoutRow(row);
       row = [d];
+      rowArea = area;
     }
   }
   if (row.length) layoutRow(row);

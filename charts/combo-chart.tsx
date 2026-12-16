@@ -1,5 +1,5 @@
 "use client";
-// combo-chart.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// combo-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XLabels, YGrid, axisWidth } from "./core/axis";
@@ -103,13 +103,14 @@ function ComboInner(p: {
   const tH = p.overlay ? (plotBottom - plotTop) / 2 : avail * Math.max(0.2, Math.min(0.8, p.split));
   const panels = p.overlay
     ? [
-        { m: p.t, v: p.tv, y0: plotTop, y1: plotBottom, accent: true },
-        { m: p.b, v: p.bv, y0: plotTop, y1: plotBottom, accent: p.t.type === "bar" },
+        { m: p.t, v: p.tv, y0: plotTop, y1: plotBottom },
+        { m: p.b, v: p.bv, y0: plotTop, y1: plotBottom },
       ]
     : [
-        { m: p.t, v: p.tv, y0: plotTop, y1: plotTop + tH, accent: true },
-        { m: p.b, v: p.bv, y0: plotTop + tH + gapBetween, y1: plotBottom, accent: p.t.type === "bar" },
+        { m: p.t, v: p.tv, y0: plotTop, y1: plotTop + tH },
+        { m: p.b, v: p.bv, y0: plotTop + tH + gapBetween, y1: plotBottom },
       ];
+  const colors = [tokens.series(0), p.overlay && p.t.type === "bar" ? tokens.series(1) : p.t.type === "bar" ? tokens.series(0) : tokens.context];
   const scales = panels.map((pn) => {
     const isBar = pn.m.type === "bar";
     const { domain, ticks } = valueDomain(pn.v.filter((v): v is number => v !== null), { includeZero: isBar || !!pn.m.zero, ticks: Math.max(2, Math.floor((pn.y1 - pn.y0) / 40)) });
@@ -121,7 +122,10 @@ function ComboInner(p: {
   const right = width - (p.overlay ? axisWidth(scales[0].ticks.map(scales[0].f)) : 8);
   const band = bandScale(n, [left, right], { paddingInner: 0.35, paddingOuter: 0.15 });
   const cx = (i: number) => band(i) + band.bandwidth / 2;
-  const barW = Math.min(24, band.bandwidth);
+  const pairedBars = p.overlay && p.t.type === "bar" && p.b.type === "bar";
+  const barGap = pairedBars ? Math.min(2, band.bandwidth / 6) : 0;
+  const barW = Math.min(24, pairedBars ? (band.bandwidth - barGap) / 2 : band.bandwidth);
+  const drawOrder = p.overlay && !(p.t.type === "bar" && p.b.type === "line") ? [1, 0] : [0, 1];
   const onMove = (e: PointerEvent<SVGRectElement>) => setActive(band.indexAt(localPoint(e).x + left));
 
   return (
@@ -132,7 +136,7 @@ function ComboInner(p: {
             {[1, 0].map((k) => {
               const atLeft = k === 1;
               const label = panels[k].m.label;
-              const c = panels[k].accent ? tokens.series(0) : tokens.context;
+              const c = colors[k];
               const kx = atLeft ? 0 : width - textWidth(label, AXIS_FONT) - 16;
               return (
                 <g key={k}>
@@ -150,10 +154,10 @@ function ComboInner(p: {
             ))}
           </g>
         )}
-        {(p.overlay ? [1, 0] : [0, 1]).map((k) => {
+        {drawOrder.map((k) => {
           const pn = panels[k];
           const s = scales[k];
-          const c = pn.accent ? tokens.series(0) : tokens.context;
+          const c = colors[k];
           return (
             <g key={k}>
               {!p.overlay && (
@@ -167,7 +171,8 @@ function ComboInner(p: {
                     if (v === null) return null;
                     const y0 = s.sy(Math.max(0, v));
                     const h = Math.abs(s.sy(v) - s.sy(0));
-                    return <path key={i} d={barPath(cx(i) - barW / 2, y0, barW, h, 3, v >= 0 ? "up" : "down")} style={{ fill: c }} className={`clui-mark${active !== null && active !== i ? " clui-dim" : ""}`} />;
+                    const offset = pairedBars ? (k === 0 ? -1 : 1) * (barW + barGap) / 2 : 0;
+                    return <path key={i} d={barPath(cx(i) + offset - barW / 2, y0, barW, h, 3, v >= 0 ? "up" : "down")} style={{ fill: c }} className={`clui-mark${active !== null && active !== i ? " clui-dim" : ""}`} />;
                   })
                 : (() => {
                     const pts: MaybePoint[] = pn.v.map((v, i) => (v === null ? null : [cx(i), s.sy(v)]));
@@ -194,8 +199,8 @@ function ComboInner(p: {
           data={{
             title: String(rows[active]?.[p.x] ?? ""),
             rows: [
-              { label: p.t.label, value: formatValue(p.tv[active], p.t.format, { context: "tooltip" }), color: tokens.series(0), shape: p.t.type === "line" ? "line" : "square" },
-              { label: p.b.label, value: formatValue(p.bv[active], p.b.format, { context: "tooltip" }), color: p.t.type === "bar" ? tokens.series(0) : tokens.context, shape: p.b.type === "line" ? "line" : "square" },
+              { label: p.t.label, value: formatValue(p.tv[active], p.t.format, { context: "tooltip" }), color: colors[0], shape: p.t.type === "line" ? "line" : "square" },
+              { label: p.b.label, value: formatValue(p.bv[active], p.b.format, { context: "tooltip" }), color: colors[1], shape: p.b.type === "line" ? "line" : "square" },
             ],
           }}
         />

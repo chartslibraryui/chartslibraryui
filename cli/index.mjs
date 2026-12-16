@@ -10,7 +10,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 const DEFAULT_REGISTRY = process.env.CHARTSLIBRARYUI_REGISTRY || "https://chartslibraryui.com/r";
 const DEFAULT_DIR = "components/charts";
 const TARGET_PREFIX = "components/charts/";
@@ -79,7 +79,8 @@ function registryBase(from, cwd) {
 }
 
 /** Dependency references may be full URLs (hosted registry) or bare names (local registry). */
-export const refName = (ref) => (isUrl(ref) || ref.endsWith(".json") ? ref.split("/").pop().replace(/\.json$/, "") : ref);
+export const refName = (ref) =>
+  isUrl(ref) || ref.endsWith(".json") ? ref.split("/").pop().replace(/\.json$/, "") : ref.replace(/^@chartslibraryui\//, "");
 
 const SAFE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -132,7 +133,7 @@ export async function resolve(base, names) {
     for (const dep of item.registryDependencies ?? []) await visit(refName(dep), name);
     ordered.push(item);
   };
-  for (const n of names) await visit(n, null);
+  for (const n of names) await visit(refName(n), null);
   return ordered;
 }
 

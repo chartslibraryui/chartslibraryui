@@ -12,6 +12,8 @@ import { createRenderer, FORMATS } from "./render.mjs";
 
 const MAX_BODY = 5 * 1024 * 1024;
 
+const isLoopback = (host) => /^(localhost|127(\.\d+){3}|\[?::1\]?)$/i.test(host);
+
 /** Starts the server; resolves with { url, close() }. Options: port, host, bundle, pro, concurrency, timeoutMs. */
 export async function startServer({ port = 3999, host = "127.0.0.1", bundle, pro, font, concurrency = 4, timeoutMs = 30000, renderer } = {}) {
   const r = renderer ?? (await createRenderer({ bundle, pro, font }));
@@ -33,7 +35,14 @@ export async function startServer({ port = 3999, host = "127.0.0.1", bundle, pro
     res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
   };
 
+  // A web page must not be able to use this server: browsers add Origin, and a page that points its own domain at this
+  // computer (DNS rebinding) sends that domain as Host. Programs and curl do neither.
+  const local = isLoopback(host);
+  const refused = (req) =>
+    req.headers.origin !== undefined || (local && !isLoopback(String(req.headers.host ?? "").replace(/:\d+$/, "")));
+
   const server = http.createServer(async (req, res) => {
+    if (refused(req)) return send(res, 403, { error: "Requests from web pages are refused. Call this server from your backend." });
     const url = new URL(req.url ?? "/", "http://localhost");
     if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { ok: true });
     if (url.pathname !== "/render") return send(res, 404, { error: "Not found. POST /render or GET /health." });

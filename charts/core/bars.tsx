@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -178,6 +178,8 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   const partialIndex = partialFrom !== undefined ? ids.indexOf(String(partialFrom)) : -1;
   const forecastIndex = forecastFrom !== undefined ? ids.indexOf(String(forecastFrom)) : -1;
   const nameKey = highlightBy ?? x;
+  const highlightKey = String(highlight);
+  const idsKey = ids.join("|");
   const shownIssues = useMemo(
     () => [
       ...issues,
@@ -185,7 +187,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
       ...unmatchedNames("partialFrom", nameKey, partialFrom, ids),
       ...unmatchedNames("forecastFrom", nameKey, forecastFrom, ids),
     ],
-    [issues, nameKey, String(highlight), partialFrom, forecastFrom, ids.join("|")], // eslint-disable-line react-hooks/exhaustive-deps
+    [issues, nameKey, highlightKey, partialFrom, forecastFrom, idsKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // per category segments
@@ -504,9 +506,23 @@ function VerticalPlot(p: PlotP) {
                 const style = markStyle(p, i, fill);
                 const d = isOuter ? barPath(bx, y0, w, h, 4, up ? "up" : "down") : `M${bx},${y0}h${w}v${h}h${-w}Z`;
                 const dim = isDim(p, s, cats[i]);
-                return <path key={s.key} d={d} style={style} className={`clui-mark${dim ? " clui-dim" : ""}`} />;
+                return (
+                  <g key={s.key}>
+                    <path d={d} style={style} className={`clui-mark${dim ? " clui-dim" : ""}`} />
+                    {p.layout === "grouped" && p.labels === true && (
+                      <text
+                        x={bx + w / 2}
+                        y={Math.min(bottom - 4, Math.max(top + 9, yb + (up ? -5 : 13)))}
+                        textAnchor="middle"
+                        className="clui-label clui-halo"
+                      >
+                        {fmtLabel(s.raw ?? 0)}
+                      </text>
+                    )}
+                  </g>
+                );
               })}
-              {labelFits &&
+              {p.layout !== "grouped" && labelFits &&
                 (() => {
                   const total = cat.reduce((a, s) => a + (s.raw ?? 0), 0);
                   if (cat.every((s) => s.v === null)) return null;
@@ -563,7 +579,8 @@ function HorizontalPlot(p: PlotP) {
   const left = labelCol;
   const hasNeg = p.values.some((v) => v < 0);
   const showAxis = p.labels === false || p.layout === "grouped" || p.layout === "stacked100";
-  const labelRoom = showAxis ? 10 : 56;
+  const groupedLabels = p.layout === "grouped" && p.labels === true;
+  const labelRoom = showAxis && !groupedLabels ? 10 : 56;
   const right = width - labelRoom;
   const top = 4;
   const bottom = showAxis ? height - 22 : height - 4;
@@ -576,7 +593,7 @@ function HorizontalPlot(p: PlotP) {
   const xFmt = p.layout === "stacked100" ? { kind: "percent" as const, decimals: 0 } : p.format;
   const fmtTick = tickFormatter(xFmt, ticks);
   // with negative values, leave room for labels on the left of negative bars
-  const negRoom = hasNeg && !showAxis ? 52 : 0;
+  const negRoom = hasNeg && (!showAxis || groupedLabels) ? 52 : 0;
   const xs = linearScale(domain, [left + negRoom, right]);
   const band = bandScale(n, [top, bottom], { paddingInner: 0.3, paddingOuter: 0.1 });
   const groups = p.layout === "grouped" ? p.visible.length : 1;
@@ -633,7 +650,17 @@ function HorizontalPlot(p: PlotP) {
                 const fill = fillFor(p, s, cats[i]);
                 const d = isOuter ? barPath(x0, by, w, h, 4, rightward ? "right" : "left") : `M${x0},${by}h${w}v${h}h${-w}Z`;
                 const dim = isDim(p, s, cats[i]);
-                return <path key={s.key} d={d} style={markStyle(p, i, fill)} className={`clui-mark${dim ? " clui-dim" : ""}`} />;
+                return (
+                  <g key={s.key}>
+                    <path d={d} style={markStyle(p, i, fill)} className={`clui-mark${dim ? " clui-dim" : ""}`} />
+                    {groupedLabels && (
+                      <text x={xb + (rightward ? 6 : -6)} y={by + h / 2} dy="0.32em"
+                        textAnchor={rightward ? "start" : "end"} className="clui-label">
+                        {fmtLabel(s.raw ?? 0)}
+                      </text>
+                    )}
+                  </g>
+                );
               })}
               {!showAxis && cat.some((s) => s.v !== null) && (
                 <text

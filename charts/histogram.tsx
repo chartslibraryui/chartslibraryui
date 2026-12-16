@@ -1,5 +1,5 @@
 "use client";
-// histogram.tsx · ChartslibraryUI 1.8.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// histogram.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { XLabels, YGrid, axisWidth } from "./core/axis";
@@ -36,8 +36,11 @@ interface Bin {
   count: number;
 }
 
+const MAX_BINS = 1000;
+
 export function binValues(values: number[], opts: { bins?: number; binWidth?: number }): Bin[] {
-  if (!values.length) return [];
+  if (!values.length || (opts.binWidth !== undefined && (!Number.isFinite(opts.binWidth) || opts.binWidth <= 0))
+    || (opts.bins !== undefined && (!Number.isSafeInteger(opts.bins) || opts.bins <= 0 || opts.bins > MAX_BINS))) return [];
   const sorted = [...values].sort((a, b) => a - b);
   const lo = sorted[0];
   const hi = sorted[sorted.length - 1];
@@ -62,6 +65,7 @@ export function binValues(values: number[], opts: { bins?: number; binWidth?: nu
   }
   const start = Math.floor(lo / width) * width;
   const count = Math.max(1, Math.ceil((hi - start) / width + 1e-9) + (hi === start ? 1 : 0));
+  if (!Number.isFinite(start) || !Number.isFinite(count) || count > MAX_BINS) return [];
   // Round away float noise (0.1 * 3 = 0.30000000000000004) so edges read cleanly in the table and CSV.
   const edge = (i: number) => Number((start + i * width!).toPrecision(12));
   const bins: Bin[] = Array.from({ length: count }, (_, i) => ({ x0: edge(i), x1: edge(i + 1), count: 0 }));
@@ -104,6 +108,14 @@ export function Histogram({ data, value, bins: binCount, binWidth, format: forma
   }, [data, value]);
 
   const bins = useMemo(() => binValues(values, { bins: binCount, binWidth }), [values, binCount, binWidth]);
+  let binError: Issue | undefined;
+  if (binWidth !== undefined && (!Number.isFinite(binWidth) || binWidth <= 0)) {
+    binError = { level: "error", message: "binWidth must be a positive, finite number." };
+  } else if (binCount !== undefined && (!Number.isSafeInteger(binCount) || binCount <= 0)) {
+    binError = { level: "error", message: "bins must be a positive integer." };
+  } else if ((binCount ?? 0) > MAX_BINS || (values.length > 0 && bins.length === 0)) {
+    binError = { level: "error", message: `Too many bins or unrepresentable bin edges. Use fewer than ${MAX_BINS + 1} bins or increase binWidth.` };
+  }
   const sorted = useMemo(() => [...values].sort((a, b) => a - b), [values]);
   const mark = marker === "none" || !values.length ? null : marker === "mean" ? values.reduce((a, b) => a + b, 0) / values.length : quantile(sorted, 0.5);
 
@@ -121,7 +133,7 @@ export function Histogram({ data, value, bins: binCount, binWidth, format: forma
   )} (${peak.count}).${mark !== null ? ` ${marker} ${formatValue(mark, format)}.` : ""}`;
 
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}>
+    <ChartFrame {...frame} height={height} issues={binError ? [...issues, binError] : issues} table={table} summary={summary}>
       {({ width }) => <HistPlot width={width} height={height} bins={bins} format={format} mark={mark} markLabel={marker} countLabel={countLabel} />}
     </ChartFrame>
   );
