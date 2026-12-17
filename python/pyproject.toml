@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "chartslibraryui"
-version = "0.1.0"
+version = "0.2.0"
 description = "Interactive charts for Python notebooks, Streamlit and offline HTML"
 readme = "README.md"
 requires-python = ">=3.10"
