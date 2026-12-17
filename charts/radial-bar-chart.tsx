@@ -1,5 +1,5 @@
 "use client";
-// radial-bar-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// radial-bar-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -144,7 +144,7 @@ function Plot(p: { width: number; height: number; rings: Ring[]; format?: Format
         })}
       </svg>
       {active !== null && rings[active] && (
-        <ChartTooltip
+        <ChartTooltip row={rings[active]?.row}
           x={cx + (R - active * step) * Math.sin(SWEEP * rings[active].share)}
           y={cy - (R - active * step) * Math.cos(SWEEP * rings[active].share)}
           width={width}

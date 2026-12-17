@@ -1,5 +1,5 @@
 "use client";
-// likert-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// likert-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
@@ -219,7 +219,7 @@ function Plot(p: { width: number; height: number; items: Item[]; names: string[]
         <rect x={0} y={top} width={width} height={Math.max(0, bottom - top)} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {active !== null && items[active] && (
-        <ChartTooltip x={x(0)} y={band(active) + band.bandwidth / 2} width={width} height={height} data={{ title: items[active].name, rows: tip(items[active]) }} />
+        <ChartTooltip row={items[active]?.row} x={x(0)} y={band(active) + band.bandwidth / 2} width={width} height={height} data={{ title: items[active].name, rows: tip(items[active]) }} />
       )}
     </>
   );

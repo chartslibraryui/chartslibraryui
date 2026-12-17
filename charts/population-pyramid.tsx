@@ -1,5 +1,5 @@
 "use client";
-// population-pyramid.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// population-pyramid.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
@@ -201,7 +201,7 @@ function Plot(p: {
         <rect x={0} y={top} width={width} height={Math.max(0, bottom - top)} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {a && (
-        <ChartTooltip
+        <ChartTooltip row={a.row}
           x={cx}
           y={band(active!) + band.bandwidth / 2}
           width={width}

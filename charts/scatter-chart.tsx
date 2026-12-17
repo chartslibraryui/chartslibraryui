@@ -1,5 +1,5 @@
 "use client";
-// scatter-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// scatter-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid, YGrid, axisWidth } from "./core/axis";
@@ -204,6 +204,7 @@ export function ScatterChart({
     >
       {({ width }) => (
         <ScatterPlot
+          sourceRows={data}
           {...{
             width,
             height,
@@ -255,6 +256,7 @@ function ScatterPlot(p: {
   width: number;
   height: number;
   points: Pt[];
+  sourceRows: Row[];
   colorOf: (g: string) => string;
   xFormat?: FormatInput;
   yFormat?: FormatInput;
@@ -541,7 +543,7 @@ function ScatterPlot(p: {
         />
       </svg>
       {activePt && (
-        <ChartTooltip
+        <ChartTooltip row={p.sourceRows[activePt.i]}
           x={sx(activePt.x)}
           y={sy(activePt.y)}
           width={width}

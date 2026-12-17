@@ -1,15 +1,17 @@
 "use client";
-// stacked-bar-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// stacked-bar-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import type { Row } from "./core/data";
 import type { ReactElement } from "react";
 import { BarsChart, type BarChartBaseProps } from "./core/bars";
 
-export interface StackedBarChartProps<T extends object = Row> extends BarChartBaseProps<T> {
+export interface StackedBarChartProps<T extends object = Row> extends Omit<BarChartBaseProps<T>, "pointRanges"> {
   /** "vertical" bars (default) or "horizontal" bars for long category names. */
   orientation?: "vertical" | "horizontal";
   /** Show each category as 100% (composition, not size). */
   normalize?: boolean;
+  /** Mark the signed net of the visible series and report it in the tooltip and exports. Requires value stacks. */
+  showNet?: boolean;
 }
 
 /**

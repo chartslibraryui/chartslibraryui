@@ -1,5 +1,5 @@
 "use client";
-// sunburst-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// sunburst-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -27,6 +27,7 @@ export interface SunburstChartProps<T extends object = Row> extends FrameProps<T
 }
 
 interface Node {
+  row?: Row;
   name: string;
   value: number;
   depth: number;
@@ -38,6 +39,7 @@ interface Node {
 }
 
 interface Tree {
+  row?: Row;
   name: string;
   value: number;
   order: number;
@@ -88,9 +90,9 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
         const name = raw === null || raw === undefined || String(raw).trim() === "" ? "(blank)" : String(raw);
         let child = node.children.get(name);
         if (!child) {
-          child = { name, value: 0, order: order++, children: new Map() };
+          child = { row: r, name, value: 0, order: order++, children: new Map() };
           node.children.set(name, child);
-        }
+        } else child.row = undefined;
         child.value += n.value;
         node = child;
       }
@@ -107,7 +109,7 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
         const span = t.value > 0 ? (a1 - a0) * (c.value / t.value) : 0;
         const s = depth === 0 ? i : slot;
         const idx = nodes.length;
-        nodes.push({ name: c.name, value: c.value, depth, parent, path: [...path, c.name], slot: s, a0: a, a1: a + span });
+        nodes.push({ row: c.row, name: c.name, value: c.value, depth, parent, path: [...path, c.name], slot: s, a0: a, a1: a + span });
         walk(c, depth + 1, a, a + span, idx, s, [...path, c.name]);
         a += span;
       });
@@ -247,7 +249,7 @@ function Rings(p: { width: number; height: number; nodes: Node[]; total: number;
         </g>
       </svg>
       {a && (
-        <ChartTooltip
+        <ChartTooltip row={a.row}
           x={centroid(a).x}
           y={centroid(a).y}
           width={width}

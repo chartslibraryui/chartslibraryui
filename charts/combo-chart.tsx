@@ -1,5 +1,5 @@
 "use client";
-// combo-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// combo-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XLabels, YGrid, axisWidth } from "./core/axis";
@@ -191,7 +191,7 @@ function ComboInner(p: {
         <rect x={left} y={0} width={Math.max(0, right - left)} height={plotBottom} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {active !== null && (
-        <ChartTooltip
+        <ChartTooltip row={rows[active]}
           x={cx(active)}
           y={plotTop + tH}
           width={width}

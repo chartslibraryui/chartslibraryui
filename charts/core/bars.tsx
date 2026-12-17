@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -10,8 +10,8 @@ import { useId, useMemo, type PointerEvent } from "react";
 import { PatternDefs, patternBackground, patternFill } from "./patterns";
 import { AXIS_FONT, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels, type LabelMode } from "./axis";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf, type Favorable } from "./color";
-import { checkRows, column, unmatchedNames, type Issue, type Row } from "./data";
-import { formatValue, labelFormatter, localeOf, tickFormatter, type FormatInput } from "./format";
+import { checkRows, column, parseDate, unmatchedNames, type Issue, type Row } from "./data";
+import { formatDate, formatValue, labelFormatter, localeOf, tickFormatter, type FormatInput } from "./format";
 import {
   ChartFrame,
   ChartTooltip,
@@ -30,7 +30,8 @@ import { textWidth, truncate } from "./text";
 import { normalizeSeries, type Reference, type SeriesInput } from "./series";
 import type { ChartWords } from "./words";
 import { useWords } from "./words";
-import { useFormat } from "./provider";
+import { useFormat, useLocale } from "./provider";
+import { preparePointRanges, rangeTable, rangeTooltip, RangeWhisker, type PointRanges, type PreparedRanges } from "./point-ranges";
 
 export interface BarChartBaseProps<T extends object = Row> extends FrameProps<T> {
   data: T[];
@@ -59,6 +60,8 @@ export interface BarChartBaseProps<T extends object = Row> extends FrameProps<T>
   /** Categories that are forecasts; drawn hollow and marked. */
   forecastFrom?: string;
   references?: Reference[];
+  /** Absolute lower and upper row keys by series key, for single or grouped bars. */
+  pointRanges?: PointRanges;
   /** Colour bars by sign using `favorable` (diverging bars). */
   colorBySign?: boolean;
   favorable?: Favorable;
@@ -87,7 +90,7 @@ export type BarLayout = "single" | "grouped" | "stacked" | "stacked100";
 
 const GAP = 2;
 
-type BarsProps = BarChartBaseProps & { layout: BarLayout; orientation: "vertical" | "horizontal"; summaryName?: string };
+type BarsProps = BarChartBaseProps & { layout: BarLayout; orientation: "vertical" | "horizontal"; summaryName?: string; showNet?: boolean };
 
 export function BarsChart({ drilldown, ...props }: BarsProps) {
   const L = useWords(props.words);
@@ -122,6 +125,8 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
     partialFrom,
     forecastFrom,
     references = [],
+    pointRanges,
+    showNet = false,
     colorBySign = false,
     favorable = "up",
     legend,
@@ -156,9 +161,25 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
     const cols = Object.fromEntries(keys.map((k) => [k, column(rows, k).values]));
     if (rows.length > 300)
       issues.push({ level: "warning", message: `${rows.length} bars are too many to read (each is a few pixels wide or less). Aggregate the categories, or use a line chart.` });
-    return { issues, rows, cols };
+    const parsed = rows.length >= 16
+      ? rows.map((row) => {
+          const value = row?.[x];
+          return value instanceof Date || (typeof value === "string" && /^\d{4}[-/]\d{2}(?:[-/T ]|$)/.test(value.trim()))
+            ? parseDate(value)
+            : null;
+        })
+      : [];
+    const dates = parsed.length && parsed.every((t, i): t is number => t !== null && (i === 0 || t >= (parsed[i - 1] ?? Infinity)))
+      ? parsed
+      : null;
+    return { issues, rows, cols, dates };
   }, [data, x, keySig, sort, layout]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { issues, rows, cols } = prep;
+  const { issues, rows, cols, dates } = prep;
+  const netOn = showNet && layout === "stacked";
+  const { bySeries: ranges, issues: rangeIssues } = useMemo(
+    () => preparePointRanges(rows, series, stacked ? undefined : pointRanges),
+    [rows, series, stacked, pointRanges],
+  );
   const n = rows.length;
   const cats = rows.map((r) => String(r?.[x] ?? ""));
 
@@ -183,11 +204,14 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   const shownIssues = useMemo(
     () => [
       ...issues,
+      ...rangeIssues,
+      ...(pointRanges && stacked ? [{ level: "warning" as const, message: "Point ranges need single or grouped bars." }] : []),
+      ...(showNet && layout === "stacked100" ? [{ level: "warning" as const, message: "Net markers need a value axis. Turn off 100% normalization to show them." }] : []),
       ...unmatchedNames("highlight", nameKey, highlight, ids),
       ...unmatchedNames("partialFrom", nameKey, partialFrom, ids),
       ...unmatchedNames("forecastFrom", nameKey, forecastFrom, ids),
     ],
-    [issues, nameKey, highlightKey, partialFrom, forecastFrom, idsKey], // eslint-disable-line react-hooks/exhaustive-deps
+    [issues, rangeIssues, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // per category segments
@@ -216,7 +240,13 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   }, [rows, cols, visibleSig, layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const values: number[] = [];
-  for (const cat of segs) for (const s of cat) if (s.v !== null) values.push(s.a, s.b);
+  for (const [i, cat] of segs.entries()) for (const s of cat) {
+    if (s.v === null) continue;
+    values.push(s.a, s.b);
+    const interval = ranges.get(s.key)?.points[i]?.interval;
+    if (interval) values.push(interval[0], interval[1]);
+  }
+  const nets = netOn ? segs.map((cat) => netValue(cat.map((s) => s.raw))) : null;
   for (const r of references) {
     values.push(r.value);
     if (r.to !== undefined) values.push(r.to);
@@ -233,17 +263,24 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
     );
   }
 
+  if (netOn && legend !== false) legendItems.push({ key: "__net", label: L.net, color: "var(--clui-ink)", shape: "line", fixed: true });
+
+  const boundsTable = rangeTable(ranges, L, () => format);
   const fmtTable = (v: unknown) => formatValue(v as number, format, { context: "table" });
   const table = {
     columns: [
       { key: "__x", label: x },
       ...series.map((s) => ({ key: s.key, label: s.label!, align: "right" as const, format: fmtTable })),
-      ...(stacked && series.length > 1 ? [{ key: "__total", label: L.total, align: "right" as const, format: fmtTable }] : []),
+      ...boundsTable.columns,
+      ...(netOn || (stacked && series.length > 1)
+        ? [{ key: "__total", label: netOn ? L.net : L.total, align: "right" as const, format: fmtTable }]
+        : []),
     ],
     rows: rows.map((r, i) => ({
       __x: cats[i],
       ...Object.fromEntries(series.map((s) => [s.key, cols[s.key][i]])),
-      __total: series.reduce((a, s) => a + (cols[s.key][i] ?? 0), 0),
+      __total: netOn ? netValue(series.map((s) => cols[s.key][i])) : series.reduce((a, s) => a + (cols[s.key][i] ?? 0), 0),
+      ...boundsTable.cells(i),
     })),
   };
 
@@ -271,7 +308,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
       vals[maxI] === vals[minI]
         ? `${what} is the same in every category (${fmt(vals[maxI])}).`
         : `${what} is highest for ${cats[maxI]} (${fmt(vals[maxI])}) and lowest for ${cats[minI]} (${fmt(vals[minI])}).`;
-    return `${summaryName ?? "Bar chart"} of ${series.map((s) => s.label).join(", ")} across ${n} categories. ${extremes} Use arrow keys to read values.`;
+    return `${summaryName ?? "Bar chart"} of ${series.map((s) => s.label).join(", ")} across ${n} categories. ${extremes}${netOn ? " A marker shows the signed net of the visible series." : ""} Use arrow keys to read values.`;
   })();
 
   return (
@@ -292,7 +329,10 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
           height,
           n,
           cats,
+          dates,
           rows,
+          nets,
+          ranges,
           segs,
           values,
           visible,
@@ -332,6 +372,9 @@ interface PlotP {
   height: number;
   n: number;
   cats: string[];
+  dates: number[] | null;
+  nets: (number | null)[] | null;
+  ranges: PreparedRanges;
   rows: Row[];
   segs: Seg[][];
   values: number[];
@@ -363,6 +406,41 @@ function fillFor(p: PlotP, seg: Seg, cat: string) {
 const isDim = (p: PlotP, s: Seg, cat: string) =>
   (p.focus !== null && p.focus !== s.key) || (!!p.hl && !p.hl.has(cat) && p.visible.length > 1 && !p.colorBySign);
 
+function netValue(parts: (number | null)[]) {
+  if (!parts.length || parts.some((v) => v === null)) return null;
+  return parts.reduce<number>((sum, v) => sum + (v ?? 0), 0);
+}
+
+/** Bars have equal category spacing. Mark the first observation in each UTC period, or evenly spaced days on short spans. */
+function calendarLabels(dates: number[], room: number, locale?: string) {
+  const first = new Date(dates[0]);
+  const last = new Date(dates[dates.length - 1]);
+  const monthCount = (last.getUTCFullYear() - first.getUTCFullYear()) * 12 + last.getUTCMonth() - first.getUTCMonth() + 1;
+  const year = monthCount > Math.max(12, room / 45);
+  const labels: { i: number; text: string }[] = [];
+  let previous = "";
+  dates.forEach((time, i) => {
+    const d = new Date(time);
+    const period = year ? String(d.getUTCFullYear()) : d.getUTCFullYear() + "-" + d.getUTCMonth();
+    if (period === previous) return;
+    previous = period;
+    labels.push({ i, text: formatDate(time, year ? "year" : "month", "short", locale) });
+  });
+  if (labels.length > 2) return labels;
+  // A few weeks of bars: month names alone would hide which day is which. Several bars a day keep their own labels.
+  if (dates.some((time, i) => i > 0 && Math.floor(time / 864e5) === Math.floor(dates[i - 1] / 864e5))) return null;
+  const every = Math.max(1, Math.ceil((dates.length * 52) / Math.max(52, room)));
+  return dates.flatMap((time, i) => (i % every ? [] : [{ i, text: formatDate(time, "day", "short", locale) }]));
+}
+
+function NetMarker({ x, y, half, horizontal }: { x: number; y: number; half: number; horizontal?: boolean }) {
+  const line = { x1: x - (horizontal ? 0 : half), x2: x + (horizontal ? 0 : half), y1: y - (horizontal ? half : 0), y2: y + (horizontal ? half : 0) };
+  return <g className="clui-net-mark" aria-hidden>
+    <line {...line} style={{ stroke: "var(--clui-surface)" }} strokeWidth={4} />
+    <line {...line} style={{ stroke: "var(--clui-ink)" }} strokeWidth={2} />
+  </g>;
+}
+
 function tooltipFor(p: PlotP, i: number, L: ChartWords) {
   const rows: TooltipRow[] = p.segs[i].map((s) => ({
     label: p.visible[s.j].label ?? s.key,
@@ -372,18 +450,19 @@ function tooltipFor(p: PlotP, i: number, L: ChartWords) {
     color: fillFor(p, s, p.cats[i]),
     shape: "square",
   }));
-  if (p.stacked && p.visible.length > 1) {
+  if (p.stacked && (p.nets || p.visible.length > 1)) {
     rows.reverse();
     rows.push({
-      label: L.total,
+      label: p.nets ? L.net : L.total,
       value: formatValue(
-        p.segs[i].reduce((a, s) => a + (s.raw ?? 0), 0),
+        p.nets ? p.nets[i] : p.segs[i].reduce((a, s) => a + (s.raw ?? 0), 0),
         p.format,
         { context: "tooltip" },
       ),
       strong: true,
     });
   }
+  for (const s of p.visible) rows.push(...rangeTooltip(p.ranges.get(s.key), i, L, p.format));
   const tags = [
     p.partialIndex >= 0 && i >= p.partialIndex ? "Partial period" : null,
     p.forecastIndex >= 0 && i >= p.forecastIndex ? L.forecast : null,
@@ -406,6 +485,7 @@ function markStyle(p: PlotP, i: number, fill: string) {
 
 function VerticalPlot(p: PlotP) {
   const L = useWords();
+  const locale = useLocale(p.format);
   const fmtLabel = labelFmt(p);
   const { width, height, n, cats } = p;
   const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
@@ -421,13 +501,17 @@ function VerticalPlot(p: PlotP) {
   const right = width - 8;
   const hasMarkerRow = p.partialIndex >= 0 || p.forecastIndex >= 0;
   const top = hasMarkerRow ? 22 : 16;
-  const plan = planXLabels(cats, ((right - left) / Math.max(1, n + 0.15)), p.labelMode);
-  const bottom = height - 24 - plan.extra;
+  const step = (right - left) / Math.max(1, n);
+  const calendar = p.dates ? calendarLabels(p.dates, right - left, locale) : null;
+  const plan = calendar ? undefined : planXLabels(cats, ((right - left) / Math.max(1, n + 0.15)), p.labelMode);
+  const bottom = height - 24 - (plan?.extra ?? 0);
   const y = linearScale(domain, [bottom, top]);
-  const band = bandScale(n, [left, right], { paddingInner: 0.3, paddingOuter: 0.15 });
-  const groups = p.layout === "grouped" ? p.visible.length : 1;
-  const groupW = Math.min(band.bandwidth, p.maxBarSize * groups + GAP * (groups - 1));
-  const barW = Math.max(1, (groupW - GAP * (groups - 1)) / groups);
+  const padding = calendar ? Math.min(0.3, Math.max(0.06, step / 40)) : 0.3;
+  const band = bandScale(n, [left, right], { paddingInner: padding, paddingOuter: padding / 2 });
+  const groups = Math.max(1, p.layout === "grouped" ? p.visible.length : 1);
+  const gap = calendar ? Math.min(GAP, band.bandwidth / groups / 4) : GAP;
+  const groupW = Math.min(band.bandwidth, p.maxBarSize * groups + gap * (groups - 1));
+  const barW = Math.max(calendar ? 0 : 1, (groupW - gap * (groups - 1)) / groups);
   const zeroY = y(0);
 
   const mixedSigns = p.stacked && p.segs.some((cat) => cat.some((s) => (s.v ?? 0) < 0) && cat.some((s) => (s.v ?? 0) > 0));
@@ -451,11 +535,13 @@ function VerticalPlot(p: PlotP) {
         {p.patternId && <PatternDefs id={p.patternId} colors={p.patternColors} />}
         <YGrid ticks={ticks} y={y} x0={left} x1={right} format={fmtTick} />
         <XLabels
-          positions={cats.map((_, i) => band(i) + band.bandwidth / 2)}
-          labels={cats}
+          positions={calendar ? calendar.map(({ i }) => band(i) + band.bandwidth / 2) : cats.map((_, i) => band(i) + band.bandwidth / 2)}
+          labels={calendar ? calendar.map(({ text }) => text) : cats}
           y={bottom + 17}
           plan={plan}
-          maxLabelWidth={Math.max(40, band.step * 3)}
+          maxLabelWidth={calendar ? 120 : Math.max(40, band.step * 3)}
+          ticks={!!calendar}
+          tickTop={bottom}
           anchorEnds
           x0={left - 8}
           x1={width}
@@ -482,8 +568,8 @@ function VerticalPlot(p: PlotP) {
           return (
             <g key={i}>
               {cat.map((s) => {
-                if (s.v === null || s.a === s.b) return null;
-                const bx = p.layout === "grouped" ? cx + s.j * (barW + GAP) : cx;
+                if (s.v === null || (s.a === s.b && !p.ranges.get(s.key)?.points[i]?.interval)) return null;
+                const bx = p.layout === "grouped" ? cx + s.j * (barW + gap) : cx;
                 const w = p.layout === "grouped" ? barW : groupW;
                 const ya = y(s.a);
                 const yb = y(s.b);
@@ -504,12 +590,13 @@ function VerticalPlot(p: PlotP) {
                 h = Math.max(h, s.v !== 0 ? 1 : 0);
                 const fill = fillFor(p, s, cats[i]);
                 const style = markStyle(p, i, fill);
+                const bounds = p.ranges.get(s.key)?.points[i]?.interval;
                 const d = isOuter ? barPath(bx, y0, w, h, 4, up ? "up" : "down") : `M${bx},${y0}h${w}v${h}h${-w}Z`;
                 const dim = isDim(p, s, cats[i]);
                 return (
                   <g key={s.key}>
-                    <path d={d} style={style} className={`clui-mark${dim ? " clui-dim" : ""}`} />
-                    {p.layout === "grouped" && p.labels === true && (
+                    {s.a !== s.b && <path d={d} style={style} className={`clui-mark${dim ? " clui-dim" : ""}`} />}
+                    {p.layout === "grouped" && p.labels === true && s.a !== s.b && (
                       <text
                         x={bx + w / 2}
                         y={Math.min(bottom - 4, Math.max(top + 9, yb + (up ? -5 : 13)))}
@@ -519,6 +606,7 @@ function VerticalPlot(p: PlotP) {
                         {fmtLabel(s.raw ?? 0)}
                       </text>
                     )}
+                    {bounds && <RangeWhisker center={bx + w / 2} a={y(bounds[0])} b={y(bounds[1])} cap={Math.min(5, w / 2)} />}
                   </g>
                 );
               })}
@@ -538,6 +626,7 @@ function VerticalPlot(p: PlotP) {
           );
         })}
         <line x1={left} x2={right} y1={Math.round(zeroY) + 0.5} y2={Math.round(zeroY) + 0.5} style={{ stroke: "var(--clui-axis)" }} />
+        {p.nets?.map((net, i) => net === null ? null : <NetMarker key={i} x={band(i) + band.bandwidth / 2} y={y(net)} half={Math.min(8, groupW / 2)} />)}
         {p.references.map((r, i) => (
           r.to !== undefined ? (
             <RefBand key={i} y0={y(r.value)} y1={y(r.to)} x0={left} x1={right} label={r.label} />
@@ -557,7 +646,7 @@ function VerticalPlot(p: PlotP) {
         />
       </svg>
       {active !== null && (
-        <ChartTooltip
+        <ChartTooltip row={p.rows[active]}
           x={band(active) + band.bandwidth / 2}
           y={y(Math.max(0, ...p.segs[active].map((s) => s.b)))}
           width={width}
@@ -571,14 +660,18 @@ function VerticalPlot(p: PlotP) {
 
 function HorizontalPlot(p: PlotP) {
   const L = useWords();
+  const locale = useLocale(p.format);
   const fmtLabel = labelFmt(p);
   const { width, height, n, cats } = p;
   const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
   // the label column takes what the longest label needs, up to half a narrow chart (a little less on wide ones)
-  const labelCol = Math.min(Math.max(...cats.map((c) => textWidth(c, AXIS_FONT)), 20) + 16, Math.max(96, width * (width < 560 ? 0.5 : 0.42)));
+  const calendar = p.dates ? calendarLabels(p.dates, height, locale) : null;
+  const labels = calendar ? calendar.map(({ text }) => text) : cats;
+  const labelWidth = labels.reduce((w, c) => Math.max(w, textWidth(c, AXIS_FONT)), 20);
+  const labelCol = Math.min(labelWidth + 16, Math.max(96, width * (width < 560 ? 0.5 : 0.42)));
   const left = labelCol;
   const hasNeg = p.values.some((v) => v < 0);
-  const showAxis = p.labels === false || p.layout === "grouped" || p.layout === "stacked100";
+  const showAxis = p.labels === false || p.layout === "grouped" || p.layout === "stacked100" || p.ranges.size > 0;
   const groupedLabels = p.layout === "grouped" && p.labels === true;
   const labelRoom = showAxis && !groupedLabels ? 10 : 56;
   const right = width - labelRoom;
@@ -595,10 +688,18 @@ function HorizontalPlot(p: PlotP) {
   // with negative values, leave room for labels on the left of negative bars
   const negRoom = hasNeg && (!showAxis || groupedLabels) ? 52 : 0;
   const xs = linearScale(domain, [left + negRoom, right]);
-  const band = bandScale(n, [top, bottom], { paddingInner: 0.3, paddingOuter: 0.1 });
-  const groups = p.layout === "grouped" ? p.visible.length : 1;
-  const groupH = Math.min(band.bandwidth, p.maxBarSize * groups + GAP * (groups - 1));
-  const barH = Math.max(1, (groupH - GAP * (groups - 1)) / groups);
+  const padding = calendar ? Math.min(0.3, Math.max(0.06, (bottom - top) / Math.max(1, n) / 40)) : 0.3;
+  const band = bandScale(n, [top, bottom], { paddingInner: padding, paddingOuter: 0.1 });
+  const groups = Math.max(1, p.layout === "grouped" ? p.visible.length : 1);
+  const gap = calendar ? Math.min(GAP, band.bandwidth / groups / 4) : GAP;
+  const groupH = Math.min(band.bandwidth, p.maxBarSize * groups + gap * (groups - 1));
+  const barH = Math.max(calendar ? 0 : 1, (groupH - gap * (groups - 1)) / groups);
+  const labelRows = calendar
+    ? calendar.reduce<{ i: number; text: string }[]>((kept, label) => {
+        if (!kept.length || (label.i - kept[kept.length - 1].i) * band.step >= AXIS_FONT + 4) kept.push(label);
+        return kept;
+      }, [])
+    : cats.map((text, i) => ({ i, text }));
   const zeroX = xs(0);
   const onMove = (e: PointerEvent<SVGRectElement>) => setActive(band.indexAt(localPoint(e).y));
 
@@ -610,10 +711,10 @@ function HorizontalPlot(p: PlotP) {
         {active !== null && (
           <rect x={0} y={band(active) - (band.step - band.bandwidth) / 2} width={width} height={band.step} style={{ fill: "var(--clui-grid)", opacity: 0.6 }} />
         )}
-        {cats.map((c, i) => (
+        {labelRows.map(({ i, text }) => (
           <text key={i} x={left - 10} y={band(i) + band.bandwidth / 2} dy="0.32em" textAnchor="end" className="clui-tick" style={{ fill: "var(--clui-ink)" }}>
-            {truncate(c, left - 14, AXIS_FONT)}
-            <title>{c}</title>
+            {truncate(text, left - 14, AXIS_FONT)}
+            <title>{text}</title>
           </text>
         ))}
         {p.segs.map((cat, i) => {
@@ -628,8 +729,8 @@ function HorizontalPlot(p: PlotP) {
           return (
             <g key={i}>
               {cat.map((s) => {
-                if (s.v === null || s.a === s.b) return null;
-                const by = p.layout === "grouped" ? cy + s.j * (barH + GAP) : cy;
+                if (s.v === null || (s.a === s.b && !p.ranges.get(s.key)?.points[i]?.interval)) return null;
+                const by = p.layout === "grouped" ? cy + s.j * (barH + gap) : cy;
                 const h = p.layout === "grouped" ? barH : groupH;
                 const xa = xs(s.a);
                 const xb = xs(s.b);
@@ -648,12 +749,14 @@ function HorizontalPlot(p: PlotP) {
                 }
                 w = Math.max(w, 1);
                 const fill = fillFor(p, s, cats[i]);
+                const bounds = p.ranges.get(s.key)?.points[i]?.interval;
                 const d = isOuter ? barPath(x0, by, w, h, 4, rightward ? "right" : "left") : `M${x0},${by}h${w}v${h}h${-w}Z`;
                 const dim = isDim(p, s, cats[i]);
                 return (
                   <g key={s.key}>
-                    <path d={d} style={markStyle(p, i, fill)} className={`clui-mark${dim ? " clui-dim" : ""}`} />
-                    {groupedLabels && (
+                    {s.a !== s.b && <path d={d} style={markStyle(p, i, fill)} className={`clui-mark${dim ? " clui-dim" : ""}`} />}
+                    {bounds && <RangeWhisker horizontal center={by + h / 2} a={xs(bounds[0])} b={xs(bounds[1])} cap={Math.min(5, h / 2)} />}
+                    {groupedLabels && s.a !== s.b && (
                       <text x={xb + (rightward ? 6 : -6)} y={by + h / 2} dy="0.32em"
                         textAnchor={rightward ? "start" : "end"} className="clui-label">
                         {fmtLabel(s.raw ?? 0)}
@@ -677,6 +780,7 @@ function HorizontalPlot(p: PlotP) {
           );
         })}
         <line x1={Math.round(zeroX) + 0.5} x2={Math.round(zeroX) + 0.5} y1={top} y2={bottom} style={{ stroke: "var(--clui-axis)" }} />
+        {p.nets?.map((net, i) => net === null ? null : <NetMarker horizontal key={i} x={xs(net)} y={band(i) + band.bandwidth / 2} half={Math.min(8, groupH / 2)} />)}
         {p.references.map((r, i) => (
           <g key={i} aria-hidden>
             {r.to !== undefined && (
@@ -699,7 +803,7 @@ function HorizontalPlot(p: PlotP) {
         <rect x={0} y={top} width={width} height={bottom - top} fill="transparent" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {active !== null && (
-        <ChartTooltip
+        <ChartTooltip row={p.rows[active]}
           x={Math.min(right, xs(Math.max(0, ...p.segs[active].map((s) => s.b))))}
           y={band(active) + band.bandwidth / 2}
           width={width}

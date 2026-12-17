@@ -1,5 +1,5 @@
 "use client";
-// radar-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// radar-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -74,12 +74,12 @@ export function RadarChart({ data, axis, series, format: formatIn, max: maxProp,
   const summary = `Radar chart with ${axes.length} axes: ${axes.join(", ")}. ${shown.map((s, i) => `${s.label ?? s.key}: ${axes.map((a, j) => `${a} ${formatValue(values[i]?.[j], format)}`).join(", ")}`).join(". ")}.`;
   return (
     <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary} legend={shown.length > 1 ? legend : undefined} legendHidden={hidden} onLegendToggle={toggle} onLegendHover={setFocus}>
-      {({ width }) => <Inner {...{ width, height, axes, values, shown, hidden, focus, max, ticks: ticks.filter((t) => t <= max), format }} />}
+      {({ width }) => <Inner {...{ width, height, data, axes, values, shown, hidden, focus, max, ticks: ticks.filter((t) => t <= max), format }} />}
     </ChartFrame>
   );
 }
 
-function Inner(p: { width: number; height: number; axes: string[]; values: (number | null)[][]; shown: RadarSeries[]; hidden: Set<string>; focus: string | null; max: number; ticks: number[]; format?: FormatInput }) {
+function Inner(p: { width: number; height: number; data: Row[]; axes: string[]; values: (number | null)[][]; shown: RadarSeries[]; hidden: Set<string>; focus: string | null; max: number; ticks: number[]; format?: FormatInput }) {
   const { width, height, axes } = p;
   const { active, setActive, keyProps } = useActiveIndex(axes.length, { describe: (i) => ({ label: String(axes[i]) }) });
   const cx = width / 2;
@@ -141,7 +141,7 @@ function Inner(p: { width: number; height: number; axes: string[]; values: (numb
         <rect x={0} y={0} width={width} height={height} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {active !== null && (
-        <ChartTooltip
+        <ChartTooltip row={p.data[active]}
           x={pt(active, p.max)[0]}
           y={pt(active, p.max)[1]}
           width={width}

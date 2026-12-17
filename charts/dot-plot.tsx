@@ -1,5 +1,5 @@
 "use client";
-// dot-plot.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// dot-plot.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
@@ -169,7 +169,7 @@ function DotInner(p: {
         <rect x={0} y={top} width={width} height={Math.max(0, bottom - top)} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {active !== null && (
-        <ChartTooltip
+        <ChartTooltip row={rows[active]}
           x={sx(cur[active] ?? domain[0])}
           y={cy(active)}
           width={width}

@@ -1,8 +1,10 @@
 "use client";
-// core/frame.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/frame.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import {
   Component,
+  createContext,
+  useContext,
   useCallback,
   useId,
   useLayoutEffect,
@@ -11,6 +13,7 @@ import {
   useState,
   type CSSProperties,
   type ErrorInfo,
+  type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -157,6 +160,21 @@ export interface TooltipData {
   footer?: string;
 }
 
+/**
+ * Return content to replace the visual tooltip, { append: content } to extend it, or undefined
+ * for the built-in content. Strings render as text. The built-in screen-reader readout is preserved.
+ */
+export type TooltipRenderer<T = Row> = (
+  point: { data: Readonly<TooltipData>; row: T | undefined },
+) => ReactNode | { append: ReactNode };
+
+const TooltipRendererContext = createContext<TooltipRenderer | undefined>(undefined);
+
+/** Charts with built-in labels can use the shared tooltip when a renderer is provided. */
+export function useCustomTooltip() {
+  return typeof useContext(TooltipRendererContext) === "function";
+}
+
 // ---------- screen-reader announcements ----------
 
 /**
@@ -192,15 +210,32 @@ export function ChartTooltip({
   width,
   height,
   data,
+  row,
 }: {
   x: number;
   y: number;
   width: number;
   height: number;
   data: TooltipData | null;
+  row?: object;
 }) {
+  const renderTooltip = useContext(TooltipRendererContext);
   const ref = useRef<HTMLDivElement>(null);
   const text = data ? tooltipText(data) : "";
+  const content = data && typeof renderTooltip === "function" ? renderTooltip({ data, row: row as Row | undefined }) : undefined;
+  const extension = content !== null && typeof content === "object" && "append" in content;
+  const custom = content !== undefined && content !== null && content !== false;
+  useIsoLayoutEffect(() => {
+    const tip = ref.current;
+    const plot = tip?.parentElement;
+    if (!tip || !plot || !custom) return;
+    tip.style.translate = "";
+    const box = tip.getBoundingClientRect();
+    const bounds = plot.getBoundingClientRect();
+    const dx = Math.max(bounds.left + 4 - box.left, Math.min(0, bounds.right - 4 - box.right));
+    const dy = Math.max(bounds.top + 4 - box.top, Math.min(0, bounds.bottom - 4 - box.bottom));
+    tip.style.translate = dx + "px " + dy + "px";
+  });
   // Announce only while the chart has keyboard focus, so hovering with a mouse stays quiet.
   useEffect(() => {
     const fig = ref.current?.closest("figure");
@@ -212,12 +247,24 @@ export function ChartTooltip({
   const flip = x > width * 0.55;
   const top = Math.max(8, Math.min(height - 8, y));
   const style: CSSProperties = {
+    ...(custom ? { maxWidth: Math.max(0, Math.min(280, width - 18)), minWidth: Math.max(0, Math.min(140, width - 18)), overflowWrap: "anywhere" } : {}),
     left: x,
     top,
     transform: `translate(${flip ? "calc(-100% - 14px)" : "14px"}, ${top > height * 0.6 ? "-100%" : top < height * 0.3 ? "0" : "-50%"})`,
   };
   return (
-    <div ref={ref} className="clui-tooltip" style={style} aria-hidden="true">
+    <div ref={ref} className="clui-tooltip" style={style} aria-hidden="true"
+      hidden={content === null || content === false} data-export={custom || undefined}>
+      {content === undefined || extension
+        ? <><DefaultTooltipContent data={data} />{extension ? content.append : null}</>
+        : content}
+    </div>
+  );
+}
+
+function DefaultTooltipContent({ data }: { data: TooltipData }) {
+  return (
+    <>
       {data.title && <div className="clui-tooltip-title">{data.title}</div>}
       {data.rows.length > 0 && (
         <table>
@@ -238,7 +285,7 @@ export function ChartTooltip({
         </table>
       )}
       {data.footer && <div className="clui-tooltip-footer">{data.footer}</div>}
-    </div>
+    </>
   );
 }
 
@@ -290,6 +337,7 @@ export function useActiveIndex(
   if (active !== storedActive) setLocal(active);
   const onSelect = useSelectHandler();
   const cols = opts.columns;
+  const customTooltip = useCustomTooltip();
   // hover sync: charts with the same syncId follow each other, matched by label (e.g. the same month), else index
   const syncId = useSyncId();
   const [me] = useState(() => Symbol("chart"));
@@ -370,7 +418,12 @@ export function useActiveIndex(
   const keyProps = {
     tabIndex: 0,
     onKeyDown,
-    onBlur: () => setActive(null),
+    onBlur: (e: FocusEvent<Element>) => {
+      const next = e.relatedTarget;
+      if (customTooltip && next?.matches("[data-clui-image-export]") &&
+        next.closest("figure") === e.currentTarget.closest("figure")) return;
+      setActive(null);
+    },
     onClick: onSelect ? () => select(active) : undefined,
     "data-selectable": onSelect ? "" : undefined,
   };
@@ -567,6 +620,8 @@ export interface FrameProps<T = Row> {
    * (matched by label, else by position). Use it on a dashboard row of charts over the same periods.
    */
   syncId?: string;
+  /** Replace the visual tooltip or return { append: content } to extend it. */
+  renderTooltip?: TooltipRenderer<T>;
 }
 
 export interface Crumb {
@@ -596,9 +651,12 @@ export interface ChartFrameProps extends FrameProps {
 }
 
 export function ChartFrame(props: ChartFrameProps) {
+  const parentTooltip = useContext(TooltipRendererContext);
   return (
     <ChartScope labels={props.words} onSelect={props.onSelect} syncId={props.syncId}>
-      <FrameBody {...props} />
+      <TooltipRendererContext.Provider value={props.renderTooltip ?? parentTooltip}>
+        <FrameBody {...props} />
+      </TooltipRendererContext.Provider>
     </ChartScope>
   );
 }
@@ -705,10 +763,10 @@ function FrameBody(props: ChartFrameProps) {
                   </button>
                 </>
               )}
-              <button type="button" className="clui-tool" onClick={() => exportImage("png")} aria-label={L.downloadPng} disabled={busy}>
+              <button type="button" className="clui-tool" onClick={() => exportImage("png")} aria-label={L.downloadPng} data-clui-image-export disabled={busy}>
                 {L.png}
               </button>
-              <button type="button" className="clui-tool" onClick={() => exportImage("svg")} aria-label={L.downloadSvg} disabled={busy}>
+              <button type="button" className="clui-tool" onClick={() => exportImage("svg")} aria-label={L.downloadSvg} data-clui-image-export disabled={busy}>
                 {L.svg}
               </button>
             </div>

@@ -1,5 +1,5 @@
 "use client";
-// uptime-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// uptime-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
@@ -33,7 +33,7 @@ export interface UptimeChartProps<T extends object = Row> extends FrameProps<T> 
 
 interface Service {
   name: string;
-  cells: { value: number | null; status: UptimeStatus }[];
+  cells: { value: number | null; status: UptimeStatus; row?: Row }[];
   uptime: number | null;
   counts: Record<UptimeStatus, number>;
 }
@@ -64,7 +64,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
     if (!value && !status) return { services: [] as Service[], periods: [] as string[], issues: [{ level: "error", message: "Pass `value` (uptime share) or `status` (a status word)." }] as Issue[] };
     const periods: string[] = [];
     const names: string[] = [];
-    const cell = new Map<string, { value: number | null; status: UptimeStatus | null }>();
+    const cell = new Map<string, { value: number | null; status: UptimeStatus | null; row: Row }>();
     let invalid = 0;
     let unknownStatus = 0;
     let dupes = 0;
@@ -93,7 +93,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
       }
       const key = `${name}\u0000${p}`;
       if (cell.has(key)) dupes++;
-      cell.set(key, { value: v, status: st });
+      cell.set(key, { value: v, status: st, row: r });
     }
     if (invalid) issues.push({ level: "error", message: `"${value}" has ${plural(invalid, "non-numeric value")}.` });
     if (percentScale) issues.push({ level: "note", message: `"${value}" looks like percentages (0 to 100), so it is read as percent.` });
@@ -110,7 +110,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
         const c = cell.get(`${name}\u0000${p}`);
         const st = classify(c?.value ?? null, c?.status ?? null);
         if (st === "none") gaps++;
-        return { value: c?.value ?? null, status: st };
+        return { value: c?.value ?? null, status: st, row: c?.row };
       });
       const counts: Record<UptimeStatus, number> = { up: 0, degraded: 0, down: 0, none: 0 };
       cells.forEach((c) => counts[c.status]++);
@@ -231,7 +231,7 @@ function Rows({ width, height, services, periods, rowH, target }: { width: numbe
         )}
       </svg>
       {a && services[a.s] && (
-        <ChartTooltip
+        <ChartTooltip row={services[a.s].cells[a.p].row}
           x={left + a.p * slot + slot / 2}
           y={a.s * rowH + 20}
           width={width}

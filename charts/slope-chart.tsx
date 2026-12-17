@@ -1,5 +1,5 @@
 "use client";
-// slope-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// slope-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT, placeEndLabels } from "./core/axis";
@@ -58,15 +58,15 @@ export function SlopeChart({
   const L = useWords(frame.words);
   const { items, issues } = useMemo(() => {
     const issues: Issue[] = [];
-    if (!Array.isArray(data) || !data.length) return { items: [] as { name: string; a: number; b: number }[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
-    const items: { name: string; a: number; b: number }[] = [];
+    if (!Array.isArray(data) || !data.length) return { items: [] as { name: string; a: number; b: number; row: Row }[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
+    const items: { name: string; a: number; b: number; row: Row }[] = [];
     let incomplete = 0;
     for (const row of data) {
       const a = readNum(row?.[from]);
       const b = readNum(row?.[to]);
       if (a.state === "invalid" || b.state === "invalid") issues.push({ level: "error", message: `"${row?.[label]}" has a non-numeric value.` });
       else if (a.value === null || b.value === null) incomplete++;
-      else items.push({ name: String(row?.[label] ?? ""), a: a.value, b: b.value });
+      else items.push({ row, name: String(row?.[label] ?? ""), a: a.value, b: b.value });
     }
     if (incomplete) issues.push({ level: items.length ? "note" : "error", message: items.length ? `${plural(incomplete, "item")} missing a start or end value ${agree(incomplete, "are")} not drawn.` : "Every item is missing a start or end value, so there is nothing to draw." });
     if (items.length > 12) issues.push({ level: "warning", message: `${items.length} items make a slope chart hard to read. Consider a dot plot.` });
@@ -97,7 +97,7 @@ export function SlopeChart({
 function SlopeInner(p: {
   width: number;
   height: number;
-  items: { name: string; a: number; b: number }[];
+  items: { name: string; a: number; b: number; row: Row }[];
   format?: FormatInput;
   highlight?: string[];
   favorable: Favorable;
@@ -117,7 +117,7 @@ function SlopeInner(p: {
   const x0 = maxLabel + 8;
   const x1 = width - maxLabel - 8;
   const hl = p.highlight ? new Set(p.highlight) : null;
-  const colorOf = (d: { name: string; a: number; b: number }) =>
+  const colorOf = (d: { name: string; a: number; b: number; row: Row }) =>
     hl ? (hl.has(d.name) ? tokens.series(0) : tokens.context) : toneColor(toneOf(d.b - d.a, p.favorable));
   const leftYs = placeEndLabels(items.map((d) => sy(d.a)), 13, top, bottom, 60);
   const rightYs = placeEndLabels(items.map((d) => sy(d.b)), 13, top, bottom, 60);
@@ -160,7 +160,7 @@ function SlopeInner(p: {
         })}
       </svg>
       {active !== null && items[active] && (
-        <ChartTooltip
+        <ChartTooltip row={items[active].row}
           x={(x0 + x1) / 2}
           y={(sy(items[active].a) + sy(items[active].b)) / 2}
           width={width}

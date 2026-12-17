@@ -1,12 +1,12 @@
 "use client";
-// waffle-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// waffle-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, type FormatInput } from "./core/format";
 import { useFormat, useLocale } from "./core/provider";
-import { ChartFrame, useActiveIndex, type FrameProps } from "./core/frame";
+import { ChartFrame, ChartTooltip, useActiveIndex, useCustomTooltip, type FrameProps } from "./core/frame";
 import { useWords } from "./core/words";
 
 export interface WaffleChartProps<T extends object = Row> extends FrameProps<T> {
@@ -50,14 +50,14 @@ export function WaffleChart({
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length)
       return { parts: [] as { name: string; value: number; share: number; squares: number; color: string }[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
-    const items: { name: string; value: number }[] = [];
+    const items: { name: string; value: number; row?: Row }[] = [];
     for (const row of data) {
       const r = readNum(row?.[value]);
       const name = String(row?.[label] ?? "");
       if (r.state === "invalid" || (r.value !== null && r.value < 0)) {
         issues.push({ level: "error", message: `"${name}" must be a number of zero or more.` });
       } else if (r.value === null) issues.push({ level: "warning", message: `"${name}" has no value and is left out.` });
-      else items.push({ name, value: r.value });
+      else items.push({ row, name, value: r.value });
     }
     const names = items.map((d) => d.name);
     const dup = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
@@ -122,10 +122,12 @@ function WafflePlot({
 }: {
   width: number;
   height: number;
-  parts: { name: string; squares: number; color: string; share: number }[];
+  parts: { name: string; squares: number; color: string; share: number; row?: Row }[];
   grid: number;
 }) {
   const locale = useLocale();
+  const custom = useCustomTooltip();
+  const L = useWords();
   const { active, setActive, keyProps } = useActiveIndex(parts.length, {
     announce: (i) => `${parts[i].name}: ${formatShare(parts[i].share, 0, locale)}`,
   });
@@ -137,6 +139,7 @@ function WafflePlot({
     for (let k = 0; k < p.squares; k++) owner.push(i);
   });
   return (
+    <>
     <svg width={width} height={size} role="group" aria-roledescription="chart" aria-label="Waffle chart. Use arrow keys to read parts." {...keyProps}>
       {owner.map((o, k) => {
         // fill column by column from the bottom-left so parts read as blocks
@@ -154,12 +157,13 @@ function WafflePlot({
             className={`clui-mark${active !== null && active !== o ? " clui-dim" : ""}`}
             onPointerEnter={() => setActive(o)}
             onPointerLeave={() => setActive(null)}
+            onPointerDown={custom ? () => setActive(o) : undefined}
           >
-            <title>{`${parts[o].name}: ${formatShare(parts[o].share, 1, locale)}`}</title>
+            {!custom && <title>{`${parts[o].name}: ${formatShare(parts[o].share, 1, locale)}`}</title>}
           </rect>
         );
       })}
-      {active !== null && parts[active] && (
+      {!custom && active !== null && parts[active] && (
         <g aria-hidden>
           <text x={size + 20} y={size / 2 - 8} className="clui-label-strong" style={{ fontSize: 22 }}>
             {formatShare(parts[active].share, 0, locale)}
@@ -170,5 +174,10 @@ function WafflePlot({
         </g>
       )}
     </svg>
+    {custom && active !== null && parts[active] && (
+      <ChartTooltip x={size / 2} y={size / 2} width={width} height={size} row={parts[active].row}
+        data={{ title: parts[active].name, rows: [{ label: L.share, value: formatShare(parts[active].share, 1, locale) }] }} />
+    )}
+    </>
   );
 }

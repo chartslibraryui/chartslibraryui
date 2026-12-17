@@ -1,5 +1,5 @@
 "use client";
-// treemap.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// treemap.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -32,6 +32,7 @@ interface Rect {
 }
 
 interface Node {
+  row: Row;
   name: string;
   value: number;
   group?: string;
@@ -113,7 +114,7 @@ export function Treemap({ data, label, value, group, format: formatIn, height = 
       const name = String(row?.[label] ?? "");
       if (r.state === "invalid" || (r.value !== null && r.value < 0)) bad.push(name);
       else if (r.value === null || r.value === 0) skipped++;
-      else nodes.push({ name, value: r.value, group: group ? String(row?.[group] ?? "Ungrouped") : undefined });
+      else nodes.push({ row, name, value: r.value, group: group ? String(row?.[group] ?? "Ungrouped") : undefined });
     }
     if (bad.length)
       issues.push({ level: "error", message: `Treemap sizes must be positive numbers. Check: ${bad.slice(0, 3).join(", ")}.` });
@@ -228,7 +229,7 @@ function TreemapPlot({
         })}
       </svg>
       {active !== null && rects[active] && (
-        <ChartTooltip
+        <ChartTooltip row={nodes[active].row}
           x={rects[active].x + rects[active].w / 2}
           y={rects[active].y + rects[active].h / 2}
           width={width}

@@ -1,11 +1,12 @@
 "use client";
-// gauge-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// gauge-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
+import { useState } from "react";
 import { color as tokens, toneOf, toneText, type Favorable } from "./core/color";
 import { isNum, type Issue } from "./core/data";
 import { formatDelta, formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
-import { ChartFrame, type FrameProps } from "./core/frame";
+import { ChartFrame, ChartTooltip, type FrameProps } from "./core/frame";
 import { arcPath } from "./core/path";
 import { useWords } from "./core/words";
 
@@ -31,6 +32,8 @@ export interface GaugeChartProps extends FrameProps {
  * (quota, budget used, capacity). For trends or several numbers, use KPI tiles or bars.
  */
 export function GaugeChart({ value, min = 0, max: maxProp, target, caption, format: formatIn, favorable = "up", height: hProp, ...frame }: GaugeChartProps) {
+  const custom = typeof frame.renderTooltip === "function";
+  const [active, setActive] = useState(false);
   const format = useFormat(formatIn);
   const L = useWords(frame.words);
   const isPct = format === "percent" || (typeof format === "object" && format !== null && "kind" in format && format.kind === "percent");
@@ -65,7 +68,24 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
           return { x1: cx + r0 * Math.sin(ang), y1: cy - r0 * Math.cos(ang), x2: cx + r1 * Math.sin(ang), y2: cy - r1 * Math.cos(ang) };
         };
         return (
-          <svg width={width} height={height} role="img" aria-label={summary}>
+          <>
+          <svg width={width} height={height} role="img" aria-label={summary}
+            tabIndex={custom ? 0 : undefined}
+            onFocus={custom ? () => setActive(true) : undefined}
+            onBlur={custom ? (e) => {
+              if (!e.relatedTarget?.matches("[data-clui-image-export]")) setActive(false);
+            } : undefined}
+            onPointerEnter={custom ? () => setActive(true) : undefined}
+            onPointerLeave={custom ? () => setActive(false) : undefined}
+            onPointerDown={custom ? () => setActive(true) : undefined}
+            onKeyDown={custom ? (e) => {
+              if (e.key === "Escape") setActive(false);
+              else if (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End") {
+                e.preventDefault();
+                setActive(true);
+              }
+            } : undefined}
+          >
             <path d={arcPath(cx, cy, inner, r, a(0), a(1))} style={{ fill: "var(--clui-grid)" }} />
             {share > 0 && <path d={arcPath(cx, cy, inner, r, a(0), a(share))} style={{ fill: tokens.series(0) }} />}
             {tShare !== null && <line {...tick(tShare, inner - 6, r + 6)} style={{ stroke: "var(--clui-ink)" }} strokeWidth={2} strokeLinecap="round" />}
@@ -89,6 +109,13 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
               </text>
             )}
           </svg>
+          {custom && active && (
+            <ChartTooltip x={cx} y={r / 2} width={width} height={height} data={{
+              title: caption,
+              rows: table.rows.map((r) => ({ label: r.k, value: formatValue(r.v, format, { context: "tooltip" }) })),
+            }} />
+          )}
+          </>
         );
       }}
     </ChartFrame>

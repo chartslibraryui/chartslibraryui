@@ -1,11 +1,12 @@
 "use client";
-// step-line-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// step-line-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import type { Row } from "./core/data";
 import type { ReactElement } from "react";
-import { SeriesChart, type SeriesChartProps } from "./core/series";
+import { SeriesChart } from "./core/series";
+import type { LineChartProps } from "./line-chart";
 
-export type StepLineChartProps<T extends object = Row> = Omit<SeriesChartProps<T>, "curve">;
+export type StepLineChartProps<T extends object = Row> = Omit<LineChartProps<T>, "curve">;
 
 /**
  * A value that changes on a date and holds until the next change: prices, plan tiers, rates, headcount.

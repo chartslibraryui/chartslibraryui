@@ -1,5 +1,5 @@
 "use client";
-// burndown-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// burndown-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { PeriodShade, XLabels, YGrid, axisWidth } from "./core/axis";
@@ -204,7 +204,7 @@ function Plot(p: {
         <rect x={left} y={0} width={Math.max(0, right - left)} height={bottom} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {active !== null && (
-        <ChartTooltip
+        <ChartTooltip row={rows[active]}
           x={xs[active]}
           y={y(p.work[active] ?? p.proj[active] ?? p.idealV[active] ?? (domain[0] + domain[1]) / 2)}
           width={width}

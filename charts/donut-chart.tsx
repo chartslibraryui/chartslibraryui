@@ -1,5 +1,5 @@
 "use client";
-// donut-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// donut-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -35,6 +35,7 @@ export interface DonutChartProps<T extends object = Row> extends FrameProps<T> {
 }
 
 interface Slice {
+  row?: Row;
   name: string;
   value: number;
   share: number;
@@ -71,7 +72,7 @@ export function DonutChart({
     const issues: Issue[] = [];
     if (!Array.isArray(data) || data.length === 0)
       return { slices: [] as Slice[], issues: [{ level: "error", message: "No data to display." }] as Issue[], total: 0 };
-    const items: { name: string; value: number }[] = [];
+    const items: { name: string; value: number; row: Row }[] = [];
     let missing = 0;
     const negatives: string[] = [];
     const invalid: string[] = [];
@@ -81,7 +82,7 @@ export function DonutChart({
       if (r.state === "missing") missing++;
       else if (r.state === "invalid") invalid.push(name);
       else if (r.value! < 0) negatives.push(name);
-      else items.push({ name, value: r.value! });
+      else items.push({ row, name, value: r.value! });
     }
     if (invalid.length)
       issues.push({ level: "error", message: `Non-numeric values for: ${invalid.slice(0, 3).join(", ")}.` });
@@ -244,7 +245,7 @@ function DonutPlot({
           )}
         </svg>
         {active !== null && arcs[active] && (
-          <ChartTooltip
+          <ChartTooltip row={arcs[active].row}
             x={cx + Math.sin(arcs[active].mid) * outer * 0.8}
             y={cy - Math.cos(arcs[active].mid) * outer * 0.8}
             width={stacked ? width : size * 2}

@@ -1,5 +1,5 @@
 "use client";
-// lollipop-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// lollipop-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
@@ -31,7 +31,7 @@ export interface LollipopChartProps<T extends object = Row> extends FrameProps<T
   showValues?: boolean;
 }
 
-type Item = { name: string; value: number };
+type Item = { row: Row; name: string; value: number };
 
 /**
  * A ranked list drawn as thin stems with a dot at the value. Lighter than bars when many items have similar
@@ -49,7 +49,7 @@ export function LollipopChart({ data, label, value, format: formatIn, sort = "de
       const n = readNum(r?.[value]);
       if (n.state === "invalid") issues.push({ level: "error", message: `"${r?.[label]}" has a non-numeric value.` });
       else if (n.value === null) skipped++;
-      else items.push({ name: String(r?.[label] ?? ""), value: n.value });
+      else items.push({ row: r, name: String(r?.[label] ?? ""), value: n.value });
     }
     if (skipped) issues.push({ level: "note", message: `${plural(skipped, "item")} without a value ${agree(skipped, "are")} not drawn.` });
     if (sort !== "none") items = [...items].sort((a, b) => (sort === "desc" ? b.value - a.value : a.value - b.value));
@@ -116,7 +116,7 @@ function Inner(p: { width: number; height: number; items: Item[]; format?: Forma
         <rect x={0} y={top} width={width} height={Math.max(0, bottom - top)} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {active !== null && items[active] && (
-        <ChartTooltip
+        <ChartTooltip row={items[active].row}
           x={sx(items[active].value)}
           y={band(active) + band.bandwidth / 2}
           width={width}

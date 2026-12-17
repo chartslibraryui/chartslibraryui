@@ -1,5 +1,5 @@
 "use client";
-// core/words.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/words.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Row } from "./data";
@@ -31,6 +31,7 @@ export interface ChartWords {
   // values
   value: string;
   total: string;
+  net: string;
   subtotal: string;
   change: string;
   share: string;
@@ -106,6 +107,7 @@ export const DEFAULT_WORDS: ChartWords = {
   source: "Source",
   value: "Value",
   total: "Total",
+  net: "Net",
   subtotal: "Subtotal",
   change: "Change",
   share: "Share",

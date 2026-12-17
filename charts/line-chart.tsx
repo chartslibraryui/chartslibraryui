@@ -1,11 +1,15 @@
 "use client";
-// line-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// line-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import type { Row } from "./core/data";
+import type { PointRanges } from "./core/point-ranges";
 import type { ReactElement } from "react";
 import { SeriesChart, type SeriesChartProps } from "./core/series";
 
-export type LineChartProps<T extends object = Row> = SeriesChartProps<T>;
+export type LineChartProps<T extends object = Row> = SeriesChartProps<T> & {
+  /** Absolute lower and upper row keys by series key, shown as a shaded band. */
+  pointRanges?: PointRanges;
+};
 
 /**
  * Trends over time for one to four series. Missing values break the line (never interpolated).

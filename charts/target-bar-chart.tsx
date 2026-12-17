@@ -1,5 +1,5 @@
 "use client";
-// target-bar-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// target-bar-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
@@ -56,12 +56,12 @@ export function TargetBarChart({
   const targetLabel = targetLabelProp ?? L.target;
   const { rows, issues } = useMemo(() => {
     const issues: Issue[] = [];
-    if (!Array.isArray(data) || !data.length) return { rows: [] as { name: string; a: number | null; t: number | null }[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
+    if (!Array.isArray(data) || !data.length) return { rows: [] as { row: Row; name: string; a: number | null; t: number | null }[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
     const rows = data.map((r) => {
       const a = readNum(r?.[actual]);
       const t = readNum(r?.[target]);
       if (a.state === "invalid" || t.state === "invalid") issues.push({ level: "error", message: `"${r?.[x]}" has a non-numeric value.` });
-      return { name: String(r?.[x] ?? ""), a: a.value, t: t.value };
+      return { row: r, name: String(r?.[x] ?? ""), a: a.value, t: t.value };
     });
     if (rows.some((r) => (r.a ?? 0) < 0 || (r.t ?? 0) < 0))
       issues.push({ level: "error", message: "Target charts need values of zero or more. For signed variance use a diverging bar chart." });
@@ -97,7 +97,7 @@ export function TargetBarChart({
 function TargetInner(p: {
   width: number;
   height: number;
-  rows: { name: string; a: number | null; t: number | null }[];
+  rows: { row: Row; name: string; a: number | null; t: number | null }[];
   format?: FormatInput;
   favorable: Favorable;
   actualLabel: string;
@@ -145,7 +145,7 @@ function TargetInner(p: {
         <rect x={0} y={0} width={width} height={height} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {active !== null && rows[active] && (
-        <ChartTooltip
+        <ChartTooltip row={rows[active].row}
           x={sx(rows[active].a ?? 0)}
           y={band(active) + band.bandwidth / 2}
           width={width}

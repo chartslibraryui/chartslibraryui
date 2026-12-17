@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -8,6 +8,7 @@
  */
 
 import { useId, useMemo, type PointerEvent } from "react";
+import { preparePointRanges, rangeTable, rangeTooltip, type PointRanges, type PreparedRanges } from "./point-ranges";
 import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis";
 import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, type BrushRange, type RangePreset } from "./brush";
 import { seriesColors, PALETTE_SIZE } from "./color";
@@ -171,7 +172,7 @@ function indexFrom(xs: unknown[], times: number[] | null, from: string | number 
   return xs.findIndex((v) => String(v) === String(from));
 }
 
-export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summaryName?: string; /** Notes from a wrapping chart (e.g. index-chart), shown with the chart's own. */ extraIssues?: Issue[] }) {
+export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointRanges?: PointRanges; summaryName?: string; /** Notes from a wrapping chart (e.g. index-chart), shown with the chart's own. */ extraIssues?: Issue[] }) {
   const format = useFormat(props.format);
   const rightFormat = useFormat(props.rightFormat ?? props.format);
   const L = useWords(props.words);
@@ -198,6 +199,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     rightDomain,
     rightZero,
     references = [],
+    pointRanges,
     markers,
     endLabels,
     legend,
@@ -396,6 +398,11 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
         message: `${plural(bad, "value")} of zero or below can't sit on a log scale: ${bad === 1 ? "it's" : "they're"} left as gaps.`,
       });
   }
+  const { bySeries: bounds, issues: rangeIssues } = useMemo(
+    () => preparePointRanges(allRows, series, kind === "line" ? pointRanges : undefined, log),
+    [allRows, series, kind, pointRanges, log],
+  );
+  const boundsTable = rangeTable(bounds, L, fmtOf);
   const allValues: number[] = [];
   if (stack) {
     for (const k of Object.keys(stack.tops)) for (const v of stack.tops[k]) if (v !== null) allValues.push(v);
@@ -405,13 +412,32 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
   }
   const rightValues: number[] = [];
   for (const s of visible) if (rightKeys.has(s.key)) for (const v of cols[s.key] ?? []) if (v !== null) rightValues.push(v);
-  const leftDomain: PlotProps["yDomain"] = kind === "stacked100" ? [0, 1] : kind !== "line" && yDomain ? withZero(yDomain) : yDomain;
+  const rangeExtents = [[Infinity, -Infinity], [Infinity, -Infinity]];
+  for (const s of visible) {
+    const range = bounds.get(s.key);
+    if (!range) continue;
+    const onRight = rightKeys.has(s.key);
+    const values = onRight ? rightValues : allValues;
+    const extent = rangeExtents[onRight ? 1 : 0];
+    for (let i = 0; i < n; i++) {
+      const interval = range.points[i + offset]?.interval;
+      const v = cols[s.key]?.[i];
+      if (!interval || v === null || v === undefined || (log && v <= 0)) continue;
+      values.push(interval[0], interval[1]);
+      extent[0] = Math.min(extent[0], interval[0]);
+      extent[1] = Math.max(extent[1], interval[1]);
+    }
+  }
+  const includeRanges = (domain: PlotProps["yDomain"], [low, high]: number[]): PlotProps["yDomain"] =>
+    domain && [domain[0] === null ? null : Math.min(domain[0], low), domain[1] === null ? null : Math.max(domain[1], high)];
+  const leftDomain: PlotProps["yDomain"] = kind === "stacked100" ? [0, 1] : kind !== "line" && yDomain ? withZero(yDomain) : includeRanges(yDomain, rangeExtents[0]);
+  const rightPlotDomain = includeRanges(rightDomain, rangeExtents[1]);
   const countOutside = (values: number[], fixed: readonly [number | null, number | null] | undefined) => {
     if (!fixed) return 0;
     const [min, max] = fixed;
     return values.filter((v) => (!log || v > 0) && ((min !== null && v < min) || (max !== null && v > max))).length;
   };
-  const outside = countOutside(allValues, leftDomain) + (dual ? countOutside(rightValues, rightDomain) : 0);
+  const outside = countOutside(allValues, leftDomain) + (dual ? countOutside(rightValues, rightPlotDomain) : 0);
   if (outside) logIssues.push({ level: "warning", message: `${plural(outside, "value")} outside the fixed y axis ${outside === 1 ? "is" : "are"} clipped.` });
   for (const r of references) {
     allValues.push(r.value);
@@ -428,12 +454,14 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
         align: "right" as const,
         format: (v: unknown) => formatValue(v as number, fmtOf(s.key), { context: "table" }),
       })),
+      ...boundsTable.columns,
     ],
     // Built on first use (table view, CSV download): a million rows of date strings cost seconds on every render.
     get rows() {
       return (tableRows ??= allRows.map((r, i) => ({
         __x: allTimes ? new Date(allTimes[i]).toISOString().slice(0, 10) : r?.[x],
         ...Object.fromEntries(series.map((s) => [s.key, allCols[s.key]?.[i] ?? null])),
+        ...boundsTable.cells(i),
       })));
     },
   };
@@ -472,7 +500,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
     <ChartFrame
       {...frame}
       height={height}
-      issues={logIssues.length ? [...shownIssues, ...logIssues] : shownIssues}
+      issues={logIssues.length || rangeIssues.length ? [...shownIssues, ...logIssues, ...rangeIssues] : shownIssues}
       table={tableData}
       summary={summary}
       legend={legendItems}
@@ -492,6 +520,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
           series={series}
           visible={visible}
           cols={cols}
+          bounds={bounds}
           stack={stack}
           kind={kind}
           colors={colors}
@@ -508,7 +537,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; summar
                   values: rightValues,
                   format: rightFormat,
                   zero: rightZero ?? zero,
-                  domain: rightDomain,
+                  domain: rightPlotDomain,
                 }
               : null
           }
@@ -575,6 +604,7 @@ interface PlotProps {
   series: SeriesDef[];
   visible: SeriesDef[];
   cols: Record<string, (number | null)[]>;
+  bounds: PreparedRanges;
   stack: { bottoms: Record<string, (number | null)[]>; tops: Record<string, (number | null)[]>; totals: (number | null)[] } | null;
   kind: SeriesKind;
   colors: Record<string, string>;
@@ -680,6 +710,27 @@ function SeriesPlot(p: PlotProps) {
     const sy = key ? yOf(key) : y;
     return (vals ?? []).map((v, i) => (v === null || v === undefined || (p.log && v <= 0) ? null : [xs[i], sy(v)]));
   };
+
+  const rangeBands = visible.map((s) => {
+    const range = p.bounds.get(s.key);
+    if (!range) return null;
+    const sy = yOf(s.key);
+    const limits = xs.map((_, i) => {
+      const v = cols[s.key]?.[i];
+      return v === null || v === undefined || (p.log && v <= 0) ? null : range.points[i + p.offset]?.interval ?? null;
+    });
+    const high = limits.map((bound, i): MaybePoint => bound ? [xs[i], sy(bound[1])] : null);
+    const low = limits.map((bound, i): MaybePoint => bound ? [xs[i], sy(bound[0])] : null);
+    return (
+      <g key={s.key} aria-hidden className="clui-range-band">
+        <path d={areaPath(high, low, curve)} style={{ fill: colors[s.key], fillOpacity: 0.19 }} />
+        {limits.map((bound, i) => bound && ((!limits[i - 1] && !limits[i + 1]) || bound[0] === bound[1])
+          ? <line key={i} x1={xs[i]} x2={xs[i]} y1={sy(bound[1]) - 1} y2={sy(bound[0]) + 1}
+              strokeWidth={4} style={{ stroke: colors[s.key], opacity: 0.42 }} />
+          : null)}
+      </g>
+    );
+  });
 
   // x axis labels
   let xAxis;
@@ -866,6 +917,7 @@ function SeriesPlot(p: PlotProps) {
         strong: true,
       });
     }
+    for (const s of order) rows.push(...rangeTooltip(p.bounds.get(s.key), active + p.offset, L, fmtOf(s.key)));
     const tags = [
       p.fIndex >= 0 && active >= p.fIndex ? L.forecast : null,
       p.pIndex >= 0 && active >= p.pIndex ? "Partial period" : null,
@@ -876,7 +928,7 @@ function SeriesPlot(p: PlotProps) {
     });
     const anyVal = anyS ? (stacked ? stack!.tops[anyS.key][active] : cols[anyS.key]?.[active]) : undefined;
     tip = (
-      <ChartTooltip
+      <ChartTooltip row={p.rows[active]}
         x={xs[active]}
         y={anyS && anyVal !== undefined && anyVal !== null ? yOf(anyS.key)(anyVal) : (top + bottom) / 2}
         width={width}
@@ -943,9 +995,9 @@ function SeriesPlot(p: PlotProps) {
                 <rect x={left} y={top} width={Math.max(0, right - left)} height={Math.max(0, bottom - top)} />
               </clipPath>
             </defs>
-            <g clipPath={`url(#${clipId})`}>{lines}</g>
+            <g clipPath={`url(#${clipId})`}>{rangeBands}{lines}</g>
           </>
-        ) : lines}
+        ) : <>{rangeBands}{lines}</>}
         {endLabelEls}
         {active !== null && active < n && (
           <g aria-hidden clipPath={p.clipMarks ? `url(#${clipId})` : undefined}>

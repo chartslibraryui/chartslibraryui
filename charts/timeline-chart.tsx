@@ -1,5 +1,5 @@
 "use client";
-// timeline-chart.tsx · ChartslibraryUI 1.8.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// timeline-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, axisWidth } from "./core/axis";
@@ -229,7 +229,7 @@ function Plot(p: { width: number; events: Event[]; lanes: string[]; domain: [num
         <rect x={0} y={0} width={width} height={plotBottom} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {active !== null && placed[active] && (
-        <ChartTooltip x={placed[active].x1} y={yOf(placed[active])} width={width} height={height} data={{ title: placed[active].e.name, rows: tipFor(placed[active]) }} />
+        <ChartTooltip row={placed[active]?.e.row} x={placed[active].x1} y={yOf(placed[active])} width={width} height={height} data={{ title: placed[active].e.name, rows: tipFor(placed[active]) }} />
       )}
     </>
   );
