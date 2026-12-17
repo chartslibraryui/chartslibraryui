@@ -1,27 +1,44 @@
 {
   "name": "chartslibraryui",
-  "version": "1.1.1",
-  "description": "Add ChartslibraryUI dashboard charts to a React project as source files, and render charts as PNG, SVG or PDF on a server.",
+  "version": "1.9.0",
+  "description": "React dashboard charts, a source installer, and server-side chart rendering.",
   "type": "module",
   "bin": {
     "chartslibraryui": "index.mjs"
   },
   "exports": {
-    ".": "./index.mjs",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": {
+      "types": "./dist/styles.d.ts",
+      "default": "./dist/styles.css"
+    },
+    "./cli": "./index.mjs",
     "./render": "./render.mjs",
-    "./serve": "./serve.mjs"
+    "./serve": "./serve.mjs",
+    "./*": {
+      "types": "./dist/entries/*.d.ts",
+      "import": "./dist/entries/*.js"
+    }
   },
   "files": [
     "index.mjs",
     "render.mjs",
     "serve.mjs",
-    "README.md"
+    "README.md",
+    "dist/"
   ],
   "peerDependencies": {
-    "playwright": ">=1.40"
+    "playwright": ">=1.40",
+    "react": "^18.0.0 || ^19.0.0"
   },
   "peerDependenciesMeta": {
     "playwright": {
+      "optional": true
+    },
+    "react": {
       "optional": true
     }
   },
@@ -50,5 +67,13 @@
     "type": "git",
     "url": "git+https://github.com/chartslibraryui/chartslibraryui.git",
     "directory": "cli"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "prepack": "node -e \"if (!require('node:fs').existsSync('dist/index.js')) throw new Error('Build the npm charts with npm run npm:build from the repository root before packing.')\""
   }
 }

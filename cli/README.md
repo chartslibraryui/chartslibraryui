@@ -5,7 +5,7 @@ and render charts as PNG, SVG or PDF on a server. Zero dependencies for installi
 
 ```bash
 npx chartslibraryui add line-chart bar-chart          # free charts from the public registry
-npx chartslibraryui add waterfall-chart --from ./chartslibraryui-pro   # Pro, from your download
+npx chartslibraryui add your-pro-chart --from ./chartslibraryui-pro   # Pro, from your download
 npx chartslibraryui list
 npx chartslibraryui info pie-chart
 ```
@@ -18,6 +18,18 @@ npx chartslibraryui info pie-chart
 | `--dry-run` | off | Show what would be written |
 
 Files outside `--dir` are never written. MIT licensed.
+
+## Use free charts in React
+
+For React 18 or 19, install with `npm install chartslibraryui` and import the theme once in your app entry.
+
+```tsx
+import { LineChart } from "chartslibraryui";
+import "chartslibraryui/styles.css";
+```
+
+You can also import from `chartslibraryui/line-chart`. TypeScript definitions come with the package.
+For programmatic CLI helpers, use `chartslibraryui/cli`.
 
 ## Render charts as images (emails, reports)
 

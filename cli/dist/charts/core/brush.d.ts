@@ -1,0 +1,19 @@
+export type BrushRange = readonly [start: number, end: number];
+export declare function useBrushRange(n: number, enabled: boolean, onChange?: (r: BrushRange) => void): {
+    range: BrushRange;
+    zoomed: boolean;
+    setRange: (r: BrushRange | null) => void;
+};
+export type RangePreset = "1W" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "2Y" | "3Y" | "5Y" | "All";
+export declare const DEFAULT_PRESETS: RangePreset[];
+export declare function presetRange(times: number[], preset: RangePreset): BrushRange | null;
+export declare function Brush({ n, times, values, left, right, range, onChange, xLabel, }: {
+    n: number;
+    times: number[] | null;
+    values: (number | null)[];
+    left: number;
+    right: number;
+    range: BrushRange;
+    onChange: (r: BrushRange | null) => void;
+    xLabel: (i: number) => string;
+}): import("react").JSX.Element;

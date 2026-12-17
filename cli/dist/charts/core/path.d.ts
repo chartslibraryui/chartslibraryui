@@ -1,0 +1,12 @@
+export type Point = [number, number];
+export type MaybePoint = Point | null;
+export type Curve = "linear" | "monotone" | "step" | "step-before";
+export declare function segments(points: MaybePoint[]): Point[][];
+export declare function linePath(points: MaybePoint[], curve?: Curve): string;
+export declare function isolatedPoints(points: MaybePoint[]): Point[];
+export declare function areaPath(top: MaybePoint[], base: number | MaybePoint[], curve?: Curve): string;
+export type BarEnd = "up" | "down" | "left" | "right";
+export declare function barPath(x: number, y: number, w: number, h: number, radius?: number, end?: BarEnd): string;
+export declare function roundedRect(x: number, y: number, w: number, h: number, radius?: number): string;
+export declare function arcPath(cx: number, cy: number, inner: number, outer: number, start: number, end: number): string;
+export declare function reduceToPixels(points: MaybePoint[], pixelWidth: number): MaybePoint[];

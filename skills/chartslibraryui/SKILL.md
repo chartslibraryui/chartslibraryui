@@ -1,6 +1,6 @@
 ---
 name: chartslibraryui
-description: Pick, install and use ChartslibraryUI charts for dashboards, reports and finance views, in React or plain JavaScript (HTML, Vue, Angular, Svelte, server templates). Use whenever the user asks for a chart, graph, KPI, table or dashboard on a web page.
+description: Pick, install and use ChartslibraryUI charts for dashboards, reports and finance views, in React, plain JavaScript (HTML, Vue, Angular, Svelte, server templates) or Python (Jupyter, Streamlit, HTML reports). Use whenever the user asks for a chart, graph, KPI, table or dashboard.
 ---
 
 # ChartslibraryUI charts
@@ -58,6 +58,18 @@ For plain HTML, Vue, Angular, Svelte, Django, Rails and other pages. The public 
 ```
 
 The tag is `cl-` plus the chart's name. Props are the same as in React, as kebab-case attributes with JSON values. Pro buyers host `chartslibraryui-pro.js` in their own app for every chart. Guide: https://chartslibraryui.com/docs/without-react
+
+## Use in Python
+
+```python
+# pip install chartslibraryui
+import chartslibraryui as cl
+
+chart = cl.line_chart(df, x="month", series=["revenue"], title="Revenue")  # pandas, polars or a list of rows
+chart.save("revenue.html")  # or put chart on the last line of a notebook cell
+```
+
+The function is the chart's name with underscores, and props use snake case. Streamlit: `from chartslibraryui.streamlit import show`. Pro buyers set `cl.options.pro_bundle` to their downloaded `chartslibraryui-pro.js`. Guide: https://chartslibraryui.com/docs/python
 
 ## Rules
 

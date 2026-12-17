@@ -10,7 +10,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "1.1.1";
+const VERSION = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "package.json"), "utf8")).version;
 const DEFAULT_REGISTRY = process.env.CHARTSLIBRARYUI_REGISTRY || "https://chartslibraryui.com/r";
 const DEFAULT_DIR = "components/charts";
 const TARGET_PREFIX = "components/charts/";
@@ -329,8 +329,8 @@ Render and serve (need Playwright: npm i -D playwright && npx playwright install
 
 Examples
   npx chartslibraryui add line-chart bar-chart
-  npx chartslibraryui add waterfall-chart --from ./chartslibraryui-pro
-  CLUI_TOKEN=clui_… npx chartslibraryui add waterfall-chart   (Pro, with your access key)
+  npx chartslibraryui add your-pro-chart --from ./chartslibraryui-pro
+  CLUI_TOKEN=clui_… npx chartslibraryui add your-pro-chart   (Pro, with your access key)
   npx chartslibraryui render line-chart --props revenue.json --out revenue.png
 `;
 
