@@ -3,13 +3,15 @@
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/banner-dark.png">
       <source media="(prefers-color-scheme: light)" srcset="./.github/assets/banner-light.png">
-      <img alt="ChartslibraryUI: React charts for the dashboards you are actually building" src="./.github/assets/banner-light.png" width="100%">
+      <img alt="ChartslibraryUI: a chart library for React, JavaScript and Python" src="./.github/assets/banner-light.png" width="100%">
     </picture>
   </a>
 </p>
 
 <p align="center">
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-111111?style=flat-square"></a>
+  <a href="https://www.npmjs.com/package/chartslibraryui"><img alt="npm version" src="https://img.shields.io/npm/v/chartslibraryui?style=flat-square&color=111111"></a>
+  <a href="https://pypi.org/project/chartslibraryui/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/chartslibraryui?style=flat-square&color=111111"></a>
   <a href="https://chartslibraryui.com/docs/installation"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-111111?style=flat-square"></a>
   <img alt="React 18 and 19" src="https://img.shields.io/badge/React-18%20%7C%2019-111111?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-111111?style=flat-square">
@@ -29,7 +31,7 @@
   <a href="https://chartslibraryui.com/pricing"><b>Pro</b></a>
 </p>
 
-**React charts for the dashboards you're actually building.** ChartslibraryUI is a set of 74 chart components for finance, SaaS and product analytics: trends, comparisons, parts of a whole, distributions, KPIs and tables. Every chart is **one `.tsx` file** on a small shared core, with **no chart library underneath** and React as the only dependency. Install it with the shadcn CLI or copy the file: it is source you own.
+**A chart library for React, JavaScript and Python.** ChartslibraryUI has 74 chart types, from everyday ones such as line, bar, area, scatter and donut to sankey, candlestick, waterfall and cohort charts. There is **no other chart library underneath**. In React, install the npm package, or add a chart to your project as one `.tsx` file that you can edit.
 
 This repository holds the **39 free, MIT-licensed charts**. The 35 [Pro](https://chartslibraryui.com/pricing) charts and dashboard blocks (waterfall, variance, cohort heatmap, pacing, fan chart and more) are not in this repository.
 
@@ -136,7 +138,23 @@ Recorded from [chartslibraryui.com](https://chartslibraryui.com); light or dark 
 
 ## Install
 
-**Requirements:** React 18 or 19. TypeScript recommended. No Tailwind or other runtime dependency.
+| You use | Install | Guide |
+|---|---|---|
+| React 18 or 19 | `npm install chartslibraryui` | [Installation](https://chartslibraryui.com/docs/installation) |
+| React, and you want to edit the charts | `npx chartslibraryui add line-chart` | [Installation](https://chartslibraryui.com/docs/installation) |
+| HTML, Vue, Angular, Svelte, Django, Rails | One script tag | [Without React](https://chartslibraryui.com/docs/without-react) |
+| Python: Jupyter, Streamlit, HTML reports | `pip install chartslibraryui` | [Python](https://chartslibraryui.com/docs/python) |
+
+### React package
+
+```tsx
+import { LineChart } from "chartslibraryui";
+import "chartslibraryui/styles.css";
+```
+
+### React source files
+
+Add the source of a chart to your project when you want to change it. TypeScript is recommended. Tailwind is not required.
 
 **shadcn CLI** (projects with a `components.json`; not a shadcn project? Don't run `shadcn init`, see [Add to an existing app](https://chartslibraryui.com/docs/existing-app)):
 
@@ -163,6 +181,8 @@ Full guide: [chartslibraryui.com/docs/installation](https://chartslibraryui.com/
 **Updating:** the second line of each file names its version. Preview with `--dry-run`, then add again with `--overwrite`. Updating replaces the files, so keep your changes in props, CSS variables or a wrapper component. See [Upgrading](https://chartslibraryui.com/docs/upgrading) and the [changelog](https://chartslibraryui.com/changelog).
 
 ## Usage
+
+This example uses the source files. With the npm package, import from `chartslibraryui` instead.
 
 ```tsx
 import { LineChart } from "@/components/charts/line-chart";
@@ -197,7 +217,7 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 
 - [`llms.txt`](https://chartslibraryui.com/llms.txt) and [`charts.json`](https://chartslibraryui.com/charts.json) describe every chart, its props and when to use it.
 - The [agent skill](./skills/chartslibraryui/SKILL.md) teaches Claude Code, Cursor or Codex to choose a chart and install it. Copy `skills/chartslibraryui` into `.claude/skills/` (or your agent's skills folder).
-- **MCP server:** `https://chartslibraryui.com/api/mcp` (Streamable HTTP, free, no sign-in). Tools: `search_charts`, `list_charts`, `get_chart`, `get_source`, `get_changelog`, `get_setup`. Setup for Claude Code, Cursor, VS Code and Codex: [chartslibraryui.com/docs/mcp](https://chartslibraryui.com/docs/mcp). Listed in the official MCP Registry as `com.chartslibraryui/charts`.
+- **MCP server:** `https://chartslibraryui.com/api/mcp` (Streamable HTTP, free, no sign-in). Tools: `show_chart` (draws your rows as a chart in the chat), `search_charts`, `list_charts`, `get_chart`, `get_source`, `get_changelog`, `get_setup`. Setup for Claude Code, Cursor, VS Code and Codex: [chartslibraryui.com/docs/mcp](https://chartslibraryui.com/docs/mcp). Listed in the official MCP Registry as `com.chartslibraryui/charts`.
 - Guide: [chartslibraryui.com/docs/ai-agents](https://chartslibraryui.com/docs/ai-agents).
 
 <a href="https://serverdex.io/server/com-chartslibraryui-charts?utm_source=badge"><img src="https://serverdex.io/brand/badge.svg" alt="ChartslibraryUI — listed on Serverdex" width="123" height="40" loading="lazy"></a>
