@@ -1,0 +1,28 @@
+name: Publish Python package to PyPI
+on:
+  push:
+    tags: ["python-v*"]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write # PyPI trusted publishing (OIDC): no token
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.11.11"
+          enable-cache: false
+      - name: The tag matches the version
+        run: test "python-v$(uv version --short)" = "$GITHUB_REF_NAME"
+      - run: uv build
+      - name: Install and draw a chart as users do
+        run: uv run --isolated --no-project --with dist/*.whl python -c "import chartslibraryui as cl; assert 'line-chart' in cl.line_chart([{'m':'Jan','v':1},{'m':'Feb','v':2}], x='m', series=['v'], title='T').to_html()"
+      - run: uv publish --trusted-publishing always

@@ -1,0 +1,16 @@
+name: Site health
+on:
+  schedule:
+    - cron: "17 5,11,17,23 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          curl --silent --show-error --max-time 30 --retry 3 --retry-all-errors --fail-with-body https://chartslibraryui.com/api/health
+          for path in / /pricing /r/line-chart.json /cdn/chartslibraryui.js; do
+            curl --silent --show-error --max-time 30 --retry 3 --fail --output /dev/null "https://chartslibraryui.com$path"
+          done
