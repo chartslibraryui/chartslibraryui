@@ -26,6 +26,7 @@ export declare function checkRows(rows: unknown, opts: {
     name?: string;
     xKey?: string;
     valueKeys: string[];
+    requireValues?: boolean;
     allowMissing?: boolean;
     maxSeries?: number;
 }): Issue[];

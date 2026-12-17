@@ -59,10 +59,27 @@ export function valueDomain(values, opts = {}) {
         min = fixedMin;
     if (fixedMax != null)
         max = fixedMax;
+    if (opts.ensureSpan && min >= max && fixedMin != null && fixedMax == null)
+        max = min + Math.max(Math.abs(min) * 0.1, 1);
+    if (opts.ensureSpan && min >= max && fixedMax != null && fixedMin == null)
+        min = max - Math.max(Math.abs(max) * 0.1, 1);
     const ticks = niceTicks(min, max, opts.ticks ?? 5);
     const lo = fixedMin ?? ticks[0];
     const hi = fixedMax ?? ticks[ticks.length - 1];
     return { domain: [lo, hi], ticks: ticks.filter((t) => t >= lo - 1e-9 && t <= hi + 1e-9) };
+}
+export function validAxisDomain(domain, log = false) {
+    if (!domain)
+        return undefined;
+    const [lo, hi] = domain;
+    if ((lo !== null && (!Number.isFinite(lo) || (log && lo <= 0))) ||
+        (hi !== null && (!Number.isFinite(hi) || (log && hi <= 0))) ||
+        (lo !== null && hi !== null && lo >= hi))
+        return undefined;
+    return domain;
+}
+export function outsideAxis(value, domain) {
+    return !!domain && ((domain[0] !== null && value < domain[0]) || (domain[1] !== null && value > domain[1]));
 }
 const pow10 = (k) => Number(`1e${k}`);
 const STEPS = [1, 2, 5];
@@ -94,11 +111,15 @@ export function logDomain(values, opts = {}) {
     if (fixedMax != null && fixedMax > 0)
         max = fixedMax;
     if (!Number.isFinite(min)) {
-        min = 1;
-        max = 10;
+        min = opts.ensureSpan && fixedMax != null && fixedMax > 0 ? fixedMax / 10 : 1;
+        max = opts.ensureSpan && fixedMax != null && fixedMax > 0 ? fixedMax : 10;
     }
-    if (max <= min)
-        max = min * 10;
+    if (max <= min) {
+        if (opts.ensureSpan && fixedMax != null && fixedMax > 0 && fixedMin == null)
+            min = fixedMax / 10;
+        else
+            max = min * 10;
+    }
     const down = (v) => {
         const k = Math.floor(Math.log10(v));
         const m = [...STEPS].reverse().find((s) => s * pow10(k) <= v * (1 + 1e-9)) ?? 1;

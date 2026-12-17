@@ -1,11 +1,11 @@
 "use client";
-// scatter-chart.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// scatter-chart.tsx · ChartslibraryUI 1.11.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactElement } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
-import { formatValue, tickFormatter, type FormatInput } from "./core/format";
+import { formatValue, logTickFormatter, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import {
   ChartFrame,
@@ -16,7 +16,7 @@ import {
   type FrameProps,
   type LegendItem,
 } from "./core/frame";
-import { linearScale, valueDomain } from "./core/scale";
+import { linearScale, logDomain, logScale, outsideAxis, validAxisDomain, valueDomain } from "./core/scale";
 import { textWidth, plural, agree } from "./core/text";
 
 export interface ScatterChartProps<T extends object = Row> extends FrameProps<T> {
@@ -56,6 +56,19 @@ export interface ScatterChartProps<T extends object = Row> extends FrameProps<T>
   highlight?: string[];
 }
 
+// Keep MCP's first declaration stable.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export interface ScatterChartProps<T extends object = Row> {
+  /** Fixed x bounds. Use null to compute either end automatically. */
+  xDomain?: [number | null, number | null];
+  /** Fixed y bounds. Use null to compute either end automatically. */
+  yDomain?: [number | null, number | null];
+  /** A log x axis leaves nonpositive coordinates out of the plot. */
+  xScale?: "linear" | "log";
+  /** A log y axis leaves nonpositive coordinates out of the plot. */
+  yScale?: "linear" | "log";
+}
+
 /** Dense plots draw their marks on a canvas and keep the axes and interactions in SVG. */
 const CANVAS_MIN = 5000;
 const CELL = 24;
@@ -71,7 +84,7 @@ interface Pt {
 }
 
 /**
- * The relationship between two measures, one point per item. Outliers are always drawn; nothing is clipped.
+ * The relationship between two measures, one point per item. Set axis bounds only when a specific view is needed.
  * Dense plots automatically use canvas. Use a heatmap to show aggregate density instead of individual points.
  */
 export function ScatterChart<T extends object = Row>(props: ScatterChartProps<T>): ReactElement;
@@ -93,6 +106,10 @@ export function ScatterChart({
   trend = false,
   zero = false,
   highlight,
+  xDomain,
+  yDomain,
+  xScale,
+  yScale,
   height = 320,
   ...frame
 }: ScatterChartProps) {
@@ -158,7 +175,26 @@ export function ScatterChart({
   const legend: LegendItem[] = groups.map((g) => ({ key: g, label: g, color: colorOf(g), shape: "dot" }));
   // click a group in the legend to hide it; the axes and trend line refit to what is shown
   const toggle = useSeriesToggle(groups);
-  const shown = useMemo(() => toggle.hidden.size ? points.filter((p) => !toggle.hidden.has(p.g)) : points, [points, toggle.hidden]);
+  const xLog = xScale === "log";
+  const yLog = yScale === "log";
+  const fixedX = validAxisDomain(xDomain, xLog);
+  const fixedY = validAxisDomain(yDomain, yLog);
+  const { shown, scalePoints, logOmitted, clipped } = useMemo(() => {
+    const visible = toggle.hidden.size ? points.filter((p) => !toggle.hidden.has(p.g)) : points;
+    const scalePoints = xLog || yLog ? visible.filter((p) => (!xLog || p.x > 0) && (!yLog || p.y > 0)) : visible;
+    const shown = fixedX || fixedY ? scalePoints.filter((p) => !outsideAxis(p.x, fixedX) && !outsideAxis(p.y, fixedY)) : scalePoints;
+    return { shown, scalePoints, logOmitted: visible.length - scalePoints.length, clipped: scalePoints.length - shown.length };
+  }, [points, toggle.hidden, fixedX, fixedY, xLog, yLog]);
+  const axisIssues: Issue[] = [];
+  if ((xDomain && !fixedX) || (yDomain && !fixedY)) axisIssues.push({
+    level: "warning", message: "Use increasing, finite bounds for each axis. Log bounds must be positive.",
+  });
+  if (logOmitted) axisIssues.push({
+    level: "warning", message: `${plural(logOmitted, "point")} with a nonpositive log coordinate ${agree(logOmitted, "are")} left out of the plot.`,
+  });
+  if (clipped) axisIssues.push({
+    level: "warning", message: `${plural(clipped, "point")} outside the fixed axes ${clipped === 1 ? "is" : "are"} clipped.`,
+  });
   let tableRows: Row[] | undefined;
   const table = {
     columns: [
@@ -191,16 +227,18 @@ export function ScatterChart({
       return (tableRows ??= points.map((p) => ({ n: p.n, g: p.g, x: p.x, y: p.y, s: p.s })));
     },
   };
-  const fit = trend ? linearFit(shown) : null;
+  const fit = trend ? linearFit(xLog || yLog
+    ? shown.map((p) => ({ x: xLog ? Math.log10(p.x) : p.x, y: yLog ? Math.log10(p.y) : p.y }))
+    : shown) : null;
   const summary = `Scatter plot of ${points.length} points, ${yLabel ?? y} against ${xLabel ?? x}.${
     fit ? ` Trend: correlation ${fit.r.toFixed(2)}.` : ""
-  } Use arrow keys to step through points.`;
+  }${axisIssues.length ? " " + axisIssues.map((issue) => issue.message).join(" ") : ""} Use arrow keys to step through points.`;
 
   return (
     <ChartFrame
       {...frame}
       height={height}
-      issues={issues}
+      issues={axisIssues.length ? [...issues, ...axisIssues] : issues}
       table={table}
       summary={summary}
       legend={legend}
@@ -214,6 +252,8 @@ export function ScatterChart({
             width,
             height,
             points: shown,
+            scalePoints,
+            fixedX, fixedY, xLog, yLog,
             colorOf,
             xFormat,
             yFormat,
@@ -262,6 +302,11 @@ function ScatterPlot(p: {
   height: number;
   points: Pt[];
   sourceRows: Row[];
+  scalePoints: Pt[];
+  fixedX?: [number | null, number | null];
+  fixedY?: [number | null, number | null];
+  xLog: boolean;
+  yLog: boolean;
   colorOf: (g: string) => string;
   xFormat?: FormatInput;
   yFormat?: FormatInput;
@@ -276,37 +321,40 @@ function ScatterPlot(p: {
   size?: string;
   highlight?: string[];
 }) {
-  const { width, height, points } = p;
+  const { width, height, points, scalePoints, fixedX, fixedY, xLog, yLog } = p;
+  const clip = !!(fixedX || fixedY || xLog || yLog);
   // keyboard order: left to right
   const order = useMemo(
     () =>
       points.map((_, i) => i).sort((a, b) => points[a].x - points[b].x),
     [points],
   );
-  const { active, setActive, keyProps } = useActiveIndex(points.length);
+  const keys = useMemo(() => clip ? order.map((i) => points[i].i) : undefined, [clip, order, points]);
+  const { active, setActive, keyProps } = useActiveIndex(points.length, clip ? { pointKeys: keys, describe: (i) => ({ label: points[order[i]]?.n ?? "", row: p.sourceRows[points[order[i]]?.i] }) } : undefined);
   const activePt = active !== null ? points[order[active]] : null;
 
   const { xRef, yRef, xFormat, yFormat, zero, size, highlight, colorOf, labelPoints } = p;
+  const clipId = useId();
   const geometry = useMemo(() => {
-    const yd = valueDomain(points.map((d) => d.y).concat(yRef ?? []), {
-      includeZero: zero,
-      ticks: Math.max(3, Math.floor(height / 60)),
+    const ys = scalePoints.map((d) => d.y).concat(yRef ?? []);
+    const yd = yLog ? logDomain(ys, { domain: fixedY, ensureSpan: true }) : valueDomain(ys, {
+      includeZero: zero, domain: fixedY, ensureSpan: !!fixedY, ticks: Math.max(3, Math.floor(height / 60)),
     });
-    const fy = tickFormatter(yFormat, yd.ticks);
+    const fy = (yLog ? logTickFormatter : tickFormatter)(yFormat, yd.ticks);
     const left = Math.max(axisWidth(yd.ticks.map(fy)), 8);
     const right = width - 12;
     const top = 18;
     const bottom = height - 38;
-    const xd = valueDomain(points.map((d) => d.x).concat(xRef ?? []), {
-      includeZero: zero,
-      ticks: Math.max(3, Math.floor((right - left) / 90)),
+    const xs = scalePoints.map((d) => d.x).concat(xRef ?? []);
+    const xd = xLog ? logDomain(xs, { domain: fixedX, ensureSpan: true }) : valueDomain(xs, {
+      includeZero: zero, domain: fixedX, ensureSpan: !!fixedX, ticks: Math.max(3, Math.floor((right - left) / 90)),
     });
-    const fx = tickFormatter(xFormat, xd.ticks);
+    const fx = (xLog ? logTickFormatter : tickFormatter)(xFormat, xd.ticks);
     return {
       yd, fy, xd, fx, left, right, top, bottom,
-      sx: linearScale(xd.domain, [left, right]), sy: linearScale(yd.domain, [bottom, top]),
+      sx: (xLog ? logScale : linearScale)(xd.domain, [left, right]), sy: (yLog ? logScale : linearScale)(yd.domain, [bottom, top]),
     };
-  }, [height, points, width, xFormat, xRef, yFormat, yRef, zero]);
+  }, [height, scalePoints, fixedX, fixedY, xLog, yLog, width, xFormat, xRef, yFormat, yRef, zero]);
   const { yd, fy, xd, fx, left, right, top, bottom, sx, sy } = geometry;
   const dense = points.length > 400;
   const big = points.length >= CANVAS_MIN;
@@ -386,6 +434,11 @@ function ScatterPlot(p: {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
+    if (clip) {
+      ctx.beginPath();
+      ctx.rect(left * dpr, top * dpr, (right - left) * dpr, (bottom - top) * dpr);
+      ctx.clip();
+    }
     const stamps = new Map<string, HTMLCanvasElement>();
     const colors = new Map<string, string>();
     const stampFor = (color: string, r: number, crowded: boolean) => {
@@ -423,7 +476,7 @@ function ScatterPlot(p: {
       const mark = stampFor(colorFor(points[k]), radius(points[k]), crowded);
       ctx.drawImage(mark, Math.round(x * dpr - mark.width / 2), Math.round(y * dpr - mark.height / 2));
     }
-  }, [big, colorFor, drawOrder, height, points, projected, radius, size, theme, width]);
+  }, [big, clip, top, bottom, left, right, colorFor, drawOrder, height, points, projected, radius, size, theme, width]);
 
   const onMove = (e: PointerEvent<SVGRectElement>) => {
     const { x: mx, y: my } = localPoint(e);
@@ -455,6 +508,11 @@ function ScatterPlot(p: {
   };
 
   const onCanvas = big && !canvasUnavailable;
+  const fitY = (x: number) => {
+    const value = p.fit!.intercept + p.fit!.slope * (xLog ? Math.log10(x) : x);
+    return sy(yLog ? 10 ** value : value);
+  };
+  const plotClip = clip ? `url(#${clipId})` : undefined;
   const grid = (
     <>
       <YGrid ticks={yd.ticks} y={sy} x0={left} x1={right} format={fy} />
@@ -491,7 +549,8 @@ function ScatterPlot(p: {
         <text x={right} y={height - 4} textAnchor="end" className="clui-annot" aria-hidden>
           {p.xLabel} →
         </text>
-        {p.xRef !== undefined && (
+        {clip && <defs><clipPath id={clipId}><rect x={left} y={top} width={right - left} height={bottom - top} /></clipPath></defs>}
+        {p.xRef !== undefined && (!xLog || p.xRef > 0) && !outsideAxis(p.xRef, fixedX) && (
           <line
             x1={sx(p.xRef)}
             x2={sx(p.xRef)}
@@ -501,7 +560,7 @@ function ScatterPlot(p: {
             strokeDasharray="4 3"
           />
         )}
-        {p.yRef !== undefined && (
+        {p.yRef !== undefined && (!yLog || p.yRef > 0) && !outsideAxis(p.yRef, fixedY) && (
           <line
             x1={left}
             x2={right}
@@ -515,15 +574,15 @@ function ScatterPlot(p: {
           <line
             x1={sx(xd.domain[0])}
             x2={sx(xd.domain[1])}
-            y1={sy(p.fit.intercept + p.fit.slope * xd.domain[0])}
-            y2={sy(p.fit.intercept + p.fit.slope * xd.domain[1])}
+            y1={fitY(xd.domain[0])}
+            y2={fitY(xd.domain[1])}
             style={{ stroke: "var(--clui-ink-2)" }}
             strokeWidth={1.25}
-            clipPath="none"
+            clipPath={plotClip ?? "none"}
           />
         )}
         {!onCanvas && (
-          <g>
+          <g clipPath={plotClip}>
             {(drawOrder ? drawOrder.map((i) => points[i]) : points).map((d) => {
                 const c = colorFor(d);
                 return (
@@ -560,7 +619,7 @@ function ScatterPlot(p: {
             );
           })}
         {activePt && (
-          <circle
+          <circle clipPath={plotClip}
             cx={sx(activePt.x)}
             cy={sy(activePt.y)}
             r={radius(activePt) + 3}
@@ -577,7 +636,7 @@ function ScatterPlot(p: {
           fill="transparent"
           onPointerMove={onMove}
           onPointerDown={onMove}
-          onPointerLeave={() => setActive(null)}
+          onPointerLeave={(e) => { if (!clip || e.pointerType !== "touch") setActive(null); }}
         />
       </svg>
       {activePt && (

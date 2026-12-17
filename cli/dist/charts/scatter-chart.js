@@ -1,18 +1,18 @@
 "use client";
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AXIS_FONT, XGrid, YGrid, axisWidth } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
 import { readNum } from "./core/data.js";
-import { formatValue, tickFormatter } from "./core/format.js";
+import { formatValue, logTickFormatter, tickFormatter } from "./core/format.js";
 import { useFormat } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, } from "./core/frame.js";
-import { linearScale, valueDomain } from "./core/scale.js";
+import { linearScale, logDomain, logScale, outsideAxis, validAxisDomain, valueDomain } from "./core/scale.js";
 import { textWidth, plural, agree } from "./core/text.js";
 const CANVAS_MIN = 5000;
 const CELL = 24;
 const HIT_RADIUS = 40;
-export function ScatterChart({ data, x, y, size, group, name, xLabel, yLabel, xFormat: xFormatIn, yFormat: yFormatIn, sizeFormat: sizeFormatIn, labelPoints = [], xRef, yRef, trend = false, zero = false, highlight, height = 320, ...frame }) {
+export function ScatterChart({ data, x, y, size, group, name, xLabel, yLabel, xFormat: xFormatIn, yFormat: yFormatIn, sizeFormat: sizeFormatIn, labelPoints = [], xRef, yRef, trend = false, zero = false, highlight, xDomain, yDomain, xScale, yScale, height = 320, ...frame }) {
     const xFormat = useFormat(xFormatIn);
     const yFormat = useFormat(yFormatIn);
     const sizeFormat = useFormat(sizeFormatIn);
@@ -76,7 +76,29 @@ export function ScatterChart({ data, x, y, size, group, name, xLabel, yLabel, xF
     const colorOf = useCallback((g) => group ? groupColors.get(g) ?? tokens.context : tokens.series(0), [group, groupColors]);
     const legend = groups.map((g) => ({ key: g, label: g, color: colorOf(g), shape: "dot" }));
     const toggle = useSeriesToggle(groups);
-    const shown = useMemo(() => toggle.hidden.size ? points.filter((p) => !toggle.hidden.has(p.g)) : points, [points, toggle.hidden]);
+    const xLog = xScale === "log";
+    const yLog = yScale === "log";
+    const fixedX = validAxisDomain(xDomain, xLog);
+    const fixedY = validAxisDomain(yDomain, yLog);
+    const { shown, scalePoints, logOmitted, clipped } = useMemo(() => {
+        const visible = toggle.hidden.size ? points.filter((p) => !toggle.hidden.has(p.g)) : points;
+        const scalePoints = xLog || yLog ? visible.filter((p) => (!xLog || p.x > 0) && (!yLog || p.y > 0)) : visible;
+        const shown = fixedX || fixedY ? scalePoints.filter((p) => !outsideAxis(p.x, fixedX) && !outsideAxis(p.y, fixedY)) : scalePoints;
+        return { shown, scalePoints, logOmitted: visible.length - scalePoints.length, clipped: scalePoints.length - shown.length };
+    }, [points, toggle.hidden, fixedX, fixedY, xLog, yLog]);
+    const axisIssues = [];
+    if ((xDomain && !fixedX) || (yDomain && !fixedY))
+        axisIssues.push({
+            level: "warning", message: "Use increasing, finite bounds for each axis. Log bounds must be positive.",
+        });
+    if (logOmitted)
+        axisIssues.push({
+            level: "warning", message: `${plural(logOmitted, "point")} with a nonpositive log coordinate ${agree(logOmitted, "are")} left out of the plot.`,
+        });
+    if (clipped)
+        axisIssues.push({
+            level: "warning", message: `${plural(clipped, "point")} outside the fixed axes ${clipped === 1 ? "is" : "are"} clipped.`,
+        });
     let tableRows;
     const table = {
         columns: [
@@ -109,11 +131,15 @@ export function ScatterChart({ data, x, y, size, group, name, xLabel, yLabel, xF
             return (tableRows ??= points.map((p) => ({ n: p.n, g: p.g, x: p.x, y: p.y, s: p.s })));
         },
     };
-    const fit = trend ? linearFit(shown) : null;
-    const summary = `Scatter plot of ${points.length} points, ${yLabel ?? y} against ${xLabel ?? x}.${fit ? ` Trend: correlation ${fit.r.toFixed(2)}.` : ""} Use arrow keys to step through points.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, legend: legend, legendHidden: toggle.hidden, onLegendToggle: groups.length > 1 ? toggle.toggle : undefined, children: ({ width }) => (_jsx(ScatterPlot, { sourceRows: data, width,
+    const fit = trend ? linearFit(xLog || yLog
+        ? shown.map((p) => ({ x: xLog ? Math.log10(p.x) : p.x, y: yLog ? Math.log10(p.y) : p.y }))
+        : shown) : null;
+    const summary = `Scatter plot of ${points.length} points, ${yLabel ?? y} against ${xLabel ?? x}.${fit ? ` Trend: correlation ${fit.r.toFixed(2)}.` : ""}${axisIssues.length ? " " + axisIssues.map((issue) => issue.message).join(" ") : ""} Use arrow keys to step through points.`;
+    return (_jsx(ChartFrame, { ...frame, height: height, issues: axisIssues.length ? [...issues, ...axisIssues] : issues, table: table, summary: summary, legend: legend, legendHidden: toggle.hidden, onLegendToggle: groups.length > 1 ? toggle.toggle : undefined, children: ({ width }) => (_jsx(ScatterPlot, { sourceRows: data, width,
             height,
             points: shown,
+            scalePoints,
+            fixedX, fixedY, xLog, yLog,
             colorOf,
             xFormat,
             yFormat,
@@ -149,31 +175,34 @@ export function linearFit(points) {
     return { slope, intercept, r };
 }
 function ScatterPlot(p) {
-    const { width, height, points } = p;
+    const { width, height, points, scalePoints, fixedX, fixedY, xLog, yLog } = p;
+    const clip = !!(fixedX || fixedY || xLog || yLog);
     const order = useMemo(() => points.map((_, i) => i).sort((a, b) => points[a].x - points[b].x), [points]);
-    const { active, setActive, keyProps } = useActiveIndex(points.length);
+    const keys = useMemo(() => clip ? order.map((i) => points[i].i) : undefined, [clip, order, points]);
+    const { active, setActive, keyProps } = useActiveIndex(points.length, clip ? { pointKeys: keys, describe: (i) => ({ label: points[order[i]]?.n ?? "", row: p.sourceRows[points[order[i]]?.i] }) } : undefined);
     const activePt = active !== null ? points[order[active]] : null;
     const { xRef, yRef, xFormat, yFormat, zero, size, highlight, colorOf, labelPoints } = p;
+    const clipId = useId();
     const geometry = useMemo(() => {
-        const yd = valueDomain(points.map((d) => d.y).concat(yRef ?? []), {
-            includeZero: zero,
-            ticks: Math.max(3, Math.floor(height / 60)),
+        const ys = scalePoints.map((d) => d.y).concat(yRef ?? []);
+        const yd = yLog ? logDomain(ys, { domain: fixedY, ensureSpan: true }) : valueDomain(ys, {
+            includeZero: zero, domain: fixedY, ensureSpan: !!fixedY, ticks: Math.max(3, Math.floor(height / 60)),
         });
-        const fy = tickFormatter(yFormat, yd.ticks);
+        const fy = (yLog ? logTickFormatter : tickFormatter)(yFormat, yd.ticks);
         const left = Math.max(axisWidth(yd.ticks.map(fy)), 8);
         const right = width - 12;
         const top = 18;
         const bottom = height - 38;
-        const xd = valueDomain(points.map((d) => d.x).concat(xRef ?? []), {
-            includeZero: zero,
-            ticks: Math.max(3, Math.floor((right - left) / 90)),
+        const xs = scalePoints.map((d) => d.x).concat(xRef ?? []);
+        const xd = xLog ? logDomain(xs, { domain: fixedX, ensureSpan: true }) : valueDomain(xs, {
+            includeZero: zero, domain: fixedX, ensureSpan: !!fixedX, ticks: Math.max(3, Math.floor((right - left) / 90)),
         });
-        const fx = tickFormatter(xFormat, xd.ticks);
+        const fx = (xLog ? logTickFormatter : tickFormatter)(xFormat, xd.ticks);
         return {
             yd, fy, xd, fx, left, right, top, bottom,
-            sx: linearScale(xd.domain, [left, right]), sy: linearScale(yd.domain, [bottom, top]),
+            sx: (xLog ? logScale : linearScale)(xd.domain, [left, right]), sy: (yLog ? logScale : linearScale)(yd.domain, [bottom, top]),
         };
-    }, [height, points, width, xFormat, xRef, yFormat, yRef, zero]);
+    }, [height, scalePoints, fixedX, fixedY, xLog, yLog, width, xFormat, xRef, yFormat, yRef, zero]);
     const { yd, fy, xd, fx, left, right, top, bottom, sx, sy } = geometry;
     const dense = points.length > 400;
     const big = points.length >= CANVAS_MIN;
@@ -252,6 +281,11 @@ function ScatterPlot(p) {
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
+        if (clip) {
+            ctx.beginPath();
+            ctx.rect(left * dpr, top * dpr, (right - left) * dpr, (bottom - top) * dpr);
+            ctx.clip();
+        }
         const stamps = new Map();
         const colors = new Map();
         const stampFor = (color, r, crowded) => {
@@ -290,7 +324,7 @@ function ScatterPlot(p) {
             const mark = stampFor(colorFor(points[k]), radius(points[k]), crowded);
             ctx.drawImage(mark, Math.round(x * dpr - mark.width / 2), Math.round(y * dpr - mark.height / 2));
         }
-    }, [big, colorFor, drawOrder, height, points, projected, radius, size, theme, width]);
+    }, [big, clip, top, bottom, left, right, colorFor, drawOrder, height, points, projected, radius, size, theme, width]);
     const onMove = (e) => {
         const { x: mx, y: my } = localPoint(e);
         const px = mx + left;
@@ -323,8 +357,13 @@ function ScatterPlot(p) {
         setActive(best >= 0 ? rank[best] : null);
     };
     const onCanvas = big && !canvasUnavailable;
+    const fitY = (x) => {
+        const value = p.fit.intercept + p.fit.slope * (xLog ? Math.log10(x) : x);
+        return sy(yLog ? 10 ** value : value);
+    };
+    const plotClip = clip ? `url(#${clipId})` : undefined;
     const grid = (_jsxs(_Fragment, { children: [_jsx(YGrid, { ticks: yd.ticks, y: sy, x0: left, x1: right, format: fy }), _jsx(XGrid, { ticks: xd.ticks, x: sx, y0: top, y1: bottom, format: fx })] }));
-    return (_jsxs(_Fragment, { children: [onCanvas && (_jsxs(_Fragment, { children: [_jsx("svg", { width: width, height: height, "aria-hidden": true, style: { position: "absolute", left: 0, top: 0, pointerEvents: "none" }, children: grid }), _jsx("canvas", { ref: canvasRef, "data-clui-scatter-canvas": true, "aria-hidden": true, style: { position: "absolute", left: 0, top: 0, width, height, pointerEvents: "none" } })] })), _jsxs("svg", { ref: svgRef, style: big ? { position: "relative" } : undefined, width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": "Scatter plot. Use arrow keys to step through points.", ...keyProps, children: [!onCanvas && grid, _jsxs("text", { x: left, y: 10, className: "clui-annot", "aria-hidden": true, children: [p.yLabel, " \u2191"] }), _jsxs("text", { x: right, y: height - 4, textAnchor: "end", className: "clui-annot", "aria-hidden": true, children: [p.xLabel, " \u2192"] }), p.xRef !== undefined && (_jsx("line", { x1: sx(p.xRef), x2: sx(p.xRef), y1: top, y2: bottom, style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" })), p.yRef !== undefined && (_jsx("line", { x1: left, x2: right, y1: sy(p.yRef), y2: sy(p.yRef), style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" })), p.fit && (_jsx("line", { x1: sx(xd.domain[0]), x2: sx(xd.domain[1]), y1: sy(p.fit.intercept + p.fit.slope * xd.domain[0]), y2: sy(p.fit.intercept + p.fit.slope * xd.domain[1]), style: { stroke: "var(--clui-ink-2)" }, strokeWidth: 1.25, clipPath: "none" })), !onCanvas && (_jsx("g", { children: (drawOrder ? drawOrder.map((i) => points[i]) : points).map((d) => {
+    return (_jsxs(_Fragment, { children: [onCanvas && (_jsxs(_Fragment, { children: [_jsx("svg", { width: width, height: height, "aria-hidden": true, style: { position: "absolute", left: 0, top: 0, pointerEvents: "none" }, children: grid }), _jsx("canvas", { ref: canvasRef, "data-clui-scatter-canvas": true, "aria-hidden": true, style: { position: "absolute", left: 0, top: 0, width, height, pointerEvents: "none" } })] })), _jsxs("svg", { ref: svgRef, style: big ? { position: "relative" } : undefined, width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": "Scatter plot. Use arrow keys to step through points.", ...keyProps, children: [!onCanvas && grid, _jsxs("text", { x: left, y: 10, className: "clui-annot", "aria-hidden": true, children: [p.yLabel, " \u2191"] }), _jsxs("text", { x: right, y: height - 4, textAnchor: "end", className: "clui-annot", "aria-hidden": true, children: [p.xLabel, " \u2192"] }), clip && _jsx("defs", { children: _jsx("clipPath", { id: clipId, children: _jsx("rect", { x: left, y: top, width: right - left, height: bottom - top }) }) }), p.xRef !== undefined && (!xLog || p.xRef > 0) && !outsideAxis(p.xRef, fixedX) && (_jsx("line", { x1: sx(p.xRef), x2: sx(p.xRef), y1: top, y2: bottom, style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" })), p.yRef !== undefined && (!yLog || p.yRef > 0) && !outsideAxis(p.yRef, fixedY) && (_jsx("line", { x1: left, x2: right, y1: sy(p.yRef), y2: sy(p.yRef), style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" })), p.fit && (_jsx("line", { x1: sx(xd.domain[0]), x2: sx(xd.domain[1]), y1: fitY(xd.domain[0]), y2: fitY(xd.domain[1]), style: { stroke: "var(--clui-ink-2)" }, strokeWidth: 1.25, clipPath: plotClip ?? "none" })), !onCanvas && (_jsx("g", { clipPath: plotClip, children: (drawOrder ? drawOrder.map((i) => points[i]) : points).map((d) => {
                             const c = colorFor(d);
                             return (_jsx("circle", { cx: sx(d.x), cy: sy(d.y), r: radius(d), style: {
                                     fill: c,
@@ -335,7 +374,8 @@ function ScatterPlot(p) {
                         const lx = sx(d.x) + radius(d) + 4;
                         const flip = lx + textWidth(d.n, AXIS_FONT) > right;
                         return (_jsx("text", { x: flip ? sx(d.x) - radius(d) - 4 : lx, y: sy(d.y), dy: "0.32em", textAnchor: flip ? "end" : "start", className: "clui-label clui-halo", children: d.n }, `l${d.i}`));
-                    }), activePt && (_jsx("circle", { cx: sx(activePt.x), cy: sy(activePt.y), r: radius(activePt) + 3, fill: "none", style: { stroke: "var(--clui-ink)" }, strokeWidth: 1.5 })), _jsx("rect", { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top), fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: () => setActive(null) })] }), activePt && (_jsx(ChartTooltip, { row: p.sourceRows[activePt.i], x: sx(activePt.x), y: sy(activePt.y), width: width, height: height, data: {
+                    }), activePt && (_jsx("circle", { clipPath: plotClip, cx: sx(activePt.x), cy: sy(activePt.y), r: radius(activePt) + 3, fill: "none", style: { stroke: "var(--clui-ink)" }, strokeWidth: 1.5 })), _jsx("rect", { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top), fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: (e) => { if (!clip || e.pointerType !== "touch")
+                            setActive(null); } })] }), activePt && (_jsx(ChartTooltip, { row: p.sourceRows[activePt.i], x: sx(activePt.x), y: sy(activePt.y), width: width, height: height, data: {
                     title: activePt.n,
                     rows: [
                         ...(activePt.g

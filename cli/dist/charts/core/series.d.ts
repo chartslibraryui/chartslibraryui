@@ -52,6 +52,8 @@ export interface SeriesChartProps<T extends object = Row> extends FrameProps<T> 
 }
 export interface SeriesChartProps<T extends object = Row> {
     liveWindow?: number;
+    plotZoom?: boolean;
+    pointLabels?: boolean;
 }
 export interface SeriesRange {
     start: number;

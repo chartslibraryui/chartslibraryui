@@ -17,4 +17,25 @@ export interface ComboChartProps<T extends object = Row> extends FrameProps<T> {
     split?: number;
     layout?: "panels" | "overlay";
 }
+export interface ComboChartProps<T extends object = Row> {
+    series?: ComboSeries[];
+    barLayout?: "grouped" | "stacked";
+    format?: FormatInput;
+    rightFormat?: FormatInput;
+    yLabel?: string;
+    rightLabel?: string;
+}
+export interface ComboSeries {
+    key: string;
+    type: "bar" | "line";
+    label?: string;
+    axis?: "left" | "right";
+    color?: string;
+}
+export type ComboSeriesChartProps<T extends object = Row> = Omit<ComboChartProps<T>, "top" | "bottom" | "series"> & {
+    top?: never;
+    bottom?: never;
+    series: ComboSeries[];
+};
 export declare function ComboChart<T extends object = Row>(props: ComboChartProps<T>): ReactElement;
+export declare function ComboChart<T extends object = Row>(props: ComboSeriesChartProps<T>): ReactElement;

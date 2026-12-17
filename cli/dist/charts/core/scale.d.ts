@@ -11,14 +11,18 @@ export interface ValueDomainOptions {
     includeZero?: boolean;
     ticks?: number;
     domain?: [number | null, number | null];
+    ensureSpan?: boolean;
 }
 export declare function valueDomain(values: number[], opts?: ValueDomainOptions): {
     domain: [number, number];
     ticks: number[];
 };
+export declare function validAxisDomain(domain: [number | null, number | null] | undefined, log?: boolean): [number | null, number | null] | undefined;
+export declare function outsideAxis(value: number, domain?: [number | null, number | null]): boolean;
 export declare function logScale(domain: [number, number], range: [number, number]): LinearScale;
 export declare function logDomain(values: number[], opts?: {
     domain?: [number | null, number | null];
+    ensureSpan?: boolean;
 }): {
     domain: [number, number];
     ticks: number[];

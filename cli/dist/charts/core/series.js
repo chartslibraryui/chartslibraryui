@@ -3,10 +3,10 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useId, useMemo, useState } from "react";
 import { preparePointRanges, rangeTable, rangeTooltip } from "./point-ranges.js";
 import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis.js";
-import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange } from "./brush.js";
+import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, usePlotZoom } from "./brush.js";
 import { seriesColors, PALETTE_SIZE } from "./color.js";
 import { checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames } from "./data.js";
-import { formatDate, formatValue, logTickFormatter, tickFormatter } from "./format.js";
+import { formatDate, formatValue, labelFormatter, logTickFormatter, tickFormatter } from "./format.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, } from "./frame.js";
 import { areaPath, isolatedPoints, linePath, reduceToPixels } from "./path.js";
 import { linearScale, logDomain, logScale, nearestIndex, pointScale, timeTicks, valueDomain } from "./scale.js";
@@ -58,7 +58,7 @@ export function SeriesChart(props) {
     const fdate = (ms, g, s) => formatDate(ms, g, s, locale);
     const xType = props.xType ??
         (Array.isArray(props.data) && props.data.length > 0 && props.data.every((r) => r?.[props.x] instanceof Date) ? "time" : "category");
-    const { data: incoming, liveWindow, x, series: seriesInput, xType: _xType, format: _format, curve = "linear", highlight, highlightX, forecastFrom, partialFrom, zero = true, yDomain, yScale = "linear", rightFormat: _rightFormat, rightDomain, rightZero, references = [], pointRanges, markers, endLabels, legend, toggleable, brush, onRangeChange, ranges, events = [], gradient, kind, summaryName, extraIssues, height = 280, ...frame } = props;
+    const { data: incoming, liveWindow, x, series: seriesInput, xType: _xType, format: _format, curve = "linear", highlight, highlightX, forecastFrom, partialFrom, zero = true, yDomain, yScale = "linear", rightFormat: _rightFormat, rightDomain, rightZero, references = [], pointRanges, markers, endLabels, legend, toggleable, brush, plotZoom, pointLabels, onRangeChange, ranges, events = [], gradient, kind, summaryName, extraIssues, height = 280, ...frame } = props;
     const series = useMemo(() => normalizeSeries(seriesInput), [seriesInput]);
     const keys = series.map((s) => s.key);
     const toggle = useSeriesToggle(keys);
@@ -115,7 +115,8 @@ export function SeriesChart(props) {
     const grain = props.grain ?? (allTimes ? guessGrain(allTimes) : "month");
     const xLabelAll = (i) => allTimes ? fdate(allTimes[i], grain, "long") : String(allRows[i]?.[x] ?? "");
     const brushOn = (!!brush || !!ranges) && nAll >= 3;
-    const win = useBrushRange(nAll, brushOn, onRangeChange && ((r) => onRangeChange({ start: r[0], end: r[1], from: allRows[r[0]]?.[x], to: allRows[r[1]]?.[x] })));
+    const plotZoomOn = !!plotZoom && (kind === "line" || kind === "area") && nAll >= 3;
+    const win = useBrushRange(nAll, brushOn || plotZoomOn, onRangeChange && ((r) => onRangeChange({ start: r[0], end: r[1], from: allRows[r[0]]?.[x], to: allRows[r[1]]?.[x] })));
     const setRange = (range) => {
         setHeld(range && (range[0] !== 0 || range[1] !== nAll - 1) ? data : null);
         win.setRange(range);
@@ -354,7 +355,7 @@ export function SeriesChart(props) {
                     zero: rightZero ?? zero,
                     domain: rightPlotDomain,
                 }
-                : null, yDomain: leftDomain, clipMarks: outside > 0, references: references, events: eventMarks, markers: markers, endLabels: endLabels, fIndex: fIndex, pIndex: pIndex, splitAt: splitAt, xLabel: xLabel, focus: toggle.focus, highlight: highlight, highlightX: hxIndexes, offset: offset, live: isLive, gradient: !!gradient && kind === "area", brush: brushOn
+                : null, yDomain: leftDomain, clipMarks: outside > 0, references: references, events: eventMarks, markers: markers, endLabels: endLabels, pointLabels: !!pointLabels && (kind === "line" || kind === "area"), showLabelNotes: frame.showNotes !== false && frame.showNotes !== "warnings", fIndex: fIndex, pIndex: pIndex, splitAt: splitAt, xLabel: xLabel, focus: toggle.focus, highlight: highlight, highlightX: hxIndexes, offset: offset, live: isLive, gradient: !!gradient && kind === "area", plotZoom: plotZoomOn ? { count: nAll, range: win.range, zoomed: win.zoomed, onChange: setRange } : null, brush: brushOn
                 ? { times: allTimes, values: overview, range: win.range, zoomed: win.zoomed, onChange: setRange, xLabel: xLabelAll, presets }
                 : null })) }));
 }
@@ -382,9 +383,10 @@ function SeriesPlot(p) {
         pointKeys,
         describe: (i) => ({ index: i + p.offset, label: p.xLabel(i), row: p.rows[i] }),
         onEscape: () => {
-            if (!p.live || !p.brush?.zoomed)
+            const window = p.plotZoom ?? (p.live ? p.brush : null);
+            if (!window?.zoomed)
                 return false;
-            p.brush.onChange(null);
+            window.onChange(null);
             return true;
         },
     });
@@ -413,7 +415,7 @@ function SeriesPlot(p) {
                 return i;
         return -1;
     };
-    const wantEnd = !R && (p.endLabels ?? (kind === "line" && visible.length >= 2 && visible.length <= 4 && width >= 420));
+    const wantEnd = !R && (p.endLabels ?? (!p.pointLabels && kind === "line" && visible.length >= 2 && visible.length <= 4 && width >= 420));
     const endLabelWidth = wantEnd
         ? Math.min(146, Math.max(...visible.map((s) => textWidth(s.label, AXIS_FONT))) + 20)
         : 0;
@@ -436,10 +438,14 @@ function SeriesPlot(p) {
         const ps = pointScale(n, [left, right], Math.min(24, (right - left) / Math.max(2, n) / 2));
         return Array.from({ length: n }, (_, i) => ps(i));
     })();
+    const zoom = usePlotZoom(!!p.plotZoom, xs, left, right, p.plotZoom?.range ?? [0, n - 1], p.plotZoom?.count ?? n, p.plotZoom?.onChange);
     const pts = (vals, key) => {
         const sy = key ? yOf(key) : y;
         return (vals ?? []).map((v, i) => (v === null || v === undefined || (p.log && v <= 0) ? null : [xs[i], sy(v)]));
     };
+    const values = p.pointLabels ? placePointValues(xs, visible.map((s) => ({
+        values: cols[s.key] ?? [], y: yOf(s.key), format: fmtOf(s.key),
+    })), { left: left - 3, right: right + (R || wantEnd ? 0 : 6), top, bottom }) : null;
     const rangeBands = visible.map((s) => {
         const range = p.bounds.get(s.key);
         if (!range)
@@ -548,23 +554,73 @@ function SeriesPlot(p) {
         const anyVal = anyS ? (stacked ? stack.tops[anyS.key][active] : cols[anyS.key]?.[active]) : undefined;
         tip = (_jsx(ChartTooltip, { row: p.rows[active], announcementKey: p.live ? pointKeys[active] : undefined, x: xs[active], y: anyS && anyVal !== undefined && anyVal !== null ? yOf(anyS.key)(anyVal) : (top + bottom) / 2, width: width, height: height, data: { title: p.xLabel(active), rows, footer: tags.length ? tags.join(" · ") : undefined } }));
     }
-    return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": `${L.chart}. ${L.useArrowKeys}`, ...keyProps, children: [fx !== null && _jsx(PeriodShade, { x0: fx, x1: right, top: top - 14, bottom: bottom, label: L.forecast }), px !== null && (fx === null || px < fx) && (_jsx(PeriodShade, { x0: px, x1: fx ?? right, top: top - 14, bottom: bottom, label: L.partial, kind: "partial" })), _jsx(YGrid, { ticks: stream ? [] : ticks, y: y, x0: left, x1: right, format: fmtTick }), R && rd && (_jsxs("g", { className: "clui-axis", "aria-hidden": true, children: [rd.ticks.map((t, i) => (_jsx("text", { x: right + 8, y: Math.round(yR(t)) + 0.5, dy: "0.32em", className: "clui-tick", children: rightLabels[i] }, t))), _jsx(AxisTitle, { x: 0, anchor: "start", series: visible.filter((s) => !R.keys.has(s.key)), colors: colors }), _jsx(AxisTitle, { x: width, anchor: "end", series: visible.filter((s) => R.keys.has(s.key)), colors: colors })] })), p.highlightX.map((i) => {
+    return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": `${L.chart}. ${L.useArrowKeys}${zoom.enabled ? " Use plus and minus to zoom and Escape to reset." : ""}`, ...keyProps, onKeyDown: zoom.enabled ? (e) => {
+                    if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "−") {
+                        if (zoom.keyboard(e.key === "+" || e.key === "=", active))
+                            e.preventDefault();
+                    }
+                    else
+                        keyProps.onKeyDown(e);
+                } : keyProps.onKeyDown, children: [fx !== null && _jsx(PeriodShade, { x0: fx, x1: right, top: top - 14, bottom: bottom, label: L.forecast }), px !== null && (fx === null || px < fx) && (_jsx(PeriodShade, { x0: px, x1: fx ?? right, top: top - 14, bottom: bottom, label: L.partial, kind: "partial" })), _jsx(YGrid, { ticks: stream ? [] : ticks, y: y, x0: left, x1: right, format: fmtTick }), R && rd && (_jsxs("g", { className: "clui-axis", "aria-hidden": true, children: [rd.ticks.map((t, i) => (_jsx("text", { x: right + 8, y: Math.round(yR(t)) + 0.5, dy: "0.32em", className: "clui-tick", children: rightLabels[i] }, t))), _jsx(AxisTitle, { x: 0, anchor: "start", series: visible.filter((s) => !R.keys.has(s.key)), colors: colors }), _jsx(AxisTitle, { x: width, anchor: "end", series: visible.filter((s) => R.keys.has(s.key)), colors: colors })] })), p.highlightX.map((i) => {
                         const half = n > 1 ? Math.abs((xs[Math.min(n - 1, i + 1)] - xs[Math.max(0, i - 1)]) / (i === 0 || i === n - 1 ? 2 : 4)) : 12;
                         const w = Math.max(10, Math.min(half * 2, 48));
                         return (_jsx("rect", { x: xs[i] - w / 2, y: top, width: w, height: bottom - top, rx: 3, className: "clui-highlight-x", style: { fill: "var(--clui-highlight-bg)", stroke: "var(--clui-highlight-edge)", strokeWidth: 1 }, "aria-hidden": true }, `hx${i}`));
                     }), xAxis, p.references.filter((r) => !p.log || (r.value > 0 && (r.to === undefined || r.to > 0))).map((r, i) => r.to !== undefined ? (_jsx(RefBand, { y0: y(r.value), y1: y(r.to), x0: left, x1: right, label: r.label }, i)) : (_jsx(RefLine, { y: y(r.value), x0: left, x1: right, label: r.label }, i))), (() => {
                         const rowsOf = eventRows(p.events.map((e) => xs[e.i]));
                         return p.events.map((e, k) => (_jsx(EventLine, { x: xs[e.i], top: top, bottom: bottom, label: e.label, right: right, row: rowsOf[k] }, `ev${k}`)));
-                    })(), p.clipMarks ? (_jsxs(_Fragment, { children: [_jsx("defs", { children: _jsx("clipPath", { id: clipId, children: _jsx("rect", { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }) }) }), _jsxs("g", { clipPath: `url(#${clipId})`, children: [rangeBands, lines] })] })) : _jsxs(_Fragment, { children: [rangeBands, lines] }), endLabelEls, active !== null && active < n && (_jsxs("g", { "aria-hidden": true, clipPath: p.clipMarks ? `url(#${clipId})` : undefined, children: [_jsx("line", { x1: xs[active], x2: xs[active], y1: top, y2: bottom, style: { stroke: "var(--clui-axis)" } }), visible.map((s) => {
+                    })(), p.clipMarks ? (_jsxs(_Fragment, { children: [_jsx("defs", { children: _jsx("clipPath", { id: clipId, children: _jsx("rect", { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }) }) }), _jsxs("g", { clipPath: `url(#${clipId})`, children: [rangeBands, lines] })] })) : _jsxs(_Fragment, { children: [rangeBands, lines] }), endLabelEls, values && _jsx("g", { "aria-hidden": "true", "data-clui-point-labels": true, children: values.labels.map(({ x, y, text }) => _jsx("text", { x: x, y: y, className: "clui-label clui-halo", textAnchor: "middle", children: text }, `${x}:${y}`)) }), active !== null && active < n && (_jsxs("g", { "aria-hidden": true, clipPath: p.clipMarks ? `url(#${clipId})` : undefined, children: [_jsx("line", { x1: xs[active], x2: xs[active], y1: top, y2: bottom, style: { stroke: "var(--clui-axis)" } }), visible.map((s) => {
                                 const v = stacked ? stack.tops[s.key][active] : cols[s.key]?.[active];
                                 if (v === null || v === undefined || (p.log && v <= 0))
                                     return null;
                                 return (_jsx("circle", { cx: xs[active], cy: yOf(s.key)(v), r: 4.5, style: { fill: colors[s.key], stroke: "var(--clui-surface)" }, strokeWidth: 2 }, s.key));
-                            })] })), _jsx("rect", { x: left, y: 0, width: Math.max(0, right - left + (endLabelWidth ? 0 : 10)), height: bottom, fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: () => setActive(null) })] }), tip, p.brush && (_jsxs("div", { className: "clui-brush-row", children: [_jsx(Brush, { n: p.brush.values.length, times: p.brush.times, values: p.brush.values, left: left, right: right, range: p.brush.range, onChange: p.brush.onChange, xLabel: p.brush.xLabel }), p.brush.presets.length > 0 ? (_jsx("div", { className: "clui-ranges", role: "group", "aria-label": L.zoomTo, children: p.brush.presets.map((pr) => {
+                            })] })), zoom.selection && (_jsx("rect", { x: zoom.selection[0], y: top, width: zoom.selection[1] - zoom.selection[0], height: bottom - top, className: "clui-skip", "aria-hidden": "true", style: { fill: "var(--clui-highlight-bg)", stroke: "var(--clui-highlight-edge)", pointerEvents: "none" } })), _jsx("rect", { ref: zoom.enabled ? zoom.target : undefined, "data-clui-plot-zoom": zoom.enabled ? "" : undefined, style: zoom.enabled ? { touchAction: "pan-x pan-y" } : undefined, x: left, y: zoom.enabled ? top : 0, width: Math.max(0, right - left + (endLabelWidth ? 0 : 10)), height: zoom.enabled ? bottom - top : bottom, fill: "transparent", onPointerMove: zoom.enabled ? (e) => { if (!zoom.pointerMove(e))
+                            onMove(e); } : onMove, onPointerDown: zoom.enabled ? (e) => { if (!zoom.pointerDown(e))
+                            onMove(e); } : onMove, onPointerUp: zoom.enabled ? (e) => { zoom.finish(e); if (zoom.selection)
+                            setActive(null); } : undefined, onPointerCancel: zoom.enabled ? (e) => zoom.finish(e, true) : undefined, onPointerLeave: (e) => { if ((!p.plotZoom && !p.pointLabels) || e.pointerType !== "touch")
+                            setActive(null); } })] }), tip, p.showLabelNotes && !!values?.omitted && (_jsx("div", { className: "clui-foot", children: _jsxs("span", { className: "clui-note", "data-level": "note", children: [L.note, ": ", plural(values.omitted, "point label"), " ", agree(values.omitted, "are"), " hidden to avoid overlap."] }) })), p.plotZoom && !p.brush && p.plotZoom.zoomed && (_jsx("div", { className: "clui-brush-row", children: _jsx("button", { type: "button", className: "clui-tool clui-brush-reset", onClick: () => p.plotZoom.onChange(null), children: p.live ? L.latestData : L.resetZoom }) })), p.brush && (_jsxs("div", { className: "clui-brush-row", children: [_jsx(Brush, { n: p.brush.values.length, times: p.brush.times, values: p.brush.values, left: left, right: right, range: p.brush.range, onChange: p.brush.onChange, xLabel: p.brush.xLabel }), p.brush.presets.length > 0 ? (_jsx("div", { className: "clui-ranges", role: "group", "aria-label": L.zoomTo, children: p.brush.presets.map((pr) => {
                             const [a, b] = p.brush.range;
                             const on = pr.range[0] === a && pr.range[1] === b;
                             return (_jsx("button", { type: "button", className: "clui-tool", "aria-pressed": on, onClick: () => p.brush.onChange(pr.range[0] === 0 ? null : pr.range), children: pr.label }, pr.label));
-                        }) })) : null, (p.live || p.brush.presets.length === 0) && (_jsx("button", { type: "button", className: "clui-tool clui-brush-reset", hidden: !p.brush.zoomed, onClick: () => p.brush.onChange(null), children: p.live ? L.latestData : L.resetZoom }))] }))] }));
+                        }) })) : null, (p.plotZoom || p.live || p.brush.presets.length === 0) && (_jsx("button", { type: "button", className: "clui-tool clui-brush-reset", hidden: !p.brush.zoomed, onClick: () => p.brush.onChange(null), children: p.live ? L.latestData : L.resetZoom }))] }))] }));
+}
+function placePointValues(xs, series, bounds) {
+    const labels = [];
+    const columns = new Map();
+    let omitted = 0;
+    for (const { values, y, format } of series) {
+        const display = labelFormatter(format, values);
+        values.forEach((value, i) => {
+            if (value === null)
+                return;
+            const x = xs[i];
+            const py = y(value);
+            if (!Number.isFinite(py) || py < bounds.top || py > bounds.bottom)
+                return;
+            const text = display(value);
+            const half = textWidth(text, 11) / 2 + 3;
+            for (const baseline of [py - 7, py + 16]) {
+                const box = { left: x - half, right: x + half, top: baseline - 11, bottom: baseline + 3 };
+                if (box.left < bounds.left || box.right > bounds.right || box.top < bounds.top || box.bottom > bounds.bottom)
+                    continue;
+                const first = Math.floor(box.left / 32);
+                const last = Math.floor(box.right / 32);
+                const buckets = Array.from({ length: last - first + 1 }, (_, j) => first + j);
+                if (buckets.some((key) => columns.get(key)?.some((other) => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top)))
+                    continue;
+                for (const key of buckets) {
+                    const bucket = columns.get(key);
+                    if (bucket)
+                        bucket.push(box);
+                    else
+                        columns.set(key, [box]);
+                }
+                labels.push({ x, y: baseline, text });
+                return;
+            }
+            omitted++;
+        });
+    }
+    return { labels, omitted };
 }
 function AxisTitle({ x, anchor, series, colors }) {
     if (!series.length)

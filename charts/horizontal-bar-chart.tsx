@@ -1,9 +1,9 @@
 "use client";
-// horizontal-bar-chart.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// horizontal-bar-chart.tsx · ChartslibraryUI 1.11.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import type { Row } from "./core/data";
 import type { ReactElement } from "react";
-import { BarsChart, type BarChartBaseProps } from "./core/bars";
+import { BarsChart, type BarChartBaseProps, type FloatingBarRange } from "./core/bars";
 
 export interface HorizontalBarChartProps<T extends object = Row> extends Omit<BarChartBaseProps<T>, "series"> {
   /** Key of the value in each row (the bar length). */
@@ -12,12 +12,26 @@ export interface HorizontalBarChartProps<T extends object = Row> extends Omit<Ba
   label?: string;
 }
 
+// Keep MCP's first declaration stable.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export interface HorizontalBarChartProps<T extends object = Row> {
+  /** Row keys at the two ends of each floating bar. Omit y in this mode. */
+  floating?: FloatingBarRange;
+}
+
+export type FloatingHorizontalBarChartProps<T extends object = Row> = Omit<HorizontalBarChartProps<T>, "y" | "floating"> & {
+  y?: string;
+  floating: FloatingBarRange;
+};
+
 /**
  * Ranked bars with readable category labels. The default for comparing many items, or items with long names.
  * Height grows with the number of rows unless `height` is set.
  */
 export function HorizontalBarChart<T extends object = Row>(props: HorizontalBarChartProps<T>): ReactElement;
-export function HorizontalBarChart({ y, label, sort = "desc", ...props }: HorizontalBarChartProps) {
+export function HorizontalBarChart<T extends object = Row>(props: FloatingHorizontalBarChartProps<T>): ReactElement;
+export function HorizontalBarChart({ y, floating, label, sort = "desc", ...props }: HorizontalBarChartProps | FloatingHorizontalBarChartProps) {
+  const key = floating?.high ?? y ?? "";
   return (
     <BarsChart
       layout="single"
@@ -25,7 +39,8 @@ export function HorizontalBarChart({ y, label, sort = "desc", ...props }: Horizo
       summaryName="Bar chart"
       sort={sort}
       {...props}
-      series={[{ key: y, label: label ?? y }]}
+      floating={floating}
+      series={[{ key, label: label ?? (floating ? "Range" : key) }]}
     />
   );
 }

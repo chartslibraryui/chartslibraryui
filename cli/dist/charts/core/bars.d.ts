@@ -30,13 +30,19 @@ export interface BarChartBaseProps<T extends object = Row> extends FrameProps<T>
 }
 export interface BarChartBaseProps<T extends object = Row> {
     liveWindow?: number;
+    yDomain?: [number | null, number | null];
 }
 export type BarLayout = "single" | "grouped" | "stacked" | "stacked100";
+export interface FloatingBarRange {
+    low: string;
+    high: string;
+}
 type BarsProps = BarChartBaseProps & {
     layout: BarLayout;
     orientation: "vertical" | "horizontal";
     summaryName?: string;
     showNet?: boolean;
+    floating?: FloatingBarRange;
 };
 export declare function BarsChart({ drilldown, ...props }: BarsProps): import("react").JSX.Element;
 export {};

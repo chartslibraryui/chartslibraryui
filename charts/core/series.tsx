@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.11.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -10,10 +10,10 @@
 import { useId, useMemo, useState, type PointerEvent } from "react";
 import { preparePointRanges, rangeTable, rangeTooltip, type PointRanges, type PreparedRanges } from "./point-ranges";
 import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis";
-import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, type BrushRange, type RangePreset } from "./brush";
+import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, usePlotZoom, type BrushRange, type RangePreset } from "./brush";
 import { seriesColors, PALETTE_SIZE } from "./color";
 import { checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames, type Issue, type Row } from "./data";
-import { formatDate, formatValue, logTickFormatter, tickFormatter, type DateGrain, type FormatInput } from "./format";
+import { formatDate, formatValue, labelFormatter, logTickFormatter, tickFormatter, type DateGrain, type FormatInput } from "./format";
 import {
   ChartFrame,
   ChartTooltip,
@@ -130,6 +130,10 @@ export interface SeriesChartProps<T extends object = Row> extends FrameProps<T> 
 export interface SeriesChartProps<T extends object = Row> {
   /** Keep the latest N incoming rows. While zoomed, hold the window until Latest data is chosen. */
   liveWindow?: number;
+  /** Enable drag selection, Ctrl+wheel, pinch and +/− on the line or area plot. */
+  plotZoom?: boolean;
+  /** Show point values where the labels can fit without overlapping. */
+  pointLabels?: boolean;
 }
 
 export interface SeriesRange {
@@ -213,6 +217,8 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
     legend,
     toggleable,
     brush,
+    plotZoom,
+    pointLabels,
     onRangeChange,
     ranges,
     events = [],
@@ -285,9 +291,10 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
 
   // brush window: the plot draws rows [wa, wb]; table, CSV and summary keep every row
   const brushOn = (!!brush || !!ranges) && nAll >= 3;
+  const plotZoomOn = !!plotZoom && (kind === "line" || kind === "area") && nAll >= 3;
   const win = useBrushRange(
     nAll,
-    brushOn,
+    brushOn || plotZoomOn,
     onRangeChange && ((r) => onRangeChange({ start: r[0], end: r[1], from: allRows[r[0]]?.[x], to: allRows[r[1]]?.[x] })),
   );
   const setRange = (range: BrushRange | null) => {
@@ -570,6 +577,8 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
           events={eventMarks}
           markers={markers}
           endLabels={endLabels}
+          pointLabels={!!pointLabels && (kind === "line" || kind === "area")}
+          showLabelNotes={frame.showNotes !== false && frame.showNotes !== "warnings"}
           fIndex={fIndex}
           pIndex={pIndex}
           splitAt={splitAt}
@@ -580,6 +589,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
           offset={offset}
           live={isLive}
           gradient={!!gradient && kind === "area"}
+          plotZoom={plotZoomOn ? { count: nAll, range: win.range, zoomed: win.zoomed, onChange: setRange } : null}
           brush={
             brushOn
               ? { times: allTimes, values: overview, range: win.range, zoomed: win.zoomed, onChange: setRange, xLabel: xLabelAll, presets }
@@ -645,6 +655,8 @@ interface PlotProps {
   events: { i: number; label?: string }[];
   markers?: boolean;
   endLabels?: boolean;
+  pointLabels: boolean;
+  showLabelNotes: boolean;
   fIndex: number;
   pIndex: number;
   splitAt: number;
@@ -656,6 +668,7 @@ interface PlotProps {
   offset: number;
   live: boolean;
   gradient: boolean;
+  plotZoom: { count: number; range: BrushRange; zoomed: boolean; onChange: (range: BrushRange | null) => void } | null;
   brush: {
     times: number[] | null;
     values: (number | null)[];
@@ -677,8 +690,9 @@ function SeriesPlot(p: PlotProps) {
     pointKeys,
     describe: (i) => ({ index: i + p.offset, label: p.xLabel(i), row: p.rows[i] }),
     onEscape: () => {
-      if (!p.live || !p.brush?.zoomed) return false;
-      p.brush.onChange(null);
+      const window = p.plotZoom ?? (p.live ? p.brush : null);
+      if (!window?.zoomed) return false;
+      window.onChange(null);
       return true;
     },
   });
@@ -712,7 +726,7 @@ function SeriesPlot(p: PlotProps) {
     return -1;
   };
   // with two y axes the legend names the series (and which axis they're on); end labels would crowd the right axis
-  const wantEnd = !R && (p.endLabels ?? (kind === "line" && visible.length >= 2 && visible.length <= 4 && width >= 420));
+  const wantEnd = !R && (p.endLabels ?? (!p.pointLabels && kind === "line" && visible.length >= 2 && visible.length <= 4 && width >= 420));
   const endLabelWidth = wantEnd
     ? Math.min(146, Math.max(...visible.map((s) => textWidth(s.label!, AXIS_FONT))) + 20)
     : 0;
@@ -738,10 +752,16 @@ function SeriesPlot(p: PlotProps) {
     return Array.from({ length: n }, (_, i) => ps(i));
   })();
 
+  const zoom = usePlotZoom(!!p.plotZoom, xs, left, right, p.plotZoom?.range ?? [0, n - 1], p.plotZoom?.count ?? n, p.plotZoom?.onChange);
+
   const pts = (vals: (number | null)[] | undefined, key?: string): MaybePoint[] => {
     const sy = key ? yOf(key) : y;
     return (vals ?? []).map((v, i) => (v === null || v === undefined || (p.log && v <= 0) ? null : [xs[i], sy(v)]));
   };
+
+  const values = p.pointLabels ? placePointValues(xs, visible.map((s) => ({
+    values: cols[s.key] ?? [], y: yOf(s.key), format: fmtOf(s.key),
+  })), { left: left - 3, right: right + (R || wantEnd ? 0 : 6), top, bottom }) : null;
 
   const rangeBands = visible.map((s) => {
     const range = p.bounds.get(s.key);
@@ -972,7 +992,13 @@ function SeriesPlot(p: PlotProps) {
 
   return (
     <>
-      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label={`${L.chart}. ${L.useArrowKeys}`} {...keyProps}>
+      <svg width={width} height={height} role="group" aria-roledescription="chart"
+        aria-label={`${L.chart}. ${L.useArrowKeys}${zoom.enabled ? " Use plus and minus to zoom and Escape to reset." : ""}`} {...keyProps}
+        onKeyDown={zoom.enabled ? (e) => {
+          if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "−") {
+            if (zoom.keyboard(e.key === "+" || e.key === "=", active)) e.preventDefault();
+          } else keyProps.onKeyDown(e);
+        } : keyProps.onKeyDown}>
         {fx !== null && <PeriodShade x0={fx} x1={right} top={top - 14} bottom={bottom} label={L.forecast} />}
         {px !== null && (fx === null || px < fx) && (
           <PeriodShade x0={px} x1={fx ?? right} top={top - 14} bottom={bottom} label={L.partial} kind="partial" />
@@ -1031,6 +1057,11 @@ function SeriesPlot(p: PlotProps) {
           </>
         ) : <>{rangeBands}{lines}</>}
         {endLabelEls}
+        {values && <g aria-hidden="true" data-clui-point-labels>
+          {values.labels.map(({ x, y, text }) =>
+            <text key={`${x}:${y}`} x={x} y={y} className="clui-label clui-halo" textAnchor="middle">{text}</text>
+          )}
+        </g>}
         {active !== null && active < n && (
           <g aria-hidden clipPath={p.clipMarks ? `url(#${clipId})` : undefined}>
             <line x1={xs[active]} x2={xs[active]} y1={top} y2={bottom} style={{ stroke: "var(--clui-axis)" }} />
@@ -1050,18 +1081,39 @@ function SeriesPlot(p: PlotProps) {
             })}
           </g>
         )}
+        {zoom.selection && (
+          <rect x={zoom.selection[0]} y={top} width={zoom.selection[1] - zoom.selection[0]} height={bottom - top}
+            className="clui-skip" aria-hidden="true" style={{ fill: "var(--clui-highlight-bg)", stroke: "var(--clui-highlight-edge)", pointerEvents: "none" }} />
+        )}
         <rect
+          ref={zoom.enabled ? zoom.target : undefined}
+          data-clui-plot-zoom={zoom.enabled ? "" : undefined}
+          style={zoom.enabled ? { touchAction: "pan-x pan-y" } : undefined}
           x={left}
-          y={0}
+          y={zoom.enabled ? top : 0}
           width={Math.max(0, right - left + (endLabelWidth ? 0 : 10))}
-          height={bottom}
+          height={zoom.enabled ? bottom - top : bottom}
           fill="transparent"
-          onPointerMove={onMove}
-          onPointerDown={onMove}
-          onPointerLeave={() => setActive(null)}
+          onPointerMove={zoom.enabled ? (e) => { if (!zoom.pointerMove(e)) onMove(e); } : onMove}
+          onPointerDown={zoom.enabled ? (e) => { if (!zoom.pointerDown(e)) onMove(e); } : onMove}
+          onPointerUp={zoom.enabled ? (e) => { zoom.finish(e); if (zoom.selection) setActive(null); } : undefined}
+          onPointerCancel={zoom.enabled ? (e) => zoom.finish(e, true) : undefined}
+          onPointerLeave={(e) => { if ((!p.plotZoom && !p.pointLabels) || e.pointerType !== "touch") setActive(null); }}
         />
       </svg>
       {tip}
+      {p.showLabelNotes && !!values?.omitted && (
+        <div className="clui-foot"><span className="clui-note" data-level="note">
+          {L.note}: {plural(values.omitted, "point label")} {agree(values.omitted, "are")} hidden to avoid overlap.
+        </span></div>
+      )}
+      {p.plotZoom && !p.brush && p.plotZoom.zoomed && (
+        <div className="clui-brush-row">
+          <button type="button" className="clui-tool clui-brush-reset" onClick={() => p.plotZoom!.onChange(null)}>
+            {p.live ? L.latestData : L.resetZoom}
+          </button>
+        </div>
+      )}
       {p.brush && (
         <div className="clui-brush-row">
           <Brush
@@ -1093,7 +1145,7 @@ function SeriesPlot(p: PlotProps) {
               })}
             </div>
           ) : null}
-          {(p.live || p.brush.presets.length === 0) && (
+          {(p.plotZoom || p.live || p.brush.presets.length === 0) && (
             <button
               type="button"
               className="clui-tool clui-brush-reset"
@@ -1107,6 +1159,49 @@ function SeriesPlot(p: PlotProps) {
       )}
     </>
   );
+}
+
+
+type PointLabel = { x: number; y: number; text: string };
+type LabelBox = { left: number; top: number; right: number; bottom: number };
+
+function placePointValues(
+  xs: number[], series: { values: (number | null)[]; y: (value: number) => number; format?: FormatInput }[],
+  bounds: LabelBox,
+) {
+  const labels: PointLabel[] = [];
+  const columns = new Map<number, LabelBox[]>();
+  let omitted = 0;
+  for (const { values, y, format } of series) {
+    const display = labelFormatter(format, values);
+    values.forEach((value, i) => {
+      if (value === null) return;
+      const x = xs[i];
+      const py = y(value);
+      if (!Number.isFinite(py) || py < bounds.top || py > bounds.bottom) return;
+      const text = display(value);
+      const half = textWidth(text, 11) / 2 + 3;
+      for (const baseline of [py - 7, py + 16]) {
+        const box = { left: x - half, right: x + half, top: baseline - 11, bottom: baseline + 3 };
+        if (box.left < bounds.left || box.right > bounds.right || box.top < bounds.top || box.bottom > bounds.bottom) continue;
+        const first = Math.floor(box.left / 32);
+        const last = Math.floor(box.right / 32);
+        const buckets = Array.from({ length: last - first + 1 }, (_, j) => first + j);
+        if (buckets.some((key) => columns.get(key)?.some((other) =>
+          box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top,
+        ))) continue;
+        for (const key of buckets) {
+          const bucket = columns.get(key);
+          if (bucket) bucket.push(box);
+          else columns.set(key, [box]);
+        }
+        labels.push({ x, y: baseline, text });
+        return;
+      }
+      omitted++;
+    });
+  }
+  return { labels, omitted };
 }
 
 /** Title above a y axis when there are two: a colour key and the names of the series read on it. */

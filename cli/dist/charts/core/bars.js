@@ -9,8 +9,8 @@ import { formatDate, formatValue, labelFormatter, localeOf, tickFormatter } from
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, } from "./frame.js";
 import { useDrilldown } from "./drilldown.js";
 import { barPath } from "./path.js";
-import { bandScale, linearScale, valueDomain } from "./scale.js";
-import { textWidth, truncate } from "./text.js";
+import { bandScale, linearScale, outsideAxis, validAxisDomain, valueDomain } from "./scale.js";
+import { plural, textWidth, truncate } from "./text.js";
 import { normalizeSeries } from "./series.js";
 import { useWords } from "./words.js";
 import { useFormat, useLocale } from "./provider.js";
@@ -30,7 +30,7 @@ export function BarsChart({ drilldown, ...props }) {
 function BarsChartInner(props) {
     const L = useWords(props.words);
     const format = useFormat(props.format);
-    const { data: incoming, liveWindow, x, series: seriesInput, format: _format, highlight, highlightBy, sort = "none", labels = "auto", partialFrom, forecastFrom, references = [], pointRanges, showNet = false, colorBySign = false, favorable = "up", legend, maxBarSize = 24, patterns = false, labelMode = "auto", layout, orientation, summaryName, height: heightProp, ...frame } = props;
+    const { data: incoming, liveWindow, x, series: seriesInput, format: _format, highlight, highlightBy, sort = "none", labels = "auto", partialFrom, forecastFrom, references = [], pointRanges, floating, yDomain, showNet = false, colorBySign = false, favorable = "up", legend, maxBarSize = 24, patterns = false, labelMode = "auto", layout, orientation, summaryName, height: heightProp, ...frame } = props;
     const series = useMemo(() => normalizeSeries(seriesInput), [seriesInput]);
     const keys = series.map((s) => s.key);
     const toggle = useSeriesToggle(keys);
@@ -40,7 +40,11 @@ function BarsChartInner(props) {
     const data = useMemo(() => latestRows(incoming, liveSize), [incoming, liveSize]);
     const keySig = keys.join("|");
     const prep = useMemo(() => {
-        const issues = checkRows(data, { xKey: x, valueKeys: keys, maxSeries: PALETTE_SIZE, allowMissing: false });
+        const issues = checkRows(data, {
+            xKey: x, valueKeys: floating ? [] : keys, requireValues: !floating, maxSeries: PALETTE_SIZE, allowMissing: false,
+        });
+        if (floating && (typeof floating.low !== "string" || typeof floating.high !== "string" || !floating.low || !floating.high))
+            issues.push({ level: "error", message: "Floating bars need a low and a high row key." });
         let rows = Array.isArray(data) ? [...data] : [];
         if (layout === "stacked100") {
             const neg = rows.some((r) => keys.some((k) => typeof r?.[k] === "number" && r[k] < 0));
@@ -66,10 +70,12 @@ function BarsChartInner(props) {
             ? parsed
             : null;
         return { issues, rows, cols, dates };
-    }, [data, x, keySig, sort, layout]);
+    }, [data, x, keySig, sort, layout, floating]);
     const { issues, rows, cols, dates } = prep;
     const netOn = showNet && layout === "stacked";
     const { bySeries: ranges, issues: rangeIssues } = useMemo(() => preparePointRanges(rows, series, stacked ? undefined : pointRanges), [rows, series, stacked, pointRanges]);
+    const floatingSpec = useMemo(() => preparePointRanges(rows, series, floating ? { [series[0].key]: floating } : undefined), [rows, series, floating]);
+    const floatingPoints = floatingSpec.bySeries.values().next().value?.points;
     const n = rows.length;
     const cats = rows.map((r) => String(r?.[x] ?? ""));
     const horizontal = orientation === "horizontal";
@@ -91,12 +97,13 @@ function BarsChartInner(props) {
         ...issues,
         ...(liveSize ? [{ level: "note", message: `Live window shows up to ${liveSize} latest rows.` }] : []),
         ...rangeIssues,
+        ...floatingSpec.issues,
         ...(pointRanges && stacked ? [{ level: "warning", message: "Point ranges need single or grouped bars." }] : []),
         ...(showNet && layout === "stacked100" ? [{ level: "warning", message: "Net markers need a value axis. Turn off 100% normalization to show them." }] : []),
         ...unmatchedNames("highlight", nameKey, highlight, ids),
         ...unmatchedNames("partialFrom", nameKey, partialFrom, ids),
         ...unmatchedNames("forecastFrom", nameKey, forecastFrom, ids),
-    ], [issues, liveSize, rangeIssues, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey]);
+    ], [issues, liveSize, rangeIssues, floatingSpec, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey]);
     const visibleSig = visible.map((s) => s.key).join("|");
     const segs = useMemo(() => {
         return rows.map((_, i) => {
@@ -104,6 +111,12 @@ function BarsChartInner(props) {
             let pos = 0;
             let neg = 0;
             return visible.map((s, j) => {
+                if (floating) {
+                    const interval = floatingPoints?.[i]?.interval;
+                    return interval
+                        ? { key: s.key, j, v: interval[1] - interval[0], a: interval[0], b: interval[1], raw: interval[1] }
+                        : { key: s.key, j, v: null, a: 0, b: 0, raw: null };
+                }
                 let v = cols[s.key][i];
                 if (v === null)
                     return { key: s.key, j, v: null, a: 0, b: 0, raw: null };
@@ -122,7 +135,7 @@ function BarsChartInner(props) {
                 return { key: s.key, j, v, a, b: neg, raw };
             });
         });
-    }, [rows, cols, visibleSig, layout]);
+    }, [rows, cols, visibleSig, layout, floating, floatingPoints]);
     const values = [];
     for (const [i, cat] of segs.entries())
         for (const s of cat) {
@@ -133,6 +146,21 @@ function BarsChartInner(props) {
             if (interval)
                 values.push(interval[0], interval[1]);
         }
+    const limits = layout === "stacked100" ? undefined : validAxisDomain(yDomain);
+    const fixed = limits?.some((bound) => bound !== null) ? [
+        limits[0] === null ? null : Math.min(0, limits[0]),
+        limits[1] === null ? null : Math.max(0, limits[1]),
+    ] : undefined;
+    const domainIssues = [];
+    if (yDomain && !limits)
+        domainIssues.push({
+            level: "warning", message: layout === "stacked100" ? "100% bars use a fixed 0% to 100% scale." : "Use increasing, finite bounds for the value axis.",
+        });
+    if (limits && outsideAxis(0, limits))
+        domainIssues.push({ level: "note", message: "The value axis was extended to include zero." });
+    const clipped = fixed ? segs.reduce((count, cat) => count + cat.filter((s) => s.v !== null && (outsideAxis(s.b, fixed) || (!!floating && outsideAxis(s.a, fixed)))).length, 0) : 0;
+    if (clipped)
+        domainIssues.push({ level: "warning", message: `${plural(clipped, "bar value")} outside the fixed value axis ${clipped === 1 ? "is" : "are"} clipped.` });
     const nets = netOn ? segs.map((cat) => netValue(cat.map((s) => s.raw))) : null;
     for (const r of references) {
         values.push(r.value);
@@ -147,12 +175,12 @@ function BarsChartInner(props) {
     }
     if (netOn && legend !== false)
         legendItems.push({ key: "__net", label: L.net, color: "var(--clui-ink)", shape: "line", fixed: true });
-    const boundsTable = rangeTable(ranges, L, () => format);
+    const boundsTable = rangeTable(floating ? floatingSpec.bySeries : ranges, L, () => format);
     const fmtTable = (v) => formatValue(v, format, { context: "table" });
     const table = {
         columns: [
             { key: "__x", label: x },
-            ...series.map((s) => ({ key: s.key, label: s.label, align: "right", format: fmtTable })),
+            ...(!floating ? series.map((s) => ({ key: s.key, label: s.label, align: "right", format: fmtTable })) : []),
             ...boundsTable.columns,
             ...(netOn || (stacked && series.length > 1)
                 ? [{ key: "__total", label: netOn ? L.net : L.total, align: "right", format: fmtTable }]
@@ -168,6 +196,8 @@ function BarsChartInner(props) {
     const summary = (() => {
         if (!n)
             return "Bar chart with no data.";
+        if (floating)
+            return `Floating bars across ${n} categories. Each bar spans its low and high values. Use arrow keys to read values.`;
         const s0 = series[0];
         const share = layout === "stacked100";
         const raw = cols[s0?.key] ?? [];
@@ -192,7 +222,7 @@ function BarsChartInner(props) {
             : `${what} is highest for ${cats[maxI]} (${fmt(vals[maxI])}) and lowest for ${cats[minI]} (${fmt(vals[minI])}).`;
         return `${summaryName ?? "Bar chart"} of ${series.map((s) => s.label).join(", ")} across ${n} categories. ${extremes}${netOn ? " A marker shows the signed net of the visible series." : ""} Use arrow keys to read values.`;
     })();
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: shownIssues, table: table, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: series.length > 1 ? toggle.toggle : undefined, onLegendHover: (k) => toggle.setFocus(k && !k.startsWith("__") ? k : null), children: ({ width }) => {
+    return (_jsx(ChartFrame, { ...frame, height: height, issues: domainIssues.length ? [...shownIssues, ...domainIssues] : shownIssues, table: table, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: series.length > 1 ? toggle.toggle : undefined, onLegendHover: (k) => toggle.setFocus(k && !k.startsWith("__") ? k : null), children: ({ width }) => {
             const p = {
                 width,
                 height,
@@ -203,8 +233,10 @@ function BarsChartInner(props) {
                 rows,
                 nets,
                 ranges,
+                floating: floating ? floatingSpec.bySeries.values().next().value : undefined,
                 segs,
                 values,
+                fixed,
                 visible,
                 colors,
                 hl,
@@ -227,6 +259,10 @@ function BarsChartInner(props) {
             };
             return horizontal ? _jsx(HorizontalPlot, { ...p }) : _jsx(VerticalPlot, { ...p });
         } }));
+}
+function referenceOverlaps(ref, fixed) {
+    const end = ref.to ?? ref.value;
+    return !fixed || (Math.max(ref.value, end) >= (fixed[0] ?? -Infinity) && Math.min(ref.value, end) <= (fixed[1] ?? Infinity));
 }
 function fillFor(p, seg, cat) {
     if (p.hl && !p.hl.has(cat) && (p.visible.length === 1 || p.colorBySign))
@@ -268,7 +304,7 @@ function NetMarker({ x, y, half, horizontal }) {
     return _jsxs("g", { className: "clui-net-mark", "aria-hidden": true, children: [_jsx("line", { ...line, style: { stroke: "var(--clui-surface)" }, strokeWidth: 4 }), _jsx("line", { ...line, style: { stroke: "var(--clui-ink)" }, strokeWidth: 2 })] });
 }
 function tooltipFor(p, i, L) {
-    const rows = p.segs[i].map((s) => ({
+    const rows = p.floating ? rangeTooltip(p.floating, i, L, p.format) : p.segs[i].map((s) => ({
         label: p.visible[s.j].label ?? s.key,
         value: formatValue(s.raw, p.format, { context: "tooltip" }),
         note: p.layout === "stacked100" && s.v !== null ? `(${formatValue(s.v, { kind: "percent", decimals: 0, locale: localeOf(p.format) })})` : undefined,
@@ -313,7 +349,8 @@ function VerticalPlot(p) {
     const { domain, ticks } = valueDomain(p.values, {
         includeZero: true,
         ticks: tickCount,
-        domain: p.layout === "stacked100" ? [0, 1] : undefined,
+        domain: p.layout === "stacked100" ? [0, 1] : p.fixed,
+        ensureSpan: !!p.fixed,
     });
     const yFmt = p.layout === "stacked100" ? { kind: "percent", decimals: 0 } : p.format;
     const fmtTick = tickFormatter(yFmt, ticks);
@@ -326,6 +363,7 @@ function VerticalPlot(p) {
     const plan = calendar ? undefined : planXLabels(cats, ((right - left) / Math.max(1, n + 0.15)), p.labelMode);
     const bottom = height - 24 - (plan?.extra ?? 0);
     const y = linearScale(domain, [bottom, top]);
+    const markY = (value) => y(p.fixed ? Math.min(domain[1], Math.max(domain[0], value)) : value);
     const padding = calendar ? Math.min(0.3, Math.max(0.06, step / 40)) : 0.3;
     const band = bandScale(n, [left, right], { paddingInner: padding, paddingOuter: padding / 2 });
     const groups = Math.max(1, p.layout === "grouped" ? p.visible.length : 1);
@@ -334,7 +372,7 @@ function VerticalPlot(p) {
     const barW = Math.max(calendar ? 0 : 1, (groupW - gap * (groups - 1)) / groups);
     const zeroY = y(0);
     const mixedSigns = p.stacked && p.segs.some((cat) => cat.some((s) => (s.v ?? 0) < 0) && cat.some((s) => (s.v ?? 0) > 0));
-    const labelFits = p.labels === true ||
+    const labelFits = !p.floating && (p.labels === true ||
         (p.labels === "auto" &&
             p.layout !== "grouped" &&
             p.layout !== "stacked100" &&
@@ -343,7 +381,7 @@ function VerticalPlot(p) {
             cats.every((_, i) => {
                 const total = p.segs[i].reduce((a, s) => a + (s.raw ?? 0), 0);
                 return textWidth(fmtLabel(total), 10.5) <= band.step - 4;
-            }));
+            })));
     const onMove = (e) => setActive(band.indexAt(localPoint(e).x + left));
     return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": `${L.chart}. ${L.useArrowKeys}`, ...keyProps, children: [p.patternId && _jsx(PatternDefs, { id: p.patternId, colors: p.patternColors }), _jsx(YGrid, { ticks: ticks, y: y, x0: left, x1: right, format: fmtTick }), _jsx(XLabels, { positions: calendar ? calendar.map(({ i }) => band(i) + band.bandwidth / 2) : cats.map((_, i) => band(i) + band.bandwidth / 2), labels: calendar ? calendar.map(({ text }) => text) : cats, y: bottom + 17, plan: plan, maxLabelWidth: calendar ? 120 : Math.max(40, band.step * 3), ticks: !!calendar, tickTop: bottom, anchorEnds: true, x0: left - 8, x1: width }), hasMarkerRow &&
                         (() => {
@@ -358,12 +396,14 @@ function VerticalPlot(p) {
                             return sameSide[sameSide.length - 1] === s;
                         };
                         return (_jsxs("g", { children: [cat.map((s) => {
-                                    if (s.v === null || (s.a === s.b && !p.ranges.get(s.key)?.points[i]?.interval))
+                                    if (s.v === null || (s.a === s.b && !p.floating && !p.ranges.get(s.key)?.points[i]?.interval))
                                         return null;
                                     const bx = p.layout === "grouped" ? cx + s.j * (barW + gap) : cx;
                                     const w = p.layout === "grouped" ? barW : groupW;
-                                    const ya = y(s.a);
-                                    const yb = y(s.b);
+                                    const ya = markY(s.a);
+                                    const yb = markY(s.b);
+                                    if (p.fixed && (s.a !== s.b || outsideAxis(s.a, p.fixed)) && ya === yb)
+                                        return null;
                                     const up = s.b > s.a || (s.b === s.a && s.v >= 0);
                                     const isOuter = outer(s);
                                     const gapA = p.stacked && s.a !== 0 ? GAP / 2 : 0;
@@ -384,17 +424,20 @@ function VerticalPlot(p) {
                                     const bounds = p.ranges.get(s.key)?.points[i]?.interval;
                                     const d = isOuter ? barPath(bx, y0, w, h, 4, up ? "up" : "down") : `M${bx},${y0}h${w}v${h}h${-w}Z`;
                                     const dim = isDim(p, s, cats[i]);
-                                    return (_jsxs("g", { children: [s.a !== s.b && _jsx("path", { d: d, style: style, className: `clui-mark${dim ? " clui-dim" : ""}` }), p.layout === "grouped" && p.labels === true && s.a !== s.b && (_jsx("text", { x: bx + w / 2, y: Math.min(bottom - 4, Math.max(top + 9, yb + (up ? -5 : 13))), textAnchor: "middle", className: "clui-label clui-halo", children: fmtLabel(s.raw ?? 0) })), bounds && _jsx(RangeWhisker, { center: bx + w / 2, a: y(bounds[0]), b: y(bounds[1]), cap: Math.min(5, w / 2) })] }, s.key));
+                                    return (_jsxs("g", { children: [p.floating
+                                                ? _jsx("rect", { "data-clui-floating-bar": true, x: bx, y: y0, width: w, height: Math.max(1, h), rx: Math.min(4, h / 2), style: style, className: `clui-mark${dim ? " clui-dim" : ""}` })
+                                                : s.a !== s.b && _jsx("path", { d: d, style: style, className: `clui-mark${dim ? " clui-dim" : ""}` }), p.layout === "grouped" && p.labels === true && s.a !== s.b && !outsideAxis(s.b, p.fixed) && (_jsx("text", { x: bx + w / 2, y: Math.min(bottom - 4, Math.max(top + 9, yb + (up ? -5 : 13))), textAnchor: "middle", className: "clui-label clui-halo", children: fmtLabel(s.raw ?? 0) })), bounds && _jsx(RangeWhisker, { center: bx + w / 2, a: markY(bounds[0]), b: markY(bounds[1]), cap: Math.min(5, w / 2) })] }, s.key));
                                 }), p.layout !== "grouped" && labelFits &&
                                     (() => {
                                         const total = cat.reduce((a, s) => a + (s.raw ?? 0), 0);
-                                        if (cat.every((s) => s.v === null))
+                                        if (cat.every((s) => s.v === null) || cat.some((s) => outsideAxis(s.b, p.fixed)))
                                             return null;
                                         const end = p.stacked ? (total >= 0 ? Math.max(0, ...cat.map((s) => s.b)) : Math.min(0, ...cat.map((s) => s.b))) : total;
                                         const ly = total >= 0 ? y(end) - 5 : y(end) + 13;
                                         return (_jsx("text", { x: band(i) + band.bandwidth / 2, y: ly, textAnchor: "middle", className: "clui-label", children: fmtLabel(total) }));
                                     })()] }, i));
-                    }), _jsx("line", { x1: left, x2: right, y1: Math.round(zeroY) + 0.5, y2: Math.round(zeroY) + 0.5, style: { stroke: "var(--clui-axis)" } }), p.nets?.map((net, i) => net === null ? null : _jsx(NetMarker, { x: band(i) + band.bandwidth / 2, y: y(net), half: Math.min(8, groupW / 2) }, i)), p.references.map((r, i) => (r.to !== undefined ? (_jsx(RefBand, { y0: y(r.value), y1: y(r.to), x0: left, x1: right, label: r.label }, i)) : (_jsx(RefLine, { y: y(r.value), x0: left, x1: right, label: r.label }, i)))), _jsx("rect", { x: left, y: 0, width: Math.max(0, right - left), height: bottom, fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: () => setActive(null) })] }), active !== null && (_jsx(ChartTooltip, { row: p.rows[active], announcementKey: p.live ? cats[active] : undefined, x: band(active) + band.bandwidth / 2, y: y(Math.max(0, ...p.segs[active].map((s) => s.b))), width: width, height: height, data: tooltipFor(p, active, L) }))] }));
+                    }), _jsx("line", { x1: left, x2: right, y1: Math.round(zeroY) + 0.5, y2: Math.round(zeroY) + 0.5, style: { stroke: "var(--clui-axis)" } }), p.nets?.map((net, i) => net === null || outsideAxis(net, p.fixed) ? null : _jsx(NetMarker, { x: band(i) + band.bandwidth / 2, y: y(net), half: Math.min(8, groupW / 2) }, i)), p.references.filter((r) => referenceOverlaps(r, p.fixed)).map((r, i) => (r.to !== undefined ? (_jsx(RefBand, { y0: markY(r.value), y1: markY(r.to), x0: left, x1: right, label: r.label }, i)) : (_jsx(RefLine, { y: y(r.value), x0: left, x1: right, label: r.label }, i)))), _jsx("rect", { x: left, y: 0, width: Math.max(0, right - left), height: bottom, fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: (e) => { if (e.pointerType !== "touch" || (!p.floating && !p.fixed))
+                            setActive(null); } })] }), active !== null && (_jsx(ChartTooltip, { row: p.rows[active], announcementKey: p.live ? cats[active] : undefined, x: band(active) + band.bandwidth / 2, y: markY(p.floating ? p.segs[active][0]?.b ?? 0 : Math.max(0, ...p.segs[active].map((s) => s.b))), width: width, height: height, data: tooltipFor(p, active, L) }))] }));
 }
 function HorizontalPlot(p) {
     const L = useWords();
@@ -408,7 +451,7 @@ function HorizontalPlot(p) {
     const labelCol = Math.min(labelWidth + 16, Math.max(96, width * (width < 560 ? 0.5 : 0.42)));
     const left = labelCol;
     const hasNeg = p.values.some((v) => v < 0);
-    const showAxis = p.labels === false || p.layout === "grouped" || p.layout === "stacked100" || p.ranges.size > 0;
+    const showAxis = !!p.floating || !!p.fixed || p.labels === false || p.layout === "grouped" || p.layout === "stacked100" || p.ranges.size > 0;
     const groupedLabels = p.layout === "grouped" && p.labels === true;
     const labelRoom = showAxis && !groupedLabels ? 10 : 56;
     const right = width - labelRoom;
@@ -418,12 +461,14 @@ function HorizontalPlot(p) {
     const { domain, ticks } = valueDomain(p.values, {
         includeZero: true,
         ticks: tickCount,
-        domain: p.layout === "stacked100" ? [0, 1] : undefined,
+        domain: p.layout === "stacked100" ? [0, 1] : p.fixed,
+        ensureSpan: !!p.fixed,
     });
     const xFmt = p.layout === "stacked100" ? { kind: "percent", decimals: 0 } : p.format;
     const fmtTick = tickFormatter(xFmt, ticks);
     const negRoom = hasNeg && (!showAxis || groupedLabels) ? 52 : 0;
     const xs = linearScale(domain, [left + negRoom, right]);
+    const markX = (value) => xs(p.fixed ? Math.min(domain[1], Math.max(domain[0], value)) : value);
     const padding = calendar ? Math.min(0.3, Math.max(0.06, (bottom - top) / Math.max(1, n) / 40)) : 0.3;
     const band = bandScale(n, [top, bottom], { paddingInner: padding, paddingOuter: 0.1 });
     const groups = Math.max(1, p.layout === "grouped" ? p.visible.length : 1);
@@ -450,12 +495,14 @@ function HorizontalPlot(p) {
                         const total = cat.reduce((a, s) => a + (s.raw ?? 0), 0);
                         const endVal = p.stacked ? (total >= 0 ? Math.max(0, ...cat.map((s) => s.b)) : Math.min(0, ...cat.map((s) => s.b))) : total;
                         return (_jsxs("g", { children: [cat.map((s) => {
-                                    if (s.v === null || (s.a === s.b && !p.ranges.get(s.key)?.points[i]?.interval))
+                                    if (s.v === null || (s.a === s.b && !p.floating && !p.ranges.get(s.key)?.points[i]?.interval))
                                         return null;
                                     const by = p.layout === "grouped" ? cy + s.j * (barH + gap) : cy;
                                     const h = p.layout === "grouped" ? barH : groupH;
-                                    const xa = xs(s.a);
-                                    const xb = xs(s.b);
+                                    const xa = markX(s.a);
+                                    const xb = markX(s.b);
+                                    if (p.fixed && (s.a !== s.b || outsideAxis(s.a, p.fixed)) && xa === xb)
+                                        return null;
                                     const rightward = s.b >= s.a;
                                     const isOuter = outer(s);
                                     const gapA = p.stacked && s.a !== 0 ? GAP / 2 : 0;
@@ -475,7 +522,10 @@ function HorizontalPlot(p) {
                                     const bounds = p.ranges.get(s.key)?.points[i]?.interval;
                                     const d = isOuter ? barPath(x0, by, w, h, 4, rightward ? "right" : "left") : `M${x0},${by}h${w}v${h}h${-w}Z`;
                                     const dim = isDim(p, s, cats[i]);
-                                    return (_jsxs("g", { children: [s.a !== s.b && _jsx("path", { d: d, style: markStyle(p, i, fill), className: `clui-mark${dim ? " clui-dim" : ""}` }), bounds && _jsx(RangeWhisker, { horizontal: true, center: by + h / 2, a: xs(bounds[0]), b: xs(bounds[1]), cap: Math.min(5, h / 2) }), groupedLabels && s.a !== s.b && (_jsx("text", { x: xb + (rightward ? 6 : -6), y: by + h / 2, dy: "0.32em", textAnchor: rightward ? "start" : "end", className: "clui-label", children: fmtLabel(s.raw ?? 0) }))] }, s.key));
+                                    return (_jsxs("g", { children: [p.floating
+                                                ? _jsx("rect", { "data-clui-floating-bar": true, x: x0, y: by, width: w, height: h, rx: Math.min(4, w / 2), style: markStyle(p, i, fill), className: `clui-mark${dim ? " clui-dim" : ""}` })
+                                                : s.a !== s.b && _jsx("path", { d: d, style: markStyle(p, i, fill), className: `clui-mark${dim ? " clui-dim" : ""}` }), bounds && _jsx(RangeWhisker, { horizontal: true, center: by + h / 2, a: markX(bounds[0]), b: markX(bounds[1]), cap: Math.min(5, h / 2) }), groupedLabels && s.a !== s.b && !outsideAxis(s.b, p.fixed) && (_jsx("text", { x: xb + (rightward ? 6 : -6), y: by + h / 2, dy: "0.32em", textAnchor: rightward ? "start" : "end", className: "clui-label", children: fmtLabel(s.raw ?? 0) }))] }, s.key));
                                 }), !showAxis && cat.some((s) => s.v !== null) && (_jsx("text", { x: endVal >= 0 ? xs(endVal) + 6 : xs(endVal) - 6, y: band(i) + band.bandwidth / 2, dy: "0.32em", textAnchor: endVal >= 0 ? "start" : "end", className: "clui-label", children: fmtLabel(total) }))] }, i));
-                    }), _jsx("line", { x1: Math.round(zeroX) + 0.5, x2: Math.round(zeroX) + 0.5, y1: top, y2: bottom, style: { stroke: "var(--clui-axis)" } }), p.nets?.map((net, i) => net === null ? null : _jsx(NetMarker, { horizontal: true, x: xs(net), y: band(i) + band.bandwidth / 2, half: Math.min(8, groupH / 2) }, i)), p.references.map((r, i) => (_jsxs("g", { "aria-hidden": true, children: [r.to !== undefined && (_jsx("rect", { x: Math.min(xs(r.value), xs(r.to)), y: top, width: Math.abs(xs(r.to) - xs(r.value)), height: bottom - top, style: { fill: "var(--clui-ink-2)", opacity: 0.08 } })), _jsx("line", { x1: xs(r.value), x2: xs(r.value), y1: top, y2: bottom, style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" }), r.label && (_jsx("text", { x: xs(r.value) + 4, y: bottom - 4, className: "clui-annot clui-halo", children: r.label }))] }, i))), _jsx("rect", { x: 0, y: top, width: width, height: bottom - top, fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: () => setActive(null) })] }), active !== null && (_jsx(ChartTooltip, { row: p.rows[active], announcementKey: p.live ? cats[active] : undefined, x: Math.min(right, xs(Math.max(0, ...p.segs[active].map((s) => s.b)))), y: band(active) + band.bandwidth / 2, width: width, height: height, data: tooltipFor(p, active, L) }))] }));
+                    }), _jsx("line", { x1: Math.round(zeroX) + 0.5, x2: Math.round(zeroX) + 0.5, y1: top, y2: bottom, style: { stroke: "var(--clui-axis)" } }), p.nets?.map((net, i) => net === null || outsideAxis(net, p.fixed) ? null : _jsx(NetMarker, { horizontal: true, x: xs(net), y: band(i) + band.bandwidth / 2, half: Math.min(8, groupH / 2) }, i)), p.references.filter((r) => referenceOverlaps(r, p.fixed)).map((r, i) => (_jsxs("g", { "aria-hidden": true, children: [r.to !== undefined && (_jsx("rect", { x: Math.min(markX(r.value), markX(r.to)), y: top, width: Math.abs(markX(r.to) - markX(r.value)), height: bottom - top, style: { fill: "var(--clui-ink-2)", opacity: 0.08 } })), _jsx("line", { x1: markX(r.value), x2: markX(r.value), y1: top, y2: bottom, style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" }), r.label && (_jsx("text", { x: markX(r.value) + 4, y: bottom - 4, className: "clui-annot clui-halo", children: r.label }))] }, i))), _jsx("rect", { x: 0, y: top, width: width, height: bottom - top, fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: (e) => { if (e.pointerType !== "touch" || (!p.floating && !p.fixed))
+                            setActive(null); } })] }), active !== null && (_jsx(ChartTooltip, { row: p.rows[active], announcementKey: p.live ? cats[active] : undefined, x: p.floating ? markX(p.segs[active][0]?.b ?? 0) : Math.min(right, xs(Math.max(0, ...p.segs[active].map((s) => s.b)))), y: band(active) + band.bandwidth / 2, width: width, height: height, data: tooltipFor(p, active, L) }))] }));
 }

@@ -21,6 +21,12 @@ export interface ScatterChartProps<T extends object = Row> extends FrameProps<T>
     zero?: boolean;
     highlight?: string[];
 }
+export interface ScatterChartProps<T extends object = Row> {
+    xDomain?: [number | null, number | null];
+    yDomain?: [number | null, number | null];
+    xScale?: "linear" | "log";
+    yScale?: "linear" | "log";
+}
 export declare function ScatterChart<T extends object = Row>(props: ScatterChartProps<T>): ReactElement;
 export declare function linearFit(points: {
     x: number;

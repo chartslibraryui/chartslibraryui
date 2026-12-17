@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.11.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -25,8 +25,8 @@ import {
 } from "./frame";
 import { useDrilldown, type Drilldown } from "./drilldown";
 import { barPath } from "./path";
-import { bandScale, linearScale, valueDomain } from "./scale";
-import { textWidth, truncate } from "./text";
+import { bandScale, linearScale, outsideAxis, validAxisDomain, valueDomain } from "./scale";
+import { plural, textWidth, truncate } from "./text";
 import { normalizeSeries, type Reference, type SeriesInput } from "./series";
 import type { ChartWords } from "./words";
 import { useWords } from "./words";
@@ -91,13 +91,21 @@ export interface BarChartBaseProps<T extends object = Row> extends FrameProps<T>
 export interface BarChartBaseProps<T extends object = Row> {
   /** Keep the latest N incoming rows in the chart, table and CSV. */
   liveWindow?: number;
+  /** Fixed value-axis bounds. Null keeps the computed bound. The axis still includes zero. */
+  yDomain?: [number | null, number | null];
 }
 
 export type BarLayout = "single" | "grouped" | "stacked" | "stacked100";
 
+/** Row keys at the low and high ends of a floating bar. */
+export interface FloatingBarRange {
+  low: string;
+  high: string;
+}
+
 const GAP = 2;
 
-type BarsProps = BarChartBaseProps & { layout: BarLayout; orientation: "vertical" | "horizontal"; summaryName?: string; showNet?: boolean };
+type BarsProps = BarChartBaseProps & { layout: BarLayout; orientation: "vertical" | "horizontal"; summaryName?: string; showNet?: boolean; floating?: FloatingBarRange };
 
 export function BarsChart({ drilldown, ...props }: BarsProps) {
   const L = useWords(props.words);
@@ -134,6 +142,8 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
     forecastFrom,
     references = [],
     pointRanges,
+    floating,
+    yDomain,
     showNet = false,
     colorBySign = false,
     favorable = "up",
@@ -157,7 +167,11 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   const data = useMemo(() => latestRows(incoming, liveSize), [incoming, liveSize]);
   const keySig = keys.join("|");
   const prep = useMemo(() => {
-    const issues: Issue[] = checkRows(data, { xKey: x, valueKeys: keys, maxSeries: PALETTE_SIZE, allowMissing: false });
+    const issues: Issue[] = checkRows(data, {
+      xKey: x, valueKeys: floating ? [] : keys, requireValues: !floating, maxSeries: PALETTE_SIZE, allowMissing: false,
+    });
+    if (floating && (typeof floating.low !== "string" || typeof floating.high !== "string" || !floating.low || !floating.high))
+      issues.push({ level: "error", message: "Floating bars need a low and a high row key." });
     let rows = Array.isArray(data) ? [...data] : [];
     if (layout === "stacked100") {
       const neg = rows.some((r) => keys.some((k) => typeof r?.[k] === "number" && (r[k] as number) < 0));
@@ -183,13 +197,16 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
       ? parsed
       : null;
     return { issues, rows, cols, dates };
-  }, [data, x, keySig, sort, layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, x, keySig, sort, layout, floating]); // eslint-disable-line react-hooks/exhaustive-deps
   const { issues, rows, cols, dates } = prep;
   const netOn = showNet && layout === "stacked";
   const { bySeries: ranges, issues: rangeIssues } = useMemo(
     () => preparePointRanges(rows, series, stacked ? undefined : pointRanges),
     [rows, series, stacked, pointRanges],
   );
+  const floatingSpec = useMemo(() => preparePointRanges(rows, series, floating ? { [series[0].key]: floating } : undefined),
+    [rows, series, floating]);
+  const floatingPoints = floatingSpec.bySeries.values().next().value?.points;
   const n = rows.length;
   const cats = rows.map((r) => String(r?.[x] ?? ""));
 
@@ -216,13 +233,14 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
       ...issues,
       ...(liveSize ? [{ level: "note" as const, message: `Live window shows up to ${liveSize} latest rows.` }] : []),
       ...rangeIssues,
+      ...floatingSpec.issues,
       ...(pointRanges && stacked ? [{ level: "warning" as const, message: "Point ranges need single or grouped bars." }] : []),
       ...(showNet && layout === "stacked100" ? [{ level: "warning" as const, message: "Net markers need a value axis. Turn off 100% normalization to show them." }] : []),
       ...unmatchedNames("highlight", nameKey, highlight, ids),
       ...unmatchedNames("partialFrom", nameKey, partialFrom, ids),
       ...unmatchedNames("forecastFrom", nameKey, forecastFrom, ids),
     ],
-    [issues, liveSize, rangeIssues, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey], // eslint-disable-line react-hooks/exhaustive-deps
+    [issues, liveSize, rangeIssues, floatingSpec, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // per category segments
@@ -233,6 +251,12 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
       let pos = 0;
       let neg = 0;
       return visible.map((s, j) => {
+        if (floating) {
+          const interval = floatingPoints?.[i]?.interval;
+          return interval
+            ? { key: s.key, j, v: interval[1] - interval[0], a: interval[0], b: interval[1], raw: interval[1] }
+            : { key: s.key, j, v: null, a: 0, b: 0, raw: null };
+        }
         let v = cols[s.key][i];
         if (v === null) return { key: s.key, j, v: null as number | null, a: 0, b: 0, raw: null as number | null };
         const raw = v;
@@ -248,7 +272,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
         return { key: s.key, j, v, a, b: neg, raw };
       });
     });
-  }, [rows, cols, visibleSig, layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, cols, visibleSig, layout, floating, floatingPoints]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const values: number[] = [];
   for (const [i, cat] of segs.entries()) for (const s of cat) {
@@ -257,6 +281,18 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
     const interval = ranges.get(s.key)?.points[i]?.interval;
     if (interval) values.push(interval[0], interval[1]);
   }
+  const limits = layout === "stacked100" ? undefined : validAxisDomain(yDomain);
+  const fixed: [number | null, number | null] | undefined = limits?.some((bound) => bound !== null) ? [
+    limits[0] === null ? null : Math.min(0, limits[0]),
+    limits[1] === null ? null : Math.max(0, limits[1]),
+  ] : undefined;
+  const domainIssues: Issue[] = [];
+  if (yDomain && !limits) domainIssues.push({
+    level: "warning", message: layout === "stacked100" ? "100% bars use a fixed 0% to 100% scale." : "Use increasing, finite bounds for the value axis.",
+  });
+  if (limits && outsideAxis(0, limits)) domainIssues.push({ level: "note", message: "The value axis was extended to include zero." });
+  const clipped = fixed ? segs.reduce((count, cat) => count + cat.filter((s) => s.v !== null && (outsideAxis(s.b, fixed) || (!!floating && outsideAxis(s.a, fixed)))).length, 0) : 0;
+  if (clipped) domainIssues.push({ level: "warning", message: `${plural(clipped, "bar value")} outside the fixed value axis ${clipped === 1 ? "is" : "are"} clipped.` });
   const nets = netOn ? segs.map((cat) => netValue(cat.map((s) => s.raw))) : null;
   for (const r of references) {
     values.push(r.value);
@@ -276,12 +312,12 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
 
   if (netOn && legend !== false) legendItems.push({ key: "__net", label: L.net, color: "var(--clui-ink)", shape: "line", fixed: true });
 
-  const boundsTable = rangeTable(ranges, L, () => format);
+  const boundsTable = rangeTable(floating ? floatingSpec.bySeries : ranges, L, () => format);
   const fmtTable = (v: unknown) => formatValue(v as number, format, { context: "table" });
   const table = {
     columns: [
       { key: "__x", label: x },
-      ...series.map((s) => ({ key: s.key, label: s.label!, align: "right" as const, format: fmtTable })),
+      ...(!floating ? series.map((s) => ({ key: s.key, label: s.label!, align: "right" as const, format: fmtTable })) : []),
       ...boundsTable.columns,
       ...(netOn || (stacked && series.length > 1)
         ? [{ key: "__total", label: netOn ? L.net : L.total, align: "right" as const, format: fmtTable }]
@@ -297,6 +333,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
 
   const summary = (() => {
     if (!n) return "Bar chart with no data.";
+    if (floating) return `Floating bars across ${n} categories. Each bar spans its low and high values. Use arrow keys to read values.`;
     const s0 = series[0];
     const share = layout === "stacked100";
     const raw = cols[s0?.key] ?? [];
@@ -326,7 +363,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
     <ChartFrame
       {...frame}
       height={height}
-      issues={shownIssues}
+      issues={domainIssues.length ? [...shownIssues, ...domainIssues] : shownIssues}
       table={table}
       summary={summary}
       legend={legendItems}
@@ -345,8 +382,10 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
           rows,
           nets,
           ranges,
+          floating: floating ? floatingSpec.bySeries.values().next().value : undefined,
           segs,
           values,
+          fixed,
           visible,
           colors,
           hl,
@@ -388,9 +427,11 @@ interface PlotP {
   dates: number[] | null;
   nets: (number | null)[] | null;
   ranges: PreparedRanges;
+  floating?: ReturnType<PreparedRanges["get"]>;
   rows: Row[];
   segs: Seg[][];
   values: number[];
+  fixed?: [number | null, number | null];
   visible: { key: string; label?: string }[];
   colors: Record<string, string>;
   hl: Set<string> | null;
@@ -407,6 +448,11 @@ interface PlotP {
   labelMode: LabelMode;
   focus: string | null;
   rawCols: Record<string, (number | null)[]>;
+}
+
+function referenceOverlaps(ref: Reference, fixed: PlotP["fixed"]) {
+  const end = ref.to ?? ref.value;
+  return !fixed || (Math.max(ref.value, end) >= (fixed[0] ?? -Infinity) && Math.min(ref.value, end) <= (fixed[1] ?? Infinity));
 }
 
 function fillFor(p: PlotP, seg: Seg, cat: string) {
@@ -455,7 +501,7 @@ function NetMarker({ x, y, half, horizontal }: { x: number; y: number; half: num
 }
 
 function tooltipFor(p: PlotP, i: number, L: ChartWords) {
-  const rows: TooltipRow[] = p.segs[i].map((s) => ({
+  const rows: TooltipRow[] = p.floating ? rangeTooltip(p.floating, i, L, p.format) : p.segs[i].map((s) => ({
     label: p.visible[s.j].label ?? s.key,
     value: formatValue(s.raw, p.format, { context: "tooltip" }),
     note:
@@ -506,7 +552,8 @@ function VerticalPlot(p: PlotP) {
   const { domain, ticks } = valueDomain(p.values, {
     includeZero: true,
     ticks: tickCount,
-    domain: p.layout === "stacked100" ? [0, 1] : undefined,
+    domain: p.layout === "stacked100" ? [0, 1] : p.fixed,
+    ensureSpan: !!p.fixed,
   });
   const yFmt = p.layout === "stacked100" ? { kind: "percent" as const, decimals: 0 } : p.format;
   const fmtTick = tickFormatter(yFmt, ticks);
@@ -519,6 +566,7 @@ function VerticalPlot(p: PlotP) {
   const plan = calendar ? undefined : planXLabels(cats, ((right - left) / Math.max(1, n + 0.15)), p.labelMode);
   const bottom = height - 24 - (plan?.extra ?? 0);
   const y = linearScale(domain, [bottom, top]);
+  const markY = (value: number) => y(p.fixed ? Math.min(domain[1], Math.max(domain[0], value)) : value);
   const padding = calendar ? Math.min(0.3, Math.max(0.06, step / 40)) : 0.3;
   const band = bandScale(n, [left, right], { paddingInner: padding, paddingOuter: padding / 2 });
   const groups = Math.max(1, p.layout === "grouped" ? p.visible.length : 1);
@@ -528,7 +576,7 @@ function VerticalPlot(p: PlotP) {
   const zeroY = y(0);
 
   const mixedSigns = p.stacked && p.segs.some((cat) => cat.some((s) => (s.v ?? 0) < 0) && cat.some((s) => (s.v ?? 0) > 0));
-  const labelFits =
+  const labelFits = !p.floating && (
     p.labels === true ||
     (p.labels === "auto" &&
       p.layout !== "grouped" &&
@@ -538,7 +586,7 @@ function VerticalPlot(p: PlotP) {
       cats.every((_, i) => {
         const total = p.segs[i].reduce((a, s) => a + (s.raw ?? 0), 0);
         return textWidth(fmtLabel(total), 10.5) <= band.step - 4;
-      }));
+      })));
 
   const onMove = (e: PointerEvent<SVGRectElement>) => setActive(band.indexAt(localPoint(e).x + left));
 
@@ -581,11 +629,12 @@ function VerticalPlot(p: PlotP) {
           return (
             <g key={i}>
               {cat.map((s) => {
-                if (s.v === null || (s.a === s.b && !p.ranges.get(s.key)?.points[i]?.interval)) return null;
+                if (s.v === null || (s.a === s.b && !p.floating && !p.ranges.get(s.key)?.points[i]?.interval)) return null;
                 const bx = p.layout === "grouped" ? cx + s.j * (barW + gap) : cx;
                 const w = p.layout === "grouped" ? barW : groupW;
-                const ya = y(s.a);
-                const yb = y(s.b);
+                const ya = markY(s.a);
+                const yb = markY(s.b);
+                if (p.fixed && (s.a !== s.b || outsideAxis(s.a, p.fixed)) && ya === yb) return null;
                 const up = s.b > s.a || (s.b === s.a && s.v >= 0);
                 const isOuter = outer(s);
                 // 2px surface gap between stacked segments
@@ -608,8 +657,11 @@ function VerticalPlot(p: PlotP) {
                 const dim = isDim(p, s, cats[i]);
                 return (
                   <g key={s.key}>
-                    {s.a !== s.b && <path d={d} style={style} className={`clui-mark${dim ? " clui-dim" : ""}`} />}
-                    {p.layout === "grouped" && p.labels === true && s.a !== s.b && (
+                    {p.floating
+                      ? <rect data-clui-floating-bar x={bx} y={y0} width={w} height={Math.max(1, h)} rx={Math.min(4, h / 2)} style={style}
+                          className={`clui-mark${dim ? " clui-dim" : ""}`} />
+                      : s.a !== s.b && <path d={d} style={style} className={`clui-mark${dim ? " clui-dim" : ""}`} />}
+                    {p.layout === "grouped" && p.labels === true && s.a !== s.b && !outsideAxis(s.b, p.fixed) && (
                       <text
                         x={bx + w / 2}
                         y={Math.min(bottom - 4, Math.max(top + 9, yb + (up ? -5 : 13)))}
@@ -619,14 +671,14 @@ function VerticalPlot(p: PlotP) {
                         {fmtLabel(s.raw ?? 0)}
                       </text>
                     )}
-                    {bounds && <RangeWhisker center={bx + w / 2} a={y(bounds[0])} b={y(bounds[1])} cap={Math.min(5, w / 2)} />}
+                    {bounds && <RangeWhisker center={bx + w / 2} a={markY(bounds[0])} b={markY(bounds[1])} cap={Math.min(5, w / 2)} />}
                   </g>
                 );
               })}
               {p.layout !== "grouped" && labelFits &&
                 (() => {
                   const total = cat.reduce((a, s) => a + (s.raw ?? 0), 0);
-                  if (cat.every((s) => s.v === null)) return null;
+                  if (cat.every((s) => s.v === null) || cat.some((s) => outsideAxis(s.b, p.fixed))) return null;
                   const end = p.stacked ? (total >= 0 ? Math.max(0, ...cat.map((s) => s.b)) : Math.min(0, ...cat.map((s) => s.b))) : total;
                   const ly = total >= 0 ? y(end) - 5 : y(end) + 13;
                   return (
@@ -639,10 +691,10 @@ function VerticalPlot(p: PlotP) {
           );
         })}
         <line x1={left} x2={right} y1={Math.round(zeroY) + 0.5} y2={Math.round(zeroY) + 0.5} style={{ stroke: "var(--clui-axis)" }} />
-        {p.nets?.map((net, i) => net === null ? null : <NetMarker key={i} x={band(i) + band.bandwidth / 2} y={y(net)} half={Math.min(8, groupW / 2)} />)}
-        {p.references.map((r, i) => (
+        {p.nets?.map((net, i) => net === null || outsideAxis(net, p.fixed) ? null : <NetMarker key={i} x={band(i) + band.bandwidth / 2} y={y(net)} half={Math.min(8, groupW / 2)} />)}
+        {p.references.filter((r) => referenceOverlaps(r, p.fixed)).map((r, i) => (
           r.to !== undefined ? (
-            <RefBand key={i} y0={y(r.value)} y1={y(r.to)} x0={left} x1={right} label={r.label} />
+            <RefBand key={i} y0={markY(r.value)} y1={markY(r.to)} x0={left} x1={right} label={r.label} />
           ) : (
             <RefLine key={i} y={y(r.value)} x0={left} x1={right} label={r.label} />
           )
@@ -655,13 +707,13 @@ function VerticalPlot(p: PlotP) {
           fill="transparent"
           onPointerMove={onMove}
           onPointerDown={onMove}
-          onPointerLeave={() => setActive(null)}
+          onPointerLeave={(e) => { if (e.pointerType !== "touch" || (!p.floating && !p.fixed)) setActive(null); }}
         />
       </svg>
       {active !== null && (
         <ChartTooltip row={p.rows[active]} announcementKey={p.live ? cats[active] : undefined}
           x={band(active) + band.bandwidth / 2}
-          y={y(Math.max(0, ...p.segs[active].map((s) => s.b)))}
+          y={markY(p.floating ? p.segs[active][0]?.b ?? 0 : Math.max(0, ...p.segs[active].map((s) => s.b)))}
           width={width}
           height={height}
           data={tooltipFor(p, active, L)}
@@ -684,7 +736,7 @@ function HorizontalPlot(p: PlotP) {
   const labelCol = Math.min(labelWidth + 16, Math.max(96, width * (width < 560 ? 0.5 : 0.42)));
   const left = labelCol;
   const hasNeg = p.values.some((v) => v < 0);
-  const showAxis = p.labels === false || p.layout === "grouped" || p.layout === "stacked100" || p.ranges.size > 0;
+  const showAxis = !!p.floating || !!p.fixed || p.labels === false || p.layout === "grouped" || p.layout === "stacked100" || p.ranges.size > 0;
   const groupedLabels = p.layout === "grouped" && p.labels === true;
   const labelRoom = showAxis && !groupedLabels ? 10 : 56;
   const right = width - labelRoom;
@@ -694,13 +746,15 @@ function HorizontalPlot(p: PlotP) {
   const { domain, ticks } = valueDomain(p.values, {
     includeZero: true,
     ticks: tickCount,
-    domain: p.layout === "stacked100" ? [0, 1] : undefined,
+    domain: p.layout === "stacked100" ? [0, 1] : p.fixed,
+    ensureSpan: !!p.fixed,
   });
   const xFmt = p.layout === "stacked100" ? { kind: "percent" as const, decimals: 0 } : p.format;
   const fmtTick = tickFormatter(xFmt, ticks);
   // with negative values, leave room for labels on the left of negative bars
   const negRoom = hasNeg && (!showAxis || groupedLabels) ? 52 : 0;
   const xs = linearScale(domain, [left + negRoom, right]);
+  const markX = (value: number) => xs(p.fixed ? Math.min(domain[1], Math.max(domain[0], value)) : value);
   const padding = calendar ? Math.min(0.3, Math.max(0.06, (bottom - top) / Math.max(1, n) / 40)) : 0.3;
   const band = bandScale(n, [top, bottom], { paddingInner: padding, paddingOuter: 0.1 });
   const groups = Math.max(1, p.layout === "grouped" ? p.visible.length : 1);
@@ -742,11 +796,12 @@ function HorizontalPlot(p: PlotP) {
           return (
             <g key={i}>
               {cat.map((s) => {
-                if (s.v === null || (s.a === s.b && !p.ranges.get(s.key)?.points[i]?.interval)) return null;
+                if (s.v === null || (s.a === s.b && !p.floating && !p.ranges.get(s.key)?.points[i]?.interval)) return null;
                 const by = p.layout === "grouped" ? cy + s.j * (barH + gap) : cy;
                 const h = p.layout === "grouped" ? barH : groupH;
-                const xa = xs(s.a);
-                const xb = xs(s.b);
+                const xa = markX(s.a);
+                const xb = markX(s.b);
+                if (p.fixed && (s.a !== s.b || outsideAxis(s.a, p.fixed)) && xa === xb) return null;
                 const rightward = s.b >= s.a;
                 const isOuter = outer(s);
                 const gapA = p.stacked && s.a !== 0 ? GAP / 2 : 0;
@@ -767,9 +822,12 @@ function HorizontalPlot(p: PlotP) {
                 const dim = isDim(p, s, cats[i]);
                 return (
                   <g key={s.key}>
-                    {s.a !== s.b && <path d={d} style={markStyle(p, i, fill)} className={`clui-mark${dim ? " clui-dim" : ""}`} />}
-                    {bounds && <RangeWhisker horizontal center={by + h / 2} a={xs(bounds[0])} b={xs(bounds[1])} cap={Math.min(5, h / 2)} />}
-                    {groupedLabels && s.a !== s.b && (
+                    {p.floating
+                      ? <rect data-clui-floating-bar x={x0} y={by} width={w} height={h} rx={Math.min(4, w / 2)} style={markStyle(p, i, fill)}
+                          className={`clui-mark${dim ? " clui-dim" : ""}`} />
+                      : s.a !== s.b && <path d={d} style={markStyle(p, i, fill)} className={`clui-mark${dim ? " clui-dim" : ""}`} />}
+                    {bounds && <RangeWhisker horizontal center={by + h / 2} a={markX(bounds[0])} b={markX(bounds[1])} cap={Math.min(5, h / 2)} />}
+                    {groupedLabels && s.a !== s.b && !outsideAxis(s.b, p.fixed) && (
                       <text x={xb + (rightward ? 6 : -6)} y={by + h / 2} dy="0.32em"
                         textAnchor={rightward ? "start" : "end"} className="clui-label">
                         {fmtLabel(s.raw ?? 0)}
@@ -793,31 +851,31 @@ function HorizontalPlot(p: PlotP) {
           );
         })}
         <line x1={Math.round(zeroX) + 0.5} x2={Math.round(zeroX) + 0.5} y1={top} y2={bottom} style={{ stroke: "var(--clui-axis)" }} />
-        {p.nets?.map((net, i) => net === null ? null : <NetMarker horizontal key={i} x={xs(net)} y={band(i) + band.bandwidth / 2} half={Math.min(8, groupH / 2)} />)}
-        {p.references.map((r, i) => (
+        {p.nets?.map((net, i) => net === null || outsideAxis(net, p.fixed) ? null : <NetMarker horizontal key={i} x={xs(net)} y={band(i) + band.bandwidth / 2} half={Math.min(8, groupH / 2)} />)}
+        {p.references.filter((r) => referenceOverlaps(r, p.fixed)).map((r, i) => (
           <g key={i} aria-hidden>
             {r.to !== undefined && (
               <rect
-                x={Math.min(xs(r.value), xs(r.to))}
+                x={Math.min(markX(r.value), markX(r.to))}
                 y={top}
-                width={Math.abs(xs(r.to) - xs(r.value))}
+                width={Math.abs(markX(r.to) - markX(r.value))}
                 height={bottom - top}
                 style={{ fill: "var(--clui-ink-2)", opacity: 0.08 }}
               />
             )}
-            <line x1={xs(r.value)} x2={xs(r.value)} y1={top} y2={bottom} style={{ stroke: "var(--clui-ink-2)" }} strokeDasharray="4 3" />
+            <line x1={markX(r.value)} x2={markX(r.value)} y1={top} y2={bottom} style={{ stroke: "var(--clui-ink-2)" }} strokeDasharray="4 3" />
             {r.label && (
-              <text x={xs(r.value) + 4} y={bottom - 4} className="clui-annot clui-halo">
+              <text x={markX(r.value) + 4} y={bottom - 4} className="clui-annot clui-halo">
                 {r.label}
               </text>
             )}
           </g>
         ))}
-        <rect x={0} y={top} width={width} height={bottom - top} fill="transparent" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setActive(null)} />
+        <rect x={0} y={top} width={width} height={bottom - top} fill="transparent" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={(e) => { if (e.pointerType !== "touch" || (!p.floating && !p.fixed)) setActive(null); }} />
       </svg>
       {active !== null && (
         <ChartTooltip row={p.rows[active]} announcementKey={p.live ? cats[active] : undefined}
-          x={Math.min(right, xs(Math.max(0, ...p.segs[active].map((s) => s.b))))}
+          x={p.floating ? markX(p.segs[active][0]?.b ?? 0) : Math.min(right, xs(Math.max(0, ...p.segs[active].map((s) => s.b))))}
           y={band(active) + band.bandwidth / 2}
           width={width}
           height={height}

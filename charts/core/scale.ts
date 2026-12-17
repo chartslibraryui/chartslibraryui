@@ -1,6 +1,6 @@
 /** Minimal scales: linear, band, point and UTC time. Pure functions, no dependencies. */
 import type { DateGrain } from "./format";
-// core/scale.ts · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/scale.ts · ChartslibraryUI 1.11.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 export interface LinearScale {
   (value: number): number;
@@ -57,6 +57,8 @@ export interface ValueDomainOptions {
   ticks?: number;
   /** Explicit domain; null entries are computed. */
   domain?: [number | null, number | null];
+  /** Keep a nonempty scale when a single fixed bound excludes all observations. */
+  ensureSpan?: boolean;
 }
 
 /** Compute a nice domain + ticks for a set of values (non-finite values are ignored). */
@@ -77,10 +79,27 @@ export function valueDomain(values: number[], opts: ValueDomainOptions = {}) {
   const fixedMax = opts.domain?.[1];
   if (fixedMin != null) min = fixedMin;
   if (fixedMax != null) max = fixedMax;
+  if (opts.ensureSpan && min >= max && fixedMin != null && fixedMax == null) max = min + Math.max(Math.abs(min) * 0.1, 1);
+  if (opts.ensureSpan && min >= max && fixedMax != null && fixedMin == null) min = max - Math.max(Math.abs(max) * 0.1, 1);
   const ticks = niceTicks(min, max, opts.ticks ?? 5);
   const lo = fixedMin ?? ticks[0];
   const hi = fixedMax ?? ticks[ticks.length - 1];
   return { domain: [lo, hi] as [number, number], ticks: ticks.filter((t) => t >= lo - 1e-9 && t <= hi + 1e-9) };
+}
+
+
+/** Validate explicit bounds before passing them to a scale. Null leaves that end automatic. */
+export function validAxisDomain(domain: [number | null, number | null] | undefined, log = false) {
+  if (!domain) return undefined;
+  const [lo, hi] = domain;
+  if ((lo !== null && (!Number.isFinite(lo) || (log && lo <= 0))) ||
+      (hi !== null && (!Number.isFinite(hi) || (log && hi <= 0))) ||
+      (lo !== null && hi !== null && lo >= hi)) return undefined;
+  return domain;
+}
+
+export function outsideAxis(value: number, domain?: [number | null, number | null]) {
+  return !!domain && ((domain[0] !== null && value < domain[0]) || (domain[1] !== null && value > domain[1]));
 }
 
 // ---------- log ----------
@@ -106,7 +125,7 @@ export function logScale(domain: [number, number], range: [number, number]): Lin
  * Domain and ticks for a log axis over the positive values (others are ignored). The domain snaps to 1-2-5 steps
  * around the data; ticks are 1, 2 and 5 per decade over short ranges, powers of ten over longer ones.
  */
-export function logDomain(values: number[], opts: { domain?: [number | null, number | null] } = {}) {
+export function logDomain(values: number[], opts: { domain?: [number | null, number | null]; ensureSpan?: boolean } = {}) {
   let min = Infinity;
   let max = -Infinity;
   for (const v of values)
@@ -119,10 +138,13 @@ export function logDomain(values: number[], opts: { domain?: [number | null, num
   if (fixedMin != null && fixedMin > 0) min = fixedMin;
   if (fixedMax != null && fixedMax > 0) max = fixedMax;
   if (!Number.isFinite(min)) {
-    min = 1;
-    max = 10;
+    min = opts.ensureSpan && fixedMax != null && fixedMax > 0 ? fixedMax / 10 : 1;
+    max = opts.ensureSpan && fixedMax != null && fixedMax > 0 ? fixedMax : 10;
   }
-  if (max <= min) max = min * 10;
+  if (max <= min) {
+    if (opts.ensureSpan && fixedMax != null && fixedMax > 0 && fixedMin == null) min = fixedMax / 10;
+    else max = min * 10;
+  }
   const down = (v: number) => {
     const k = Math.floor(Math.log10(v));
     const m = [...STEPS].reverse().find((s) => s * pow10(k) <= v * (1 + 1e-9)) ?? 1;

@@ -89,7 +89,7 @@ export function checkRows(rows, opts) {
         return [{ level: "error", message: "`data` must be an array of rows." }];
     if (rows.length === 0)
         return [{ level: "error", message: "No data to display." }];
-    if (opts.valueKeys.length === 0)
+    if (opts.requireValues !== false && opts.valueKeys.length === 0)
         return [{ level: "error", message: "No series to draw. Pass at least one key." }];
     const blank = rows.filter((r) => r == null || typeof r !== "object").length;
     if (blank)

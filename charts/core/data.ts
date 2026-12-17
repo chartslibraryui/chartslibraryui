@@ -1,5 +1,5 @@
 export {};
-// core/data.ts · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/data.ts · ChartslibraryUI 1.11.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Data checks. Charts never silently "fix" data: invalid input becomes an error message drawn on the chart,
  * and questionable input (missing values, duplicates, too many series) becomes a visible footnote.
@@ -113,12 +113,12 @@ export function column(rows: Row[], key: string) {
 /** Standard checks for row-based charts. Returns issues; callers add chart-specific ones. */
 export function checkRows(
   rows: unknown,
-  opts: { name?: string; xKey?: string; valueKeys: string[]; allowMissing?: boolean; maxSeries?: number },
+  opts: { name?: string; xKey?: string; valueKeys: string[]; requireValues?: boolean; allowMissing?: boolean; maxSeries?: number },
 ): Issue[] {
   const issues: Issue[] = [];
   if (!Array.isArray(rows)) return [{ level: "error", message: "`data` must be an array of rows." }];
   if (rows.length === 0) return [{ level: "error", message: "No data to display." }];
-  if (opts.valueKeys.length === 0)
+  if (opts.requireValues !== false && opts.valueKeys.length === 0)
     return [{ level: "error", message: "No series to draw. Pass at least one key." }];
   const blank = rows.filter((r) => r == null || typeof r !== "object").length;
   if (blank) return [{ level: "error", message: `${plural(blank, "row")} ${blank === 1 ? "is" : "are"} empty (null or not an object). Remove ${blank === 1 ? "it" : "them"} before charting.` }];
