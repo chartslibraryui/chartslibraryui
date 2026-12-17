@@ -360,7 +360,7 @@ function FrameBody(props) {
         liveRegion();
     }, []);
     useIsoLayoutEffect(() => {
-        const plot = figRef.current?.querySelector('svg[tabindex="0"]');
+        const plot = figRef.current?.querySelector('svg[tabindex="0"], [data-clui-plot]');
         if (plot && plot.getAttribute("aria-describedby") !== `${id}-s`)
             plot.setAttribute("aria-describedby", `${id}-s`);
     });

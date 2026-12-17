@@ -171,7 +171,7 @@ export function TableChart({
             style={{ font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, cursor: "pointer" }}
           >
             {c.label}
-            <span aria-hidden style={{ opacity: dir ? 1 : 0.3, marginLeft: 4 }}>
+            <span aria-hidden style={{ opacity: dir ? 1 : 0.9, marginLeft: 4 }}>
               {dir === "asc" ? "↑" : dir === "desc" ? "↓" : "↕"}
             </span>
           </button>

@@ -1,12 +1,12 @@
 "use client";
 // small-multiples.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
-import { useMemo, useState, type ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
 import { readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
-import { ChartFrame, localPoint, type FrameProps } from "./core/frame";
+import { ChartFrame, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
 import { areaPath, barPath, linePath, type MaybePoint } from "./core/path";
 import { bandScale, linearScale, pointScale, valueDomain } from "./core/scale";
 import { truncate, plural } from "./core/text";
@@ -113,7 +113,12 @@ function Grid(p: {
   panelHeight: number;
   highlight?: string[];
 }) {
-  const [hover, setHover] = useState<number | null>(null);
+  const periods = p.panels[0]?.xs ?? [];
+  const say = (v: number | null) => (v === null ? "no data" : formatValue(v, p.format, { context: "tooltip" }));
+  const { active: hover, setActive: setHover, keyProps } = useActiveIndex(periods.length, {
+    describe: (i) => ({ label: periods[i], row: { x: periods[i], ...Object.fromEntries(p.panels.map((pn) => [pn.name, pn.ys[i]])) } }),
+    announce: (i) => `${periods[i]}: ${p.panels.map((pn) => `${pn.name} ${say(pn.ys[i])}`).join(", ")}`,
+  });
   const gap = 20;
   const cols = Math.max(1, Math.min(p.panels.length, Math.floor((p.width + gap) / (p.minPanelWidth + gap))));
   const pw = (p.width - gap * (cols - 1)) / cols;
@@ -121,7 +126,11 @@ function Grid(p: {
   const shared = valueDomain(all, { includeZero: p.kind !== "line" || Math.min(...all) >= 0, ticks: 2 });
   const hl = p.highlight ? new Set(p.highlight) : null;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: `18px ${gap}px` }}>
+    <div
+      data-clui-plot="" role="group" aria-roledescription="chart" aria-label="Small multiples. Use arrow keys to read every panel at one position."
+      {...keyProps}
+      style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: `18px ${gap}px` }}
+    >
       {p.panels.map((pn) => {
         const vals = pn.ys.filter((v): v is number => v !== null);
         const dom = p.sharedScale ? shared : valueDomain(vals, { includeZero: p.kind !== "line", ticks: 2 });

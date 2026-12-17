@@ -1,11 +1,11 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { color as tokens } from "./core/color.js";
 import { readNum } from "./core/data.js";
 import { formatValue, tickFormatter } from "./core/format.js";
 import { useFormat } from "./core/provider.js";
-import { ChartFrame, localPoint } from "./core/frame.js";
+import { ChartFrame, localPoint, useActiveIndex } from "./core/frame.js";
 import { areaPath, barPath, linePath } from "./core/path.js";
 import { bandScale, linearScale, pointScale, valueDomain } from "./core/scale.js";
 import { truncate, plural } from "./core/text.js";
@@ -54,14 +54,19 @@ export function SmallMultiples({ data, facet, x, y, kind = "line", format: forma
     return (_jsx(ChartFrame, { ...frame, height: 0, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(Grid, { width, panels, kind, format, sharedScale, minPanelWidth, panelHeight, highlight }) }));
 }
 function Grid(p) {
-    const [hover, setHover] = useState(null);
+    const periods = p.panels[0]?.xs ?? [];
+    const say = (v) => (v === null ? "no data" : formatValue(v, p.format, { context: "tooltip" }));
+    const { active: hover, setActive: setHover, keyProps } = useActiveIndex(periods.length, {
+        describe: (i) => ({ label: periods[i], row: { x: periods[i], ...Object.fromEntries(p.panels.map((pn) => [pn.name, pn.ys[i]])) } }),
+        announce: (i) => `${periods[i]}: ${p.panels.map((pn) => `${pn.name} ${say(pn.ys[i])}`).join(", ")}`,
+    });
     const gap = 20;
     const cols = Math.max(1, Math.min(p.panels.length, Math.floor((p.width + gap) / (p.minPanelWidth + gap))));
     const pw = (p.width - gap * (cols - 1)) / cols;
     const all = p.panels.flatMap((pn) => pn.ys.filter((v) => v !== null));
     const shared = valueDomain(all, { includeZero: p.kind !== "line" || Math.min(...all) >= 0, ticks: 2 });
     const hl = p.highlight ? new Set(p.highlight) : null;
-    return (_jsx("div", { style: { display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: `18px ${gap}px` }, children: p.panels.map((pn) => {
+    return (_jsx("div", { "data-clui-plot": "", role: "group", "aria-roledescription": "chart", "aria-label": "Small multiples. Use arrow keys to read every panel at one position.", ...keyProps, style: { display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: `18px ${gap}px` }, children: p.panels.map((pn) => {
             const vals = pn.ys.filter((v) => v !== null);
             const dom = p.sharedScale ? shared : valueDomain(vals, { includeZero: p.kind !== "line", ticks: 2 });
             const fmt = tickFormatter(p.format, dom.ticks);

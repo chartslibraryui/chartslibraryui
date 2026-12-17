@@ -194,7 +194,7 @@ function Grid(p: { width: number; height: number; mx: Matrix; normalize: "row" |
                     </text>
                   )}
                   {two && normalize === "row" && (
-                    <text x={x + cell / 2} y={y + cell / 2 + 9} dy="0.32em" textAnchor="middle" style={{ fontSize: 9.5, fill: ink, opacity: 0.85, fontVariantNumeric: "tabular-nums" }} aria-hidden>
+                    <text x={x + cell / 2} y={y + cell / 2 + 9} dy="0.32em" textAnchor="middle" style={{ fontSize: 9.5, fill: ink, fontVariantNumeric: "tabular-nums" }} aria-hidden>
                       {m[i][j]}
                     </text>
                   )}

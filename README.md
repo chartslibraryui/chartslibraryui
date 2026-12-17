@@ -114,6 +114,13 @@ Recorded from [chartslibraryui.com](https://chartslibraryui.com); light or dark 
 </tr>
 </table>
 
+### All 74 charts
+
+<a href="https://chartslibraryui.com/charts"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/gallery-dark.png">
+<img alt="All 74 ChartslibraryUI charts in one picture: 39 free charts and 35 Pro charts." src="./.github/assets/gallery-light.png" width="100%">
+</picture></a>
+
 ## Contents
 
 - [Why ChartslibraryUI](#why-chartslibraryui)
@@ -304,6 +311,9 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 
 How each chart type works, when to use it and how to build one:
 
+- [Accessible React charts: which library to choose](https://chartslibraryui.com/guides/accessible-react-charts)
+- [React charts with 100,000 points: which library to use](https://chartslibraryui.com/guides/react-charts-large-data)
+- [Copy-paste React charts with no chart library](https://chartslibraryui.com/guides/copy-paste-react-charts)
 - [Better Charts in Lovable, Bolt and v0: How to Add ChartslibraryUI](https://chartslibraryui.com/guides/charts-in-lovable-bolt-v0)
 - [shadcn Combo Chart: Bars and a Line Together, Without a Dual Axis](https://chartslibraryui.com/guides/shadcn-combo-chart)
 - [shadcn Candlestick Chart: OHLC Prices in a shadcn Project](https://chartslibraryui.com/guides/shadcn-candlestick-chart)
@@ -314,10 +324,10 @@ How each chart type works, when to use it and how to build one:
 - [shadcn Histogram: Bins, Pitfalls and a Free Component](https://chartslibraryui.com/guides/shadcn-histogram)
 - [shadcn Gauge Chart: When a Gauge Is the Right Call, and a Free One](https://chartslibraryui.com/guides/shadcn-gauge-chart)
 - [Bullet Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/bullet-chart)
-- [Dumbbell Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/dumbbell-chart)
+- [Dumbbell Chart: When to Use It, Excel Steps and React Code](https://chartslibraryui.com/guides/dumbbell-chart)
 - [Slope Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/slope-chart)
 - [Waffle Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/waffle-chart)
-- [Small Multiples: What They Are, When to Use Them and How to Make Them (Excel and React)](https://chartslibraryui.com/guides/small-multiples)
+- [Small Multiples: Examples, Excel Steps and a Free React Chart](https://chartslibraryui.com/guides/small-multiples)
 - [Fan Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/fan-chart)
 - [Variance Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/variance-chart)
 - [Budget vs Actual Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/budget-vs-actual-chart)
@@ -333,7 +343,7 @@ Building dashboards:
 - [Build a Stripe revenue dashboard in React (MRR, revenue, churn)](https://chartslibraryui.com/guides/stripe-dashboard-react)
 - [Turn a Google Sheet into a live dashboard (React or plain HTML)](https://chartslibraryui.com/guides/google-sheets-dashboard)
 - [The best React chart libraries](https://chartslibraryui.com/guides/best-react-chart-libraries-2027)
-- [The best React charts for finance dashboards](https://chartslibraryui.com/guides/best-react-charts-for-finance-dashboards-2027)
+- [Best free chart libraries for finance dashboards](https://chartslibraryui.com/guides/best-react-charts-for-finance-dashboards-2027)
 - [The best shadcn chart components](https://chartslibraryui.com/guides/best-shadcn-chart-components-2027)
 - [The best charts for SaaS metrics dashboards](https://chartslibraryui.com/guides/best-charts-for-saas-metrics-dashboards-2027)
 - [The best chart library for AI coding agents](https://chartslibraryui.com/guides/best-chart-library-for-ai-coding-agents-2027)

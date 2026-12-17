@@ -232,7 +232,7 @@ function Rings(p: { width: number; height: number; nodes: Node[]; total: number;
               key={i}
               d={arcPath(cx, cy, r0, r1, n.a0, n.a1)}
               className={`clui-mark${on ? "" : " clui-dim"}`}
-              style={{ fill, fillOpacity: n.path.length === 1 ? 1 : 0.72 - (n.path.length - 2) * 0.16, stroke: "var(--clui-surface)" }}
+              style={{ fill, fillOpacity: n.path.length === 1 ? 1 : 0.62 - (n.path.length - 2) * 0.14, stroke: "var(--clui-surface)" }}
               strokeWidth={1.5}
               data-clui-drillable={p.canSelect?.(i) ? "" : undefined}
               onClick={p.canSelect?.(i) ? () => { selectIndex(i); setActive(null); } : undefined}

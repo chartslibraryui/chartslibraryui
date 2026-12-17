@@ -82,7 +82,7 @@ export function TableChart({ data, columns: columnsIn, title, subtitle, source, 
         return (_jsx("th", { scope: "col", "data-align": align, style: { width: c.width }, "aria-sort": dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined, children: sortable ? (_jsxs("button", { type: "button", onClick: () => {
                     setPage(0);
                     setSort((s) => (s?.key === c.key ? { key: c.key, dir: s.dir === "desc" ? "asc" : "desc" } : { key: c.key, dir: "desc" }));
-                }, style: { font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, cursor: "pointer" }, children: [c.label, _jsx("span", { "aria-hidden": true, style: { opacity: dir ? 1 : 0.3, marginLeft: 4 }, children: dir === "asc" ? "↑" : dir === "desc" ? "↓" : "↕" })] })) : (c.label) }, c.key));
+                }, style: { font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, cursor: "pointer" }, children: [c.label, _jsx("span", { "aria-hidden": true, style: { opacity: dir ? 1 : 0.9, marginLeft: 4 }, children: dir === "asc" ? "↑" : dir === "desc" ? "↓" : "↕" })] })) : (c.label) }, c.key));
     };
     const cell = (c, r, isTotal = false) => {
         const v = r?.[c.key];

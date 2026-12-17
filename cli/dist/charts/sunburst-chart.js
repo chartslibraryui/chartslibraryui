@@ -170,7 +170,7 @@ function Rings(p) {
                         const [r0, r1] = radii(n.depth);
                         const on = active === null || lineage.has(i) || descendantOfActive(i);
                         const fill = tokens.series(n.slot);
-                        return (_jsx("path", { d: arcPath(cx, cy, r0, r1, n.a0, n.a1), className: `clui-mark${on ? "" : " clui-dim"}`, style: { fill, fillOpacity: n.path.length === 1 ? 1 : 0.72 - (n.path.length - 2) * 0.16, stroke: "var(--clui-surface)" }, strokeWidth: 1.5, "data-clui-drillable": p.canSelect?.(i) ? "" : undefined, onClick: p.canSelect?.(i) ? () => { selectIndex(i); setActive(null); } : undefined, onPointerEnter: () => setActive(i), onPointerLeave: () => setActive(null) }, i));
+                        return (_jsx("path", { d: arcPath(cx, cy, r0, r1, n.a0, n.a1), className: `clui-mark${on ? "" : " clui-dim"}`, style: { fill, fillOpacity: n.path.length === 1 ? 1 : 0.62 - (n.path.length - 2) * 0.14, stroke: "var(--clui-surface)" }, strokeWidth: 1.5, "data-clui-drillable": p.canSelect?.(i) ? "" : undefined, onClick: p.canSelect?.(i) ? () => { selectIndex(i); setActive(null); } : undefined, onPointerEnter: () => setActive(i), onPointerLeave: () => setActive(null) }, i));
                     }), nodes.map((n, i) => {
                         const { x, y } = centroid(n);
                         const [r0, r1] = radii(n.depth);

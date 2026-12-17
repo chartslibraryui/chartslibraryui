@@ -32,14 +32,14 @@
   --clui-s6: #008a17;
   --clui-s7: #6a4ce2;
   --clui-s8: #ec4647;
-  --clui-s1-ink: #ffffff;
+  --clui-s1-ink: #0b0b0b;
   --clui-s2-ink: #191919;
   --clui-s3-ink: #0b0b0b;
   --clui-s4-ink: #0b0b0b;
   --clui-s5-ink: #0b0b0b;
   --clui-s6-ink: #ffffff;
   --clui-s7-ink: #ffffff;
-  --clui-s8-ink: #ffffff;
+  --clui-s8-ink: #0b0b0b;
   --clui-good: #0a9b20;
   --clui-bad: #dc3c3d;
   --clui-good-text: #006c10;
@@ -62,7 +62,7 @@
   --clui-seq-ink-2: #191919;
   --clui-seq-ink-3: #191919;
   --clui-seq-ink-4: #191919;
-  --clui-seq-ink-5: #ffffff;
+  --clui-seq-ink-5: #0b0b0b;
   --clui-seq-ink-6: #ffffff;
   --clui-seq-ink-7: #ffffff;
   /* diverging (red <- grey -> blue) */
@@ -135,7 +135,7 @@
   --clui-seq-ink-1: #efefef;
   --clui-seq-ink-2: #efefef;
   --clui-seq-ink-3: #efefef;
-  --clui-seq-ink-4: #ffffff;
+  --clui-seq-ink-4: #0b0b0b;
   --clui-seq-ink-5: #0b0b0b;
   --clui-seq-ink-6: #0b0b0b;
   --clui-seq-ink-7: #0b0b0b;
@@ -151,7 +151,7 @@
   --clui-div-ink-n1: #efefef;
   --clui-div-ink-0: #efefef;
   --clui-div-ink-p1: #efefef;
-  --clui-div-ink-p2: #ffffff;
+  --clui-div-ink-p2: #0b0b0b;
   --clui-div-ink-p3: #0b0b0b;
   color-scheme: dark;
 }
@@ -178,14 +178,14 @@
   --clui-s6: #008a17;
   --clui-s7: #6a4ce2;
   --clui-s8: #ec4647;
-  --clui-s1-ink: #ffffff;
+  --clui-s1-ink: #0b0b0b;
   --clui-s2-ink: #191919;
   --clui-s3-ink: #0b0b0b;
   --clui-s4-ink: #0b0b0b;
   --clui-s5-ink: #0b0b0b;
   --clui-s6-ink: #ffffff;
   --clui-s7-ink: #ffffff;
-  --clui-s8-ink: #ffffff;
+  --clui-s8-ink: #0b0b0b;
   --clui-good: #0a9b20;
   --clui-bad: #dc3c3d;
   --clui-good-text: #006c10;
@@ -207,7 +207,7 @@
   --clui-seq-ink-2: #191919;
   --clui-seq-ink-3: #191919;
   --clui-seq-ink-4: #191919;
-  --clui-seq-ink-5: #ffffff;
+  --clui-seq-ink-5: #0b0b0b;
   --clui-seq-ink-6: #ffffff;
   --clui-seq-ink-7: #ffffff;
   --clui-div-n3: #b3262a;
@@ -280,7 +280,7 @@
     --clui-seq-5: #5aa3ee;
     --clui-seq-6: #93c2f5;
     --clui-seq-7: #cfe4fb;
-    --clui-seq-ink-4: #ffffff;
+    --clui-seq-ink-4: #0b0b0b;
     --clui-seq-ink-5: #0b0b0b;
     --clui-seq-ink-6: #0b0b0b;
     --clui-seq-ink-7: #0b0b0b;
@@ -408,12 +408,14 @@
 .clui-tool:focus-visible,
 .clui-legend-btn:focus-visible,
 .clui svg:focus-visible,
+.clui [data-clui-plot]:focus-visible,
 .clui-table-wrap:focus-visible {
   outline: 2px solid var(--clui-s1);
   outline-offset: 2px;
   border-radius: 4px;
 }
-.clui svg:focus:not(:focus-visible) {
+.clui svg:focus:not(:focus-visible),
+.clui [data-clui-plot]:focus:not(:focus-visible) {
   outline: none;
 }
 

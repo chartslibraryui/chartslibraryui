@@ -258,7 +258,7 @@ function TreemapPlot({
                 </text>
               )}
               {showValue && textWidth(valueText, 11) < w - 12 && (
-                <text x={x + 7} y={y + 30} style={{ fill: groupInk(n.group), fontSize: 11, opacity: 0.85 }} aria-hidden>
+                <text x={x + 7} y={y + 30} style={{ fill: groupInk(n.group), fontSize: 11 }} aria-hidden>
                   {valueText}
                 </text>
               )}

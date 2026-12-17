@@ -751,7 +751,7 @@ function FrameBody(props: ChartFrameProps) {
   // The focusable plot is drawn by each chart; point its description at this figure's summary so a screen
   // reader announces the summary (not only "Chart. Use arrow keys") when keyboard focus lands on the plot.
   useIsoLayoutEffect(() => {
-    const plot = figRef.current?.querySelector<SVGElement>('svg[tabindex="0"]');
+    const plot = figRef.current?.querySelector<HTMLElement | SVGElement>('svg[tabindex="0"], [data-clui-plot]');
     if (plot && plot.getAttribute("aria-describedby") !== `${id}-s`) plot.setAttribute("aria-describedby", `${id}-s`);
   });
 
