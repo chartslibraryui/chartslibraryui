@@ -1,5 +1,5 @@
 export {};
-// core/export.ts · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/export.ts · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Chart image export: turns a rendered chart (its <figure>) into one standalone SVG, then optionally a PNG.
  * Works for every chart, including the parts drawn in HTML (title, legend, KPI tiles, notes): each SVG is copied with
@@ -138,6 +138,12 @@ export function chartToSvg(figure: HTMLElement): { svg: string; width: number; h
     if (skip(el)) return;
     const cs = getComputedStyle(el);
     if (!visible(cs)) return;
+    if (el instanceof HTMLCanvasElement && el.hasAttribute("data-clui-scatter-canvas")) {
+      const b = rel(el.getBoundingClientRect(), origin);
+      grow(b);
+      parts.push(`<image href="${el.toDataURL("image/png")}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="none"/>`);
+      return;
+    }
     if (el instanceof SVGSVGElement) {
       const b = rel(el.getBoundingClientRect(), origin);
       const copy = inlineSvg(el);

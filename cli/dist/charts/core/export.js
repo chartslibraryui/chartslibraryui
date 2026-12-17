@@ -109,6 +109,12 @@ export function chartToSvg(figure) {
         const cs = getComputedStyle(el);
         if (!visible(cs))
             return;
+        if (el instanceof HTMLCanvasElement && el.hasAttribute("data-clui-scatter-canvas")) {
+            const b = rel(el.getBoundingClientRect(), origin);
+            grow(b);
+            parts.push(`<image href="${el.toDataURL("image/png")}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="none"/>`);
+            return;
+        }
         if (el instanceof SVGSVGElement) {
             const b = rel(el.getBoundingClientRect(), origin);
             const copy = inlineSvg(el);

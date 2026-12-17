@@ -1,5 +1,5 @@
 "use client";
-// core/frame.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/frame.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import {
   Component,
@@ -197,6 +197,12 @@ function liveRegion(): HTMLElement | null {
   return el;
 }
 
+/** Update the shared polite live region when the reader takes an action. */
+export function announceChart(text: string) {
+  const live = liveRegion();
+  if (live) live.textContent = text;
+}
+
 /** The tooltip as one sentence: "Feb ’24: MRR $460K, Plan $437K". */
 export function tooltipText(data: TooltipData): string {
   const rows = data.rows.map((r) => [r.label, r.value].filter(Boolean).join(" ") + (r.note ? ` ${r.note}` : "")).join(", ");
@@ -211,6 +217,7 @@ export function ChartTooltip({
   height,
   data,
   row,
+  announcementKey,
 }: {
   x: number;
   y: number;
@@ -218,6 +225,8 @@ export function ChartTooltip({
   height: number;
   data: TooltipData | null;
   row?: object;
+  /** Keep a live point quiet while its value changes under the same keyboard position. */
+  announcementKey?: unknown;
 }) {
   const renderTooltip = useContext(TooltipRendererContext);
   const ref = useRef<HTMLDivElement>(null);
@@ -236,13 +245,15 @@ export function ChartTooltip({
     const dy = Math.max(bounds.top + 4 - box.top, Math.min(0, bounds.bottom - 4 - box.bottom));
     tip.style.translate = dx + "px " + dy + "px";
   });
+  const announced = useRef<unknown>(undefined);
   // Announce only while the chart has keyboard focus, so hovering with a mouse stays quiet.
   useEffect(() => {
     const fig = ref.current?.closest("figure");
     if (!text || !fig || !fig.contains(document.activeElement)) return;
-    const live = liveRegion();
-    if (live) live.textContent = text;
-  }, [text]);
+    if (announcementKey !== undefined && Object.is(announced.current, announcementKey)) return;
+    announced.current = announcementKey;
+    announceChart(text);
+  }, [text, announcementKey]);
   if (!data) return null;
   const flip = x > width * 0.55;
   const top = Math.max(8, Math.min(height - 8, y));
@@ -330,34 +341,47 @@ export function useActiveIndex(
     describe?: (i: number) => Omit<ChartSelectEvent, "index"> & { index?: number };
     /** Text a screen reader hears when the keyboard moves to item i, for charts that show no ChartTooltip. */
     announce?: (i: number) => string;
+    /** Preserve active points by their category or timestamp as earlier rows drop out. */
+    pointKeys?: readonly unknown[];
+    /** A chart may handle Escape before clearing the active point. */
+    onEscape?: () => boolean;
+    /** When supplied, only these marks are actionable. */
+    canSelect?: (i: number) => boolean;
   } = {},
 ) {
-  const [storedActive, setLocal] = useState<number | null>(null);
-  const active = storedActive !== null && storedActive >= 0 && storedActive < count ? storedActive : null;
-  if (active !== storedActive) setLocal(active);
+  const [selection, setLocal] = useState<{ index: number; key: unknown } | null>(null);
+  const { pointKeys } = opts;
+  let index = selection?.index ?? -1;
+  if (selection && pointKeys && !Object.is(pointKeys[index], selection.key)) index = pointKeys.indexOf(selection.key);
+  const active = index >= 0 && index < count ? index : null;
+  if (selection && active === null) setLocal(null);
   const onSelect = useSelectHandler();
   const cols = opts.columns;
   const customTooltip = useCustomTooltip();
   // hover sync: charts with the same syncId follow each other, matched by label (e.g. the same month), else index
   const syncId = useSyncId();
   const [me] = useState(() => Symbol("chart"));
-  const live = useRef({ count, describe: opts.describe });
+  const live = useRef({ count, describe: opts.describe, pointKeys });
   useIsoLayoutEffect(() => {
-    live.current = { count, describe: opts.describe };
+    live.current = { count, describe: opts.describe, pointKeys };
   });
+  const choose = useCallback((i: number | null) => {
+    const key = i === null ? undefined : live.current.pointKeys?.[i];
+    setLocal((previous) => i === null ? null : previous?.index === i && Object.is(previous.key, key) ? previous : { index: i, key });
+  }, []);
   const setActive = useCallback(
     (i: number | null) => {
-      setLocal(i);
+      choose(i);
       if (syncId) syncSend(syncId, { source: me, index: i, label: i === null ? undefined : live.current.describe?.(i)?.label });
     },
-    [syncId, me],
+    [syncId, me, choose],
   );
   useEffect(() => {
     if (!syncId) return;
     return syncSubscribe(syncId, (m) => {
       if (m.source === me) return;
       const { count: n, describe } = live.current;
-      if (m.index === null) return setLocal(null);
+      if (m.index === null) return choose(null);
       let j = m.index;
       if (m.label !== undefined && describe) {
         j = -1;
@@ -367,18 +391,24 @@ export function useActiveIndex(
             break;
           }
       }
-      setLocal(j >= 0 && j < n ? j : null);
+      choose(j >= 0 && j < n ? j : null);
     });
-  }, [syncId, me]);
+  }, [syncId, me, choose]);
   const select = (i: number | null) => {
-    if (!onSelect || i === null || i < 0 || i >= count) return;
+    if (!onSelect || i === null || i < 0 || i >= count || opts.canSelect?.(i) === false) return;
     onSelect({ index: i, ...opts.describe?.(i) });
   };
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && opts.onEscape?.()) {
+      e.preventDefault();
+      setActive(null);
+      return;
+    }
     if (!count) return;
     if ((e.key === "Enter" || e.key === " ") && onSelect && active !== null) {
       e.preventDefault();
       select(active);
+      if (opts.canSelect?.(active)) setActive(null);
       return;
     }
     const cur = active ?? -1;
@@ -425,9 +455,9 @@ export function useActiveIndex(
       setActive(null);
     },
     onClick: onSelect ? () => select(active) : undefined,
-    "data-selectable": onSelect ? "" : undefined,
+    "data-selectable": onSelect && (!opts.canSelect || (active !== null && opts.canSelect(active))) ? "" : undefined,
   };
-  return { active, setActive, keyProps };
+  return { active, setActive, selectIndex: select, keyProps };
 }
 
 // ---------- table ----------
@@ -647,6 +677,8 @@ export interface ChartFrameProps extends FrameProps {
   defaultView?: "chart" | "table";
   /** Drilldown path shown above the plot ("All › Europe › France"); each earlier level is a button back. */
   crumbs?: Crumb[];
+  /** Optional action for the adjacent Back button. */
+  drillBack?: () => void;
   children: (size: { width: number; height: number }) => ReactNode;
 }
 
@@ -690,6 +722,7 @@ function FrameBody(props: ChartFrameProps) {
     minWidth = 0,
     defaultView = "chart",
     crumbs,
+    drillBack,
     children,
   } = props;
   const figRef = useRef<HTMLElement>(null);
@@ -775,11 +808,20 @@ function FrameBody(props: ChartFrameProps) {
       )}
       {crumbs && crumbs.length > 1 && (
         <nav className="clui-crumbs" aria-label={L.drilldown}>
+          {drillBack && (
+            <button type="button" className="clui-crumb-btn" onClick={() => {
+              drillBack();
+              figRef.current?.querySelector<SVGElement>('svg[tabindex="0"]')?.focus();
+            }}>{L.back}</button>
+          )}
           {crumbs.map((c, i) => (
             <span key={i} className="clui-crumb">
               {i > 0 && <span aria-hidden> › </span>}
               {c.onClick && i < crumbs.length - 1 ? (
-                <button type="button" className="clui-crumb-btn" onClick={c.onClick}>
+                <button type="button" className="clui-crumb-btn" onClick={() => {
+                    c.onClick?.();
+                    if (drillBack) figRef.current?.querySelector<SVGElement>('svg[tabindex="0"]')?.focus();
+                  }}>
                   {c.label}
                 </button>
               ) : (

@@ -52,6 +52,8 @@ export const DEFAULT_WORDS = {
     rangeStart: "Range start",
     rangeEnd: "Range end",
     resetZoom: "Reset zoom",
+    latestData: "Latest data",
+    back: "Back",
     rightAxis: "right axis",
     all: "All",
     zoomTo: "Zoom to",

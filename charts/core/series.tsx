@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -7,12 +7,12 @@
  * navigation. The public chart files (line-chart.tsx, area-chart.tsx, ...) are thin wrappers around it.
  */
 
-import { useId, useMemo, type PointerEvent } from "react";
+import { useId, useMemo, useState, type PointerEvent } from "react";
 import { preparePointRanges, rangeTable, rangeTooltip, type PointRanges, type PreparedRanges } from "./point-ranges";
 import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis";
 import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, type BrushRange, type RangePreset } from "./brush";
 import { seriesColors, PALETTE_SIZE } from "./color";
-import { checkRows, column, parseDate, unmatchedNames, type Issue, type Row } from "./data";
+import { checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames, type Issue, type Row } from "./data";
 import { formatDate, formatValue, logTickFormatter, tickFormatter, type DateGrain, type FormatInput } from "./format";
 import {
   ChartFrame,
@@ -125,6 +125,13 @@ export interface SeriesChartProps<T extends object = Row> extends FrameProps<T> 
   gradient?: boolean;
 }
 
+// Keep MCP's first declaration stable.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export interface SeriesChartProps<T extends object = Row> {
+  /** Keep the latest N incoming rows. While zoomed, hold the window until Latest data is chosen. */
+  liveWindow?: number;
+}
+
 export interface SeriesRange {
   start: number;
   end: number;
@@ -182,7 +189,8 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
     props.xType ??
     (Array.isArray(props.data) && props.data.length > 0 && props.data.every((r) => (r as Row)?.[props.x] instanceof Date) ? "time" : "category");
   const {
-    data,
+    data: incoming,
+    liveWindow,
     x,
     series: seriesInput,
     xType: _xType, // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -221,6 +229,12 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
   const toggle = useSeriesToggle(keys);
   const stacked = kind === "stacked" || kind === "stacked100" || kind === "stream";
 
+  const liveSize = liveWindowSize(liveWindow);
+  // Rows held while the reader is zoomed into a live chart. Without liveWindow, new data always replaces the old.
+  const [held, setHeld] = useState<Row[] | null>(null);
+  const isLive = !!liveSize;
+  const snapshot = isLive ? held : null;
+  const data = useMemo(() => snapshot ?? latestRows(incoming, liveSize), [snapshot, incoming, liveSize]);
   const keySig = keys.join("|");
   const prepared = useMemo(() => {
     const issues: Issue[] = checkRows(data, {
@@ -276,6 +290,10 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
     brushOn,
     onRangeChange && ((r) => onRangeChange({ start: r[0], end: r[1], from: allRows[r[0]]?.[x], to: allRows[r[1]]?.[x] })),
   );
+  const setRange = (range: BrushRange | null) => {
+    setHeld(range && (range[0] !== 0 || range[1] !== nAll - 1) ? data : null);
+    win.setRange(range);
+  };
   const [wa, wb] = win.range;
   const offset = win.zoomed ? wa : 0;
   const { rows, times, cols } = useMemo(() => {
@@ -496,11 +514,16 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
       : (allCols[(visible[0] ?? series[0])?.key] ?? [])
     : [];
 
+  const windowNote: Issue[] = liveSize ? [{
+    level: "note",
+    message: win.zoomed ? "The live window is paused. Choose Latest data to resume."
+      : `Live window shows up to ${liveSize} latest rows.`,
+  }] : [];
   return (
     <ChartFrame
       {...frame}
       height={height}
-      issues={logIssues.length || rangeIssues.length ? [...shownIssues, ...logIssues, ...rangeIssues] : shownIssues}
+      issues={logIssues.length || rangeIssues.length || windowNote.length ? [...shownIssues, ...logIssues, ...rangeIssues, ...windowNote] : shownIssues}
       table={tableData}
       summary={summary}
       legend={legendItems}
@@ -555,10 +578,11 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
           highlight={highlight}
           highlightX={hxIndexes}
           offset={offset}
+          live={isLive}
           gradient={!!gradient && kind === "area"}
           brush={
             brushOn
-              ? { times: allTimes, values: overview, range: win.range, zoomed: win.zoomed, onChange: win.setRange, xLabel: xLabelAll, presets }
+              ? { times: allTimes, values: overview, range: win.range, zoomed: win.zoomed, onChange: setRange, xLabel: xLabelAll, presets }
               : null
           }
         />
@@ -630,6 +654,7 @@ interface PlotProps {
   highlightX: number[];
   /** Index of the first plotted row in the full data (non-zero while the brush is zoomed). */
   offset: number;
+  live: boolean;
   gradient: boolean;
   brush: {
     times: number[] | null;
@@ -647,8 +672,15 @@ function SeriesPlot(p: PlotProps) {
   const fdate = (ms: number, g?: DateGrain, s?: "short" | "long") => formatDate(ms, g, s, locale);
   const L = useWords();
   const { width, height, n, times, cols, stack, kind, colors, curve, visible } = p;
+  const pointKeys = useMemo(() => times ?? p.rows.map((row) => row?.[p.x]), [p.rows, p.x, times]);
   const { active, setActive, keyProps } = useActiveIndex(n, {
+    pointKeys,
     describe: (i) => ({ index: i + p.offset, label: p.xLabel(i), row: p.rows[i] }),
+    onEscape: () => {
+      if (!p.live || !p.brush?.zoomed) return false;
+      p.brush.onChange(null);
+      return true;
+    },
   });
   const gradId = useId().replace(/:/g, "");
   const clipId = `${gradId}-plot`;
@@ -928,7 +960,7 @@ function SeriesPlot(p: PlotProps) {
     });
     const anyVal = anyS ? (stacked ? stack!.tops[anyS.key][active] : cols[anyS.key]?.[active]) : undefined;
     tip = (
-      <ChartTooltip row={p.rows[active]}
+      <ChartTooltip row={p.rows[active]} announcementKey={p.live ? pointKeys[active] : undefined}
         x={xs[active]}
         y={anyS && anyVal !== undefined && anyVal !== null ? yOf(anyS.key)(anyVal) : (top + bottom) / 2}
         width={width}
@@ -1060,14 +1092,15 @@ function SeriesPlot(p: PlotProps) {
                 );
               })}
             </div>
-          ) : (
+          ) : null}
+          {(p.live || p.brush.presets.length === 0) && (
             <button
               type="button"
               className="clui-tool clui-brush-reset"
               hidden={!p.brush.zoomed}
               onClick={() => p.brush!.onChange(null)}
             >
-              {L.resetZoom}
+              {p.live ? L.latestData : L.resetZoom}
             </button>
           )}
         </div>

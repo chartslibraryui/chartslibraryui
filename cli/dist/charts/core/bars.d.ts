@@ -28,6 +28,9 @@ export interface BarChartBaseProps<T extends object = Row> extends FrameProps<T>
     patterns?: boolean;
     height?: number;
 }
+export interface BarChartBaseProps<T extends object = Row> {
+    liveWindow?: number;
+}
 export type BarLayout = "single" | "grouped" | "stacked" | "stacked100";
 type BarsProps = BarChartBaseProps & {
     layout: BarLayout;

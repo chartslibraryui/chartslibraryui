@@ -1,5 +1,5 @@
 export {};
-// core/data.ts · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/data.ts · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 /**
  * Data checks. Charts never silently "fix" data: invalid input becomes an error message drawn on the chart,
  * and questionable input (missing values, duplicates, too many series) becomes a visible footnote.
@@ -13,6 +13,16 @@ export interface Issue {
 }
 
 export type Row = Record<string, unknown>;
+
+/** Number of incoming rows to retain. The caller validates and orders the retained rows as usual. */
+export function liveWindowSize(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+}
+
+export function latestRows<T>(rows: T[], size: number | undefined): T[] {
+  return size !== undefined && Array.isArray(rows) && rows.length > size ? rows.slice(-size) : rows;
+}
+
 
 /**
  * The sign convention of a set of costs: most exports write costs as positive numbers, some ledgers as negative ones.

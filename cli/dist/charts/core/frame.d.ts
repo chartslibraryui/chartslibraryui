@@ -49,14 +49,16 @@ export type TooltipRenderer<T = Row> = (point: {
     append: ReactNode;
 };
 export declare function useCustomTooltip(): boolean;
+export declare function announceChart(text: string): void;
 export declare function tooltipText(data: TooltipData): string;
-export declare function ChartTooltip({ x, y, width, height, data, row, }: {
+export declare function ChartTooltip({ x, y, width, height, data, row, announcementKey, }: {
     x: number;
     y: number;
     width: number;
     height: number;
     data: TooltipData | null;
     row?: object;
+    announcementKey?: unknown;
 }): import("react").JSX.Element | null;
 export declare function localPoint(e: PointerEvent<Element>): {
     x: number;
@@ -68,9 +70,13 @@ export declare function useActiveIndex(count: number, opts?: {
         index?: number;
     };
     announce?: (i: number) => string;
+    pointKeys?: readonly unknown[];
+    onEscape?: () => boolean;
+    canSelect?: (i: number) => boolean;
 }): {
     active: number | null;
     setActive: (i: number | null) => void;
+    selectIndex: (i: number | null) => void;
     keyProps: {
         tabIndex: number;
         onKeyDown: (e: KeyboardEvent) => void;
@@ -144,6 +150,7 @@ export interface ChartFrameProps extends FrameProps {
     minWidth?: number;
     defaultView?: "chart" | "table";
     crumbs?: Crumb[];
+    drillBack?: () => void;
     children: (size: {
         width: number;
         height: number;

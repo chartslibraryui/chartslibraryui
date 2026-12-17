@@ -6,11 +6,12 @@ import { readNum } from "./core/data.js";
 import { formatShare, formatValue } from "./core/format.js";
 import { useFormat, useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
+import { useDrilldown } from "./core/drilldown.js";
 import { arcPath } from "./core/path.js";
 import { textWidth, truncate, plural, agree } from "./core/text.js";
 import { useWords } from "./core/words.js";
 const LABEL_FONT = 11;
-export function SunburstChart({ data, levels, value, format: formatIn, sort = true, centerLabel, height: hProp, ...frame }) {
+export function SunburstChart({ data, levels, value, format: formatIn, sort = true, centerLabel, drilldown, height: hProp, ...frame }) {
     const format = useFormat(formatIn);
     const locale = useLocale(format);
     const L = useWords(frame.words);
@@ -84,7 +85,11 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
             walk(root, 0, 0, Math.PI * 2, -1, 0, []);
         return { nodes, total: root.value, depth: lv.length, issues };
     }, [data, levelSig, value, sort]);
-    const { nodes, total, depth } = prep;
+    const drill = useDrilldown(prep.nodes, undefined, L.all);
+    const zoomed = drilldown && drill.depth > 0;
+    const nodes = zoomed ? drill.data : prep.nodes;
+    const depth = zoomed ? nodes.reduce((max, node) => Math.max(max, node.depth + 1), 0) : prep.depth;
+    const total = zoomed ? nodes.reduce((sum, node) => node.depth === 0 ? sum + node.value : sum, 0) : prep.total;
     const lv = (levels ?? []).slice(0, 3);
     const top = nodes.filter((n) => n.depth === 0);
     const leaves = nodes.filter((n) => n.depth === depth - 1);
@@ -103,13 +108,38 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
         .slice(0, 5)
         .map((n) => `${n.name} ${formatShare(total > 0 ? n.value / total : 0, 0, locale)}`)
         .join(", ")}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(Rings, { width, height, nodes, total, depth, format, centerLabel: centerLabel ?? L.total }) }));
+    const canZoom = drilldown ? (i) => nodes[i + 1]?.parent === i : undefined;
+    const zoom = (i) => {
+        const branch = nodes[i];
+        let end = i + 1;
+        while (end < nodes.length && nodes[end].depth > branch.depth)
+            end++;
+        const scale = 2 * Math.PI / (branch.a1 - branch.a0);
+        const children = nodes.slice(i + 1, end).map((child) => ({
+            ...child,
+            depth: child.depth - branch.depth - 1,
+            parent: child.parent === i ? -1 : child.parent - i - 1,
+            a0: (child.a0 - branch.a0) * scale,
+            a1: (child.a1 - branch.a0) * scale,
+        }));
+        drill.open({ label: branch.name, data: children });
+    };
+    return (_jsx(ChartFrame, { ...frame, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, crumbs: zoomed ? drill.crumbs : undefined, drillBack: zoomed ? drill.back : undefined, onSelect: canZoom ? (e) => {
+            frame.onSelect?.(e);
+            if (canZoom(e.index))
+                zoom(e.index);
+        } : frame.onSelect, children: ({ width }) => (_jsx(Rings, { width: width, height: height, nodes: nodes, total: total, depth: depth, format: format, centerLabel: zoomed ? drill.level?.label ?? L.total : centerLabel ?? L.total, canSelect: canZoom ? (i) => canZoom(i) : undefined, back: zoomed ? drill.back : undefined })) }));
 }
 function Rings(p) {
     const locale = useLocale(p.format);
     const L = useWords();
     const { width, height, nodes, total, depth } = p;
-    const { active, setActive, keyProps } = useActiveIndex(nodes.length, { describe: (i) => ({ label: nodes[i]?.path.join(" / ") }) });
+    const { active, setActive, selectIndex, keyProps } = useActiveIndex(nodes.length, {
+        pointKeys: p.canSelect ? nodes.map((node) => node.path) : undefined,
+        describe: (i) => ({ label: nodes[i]?.path.join(" / "), ...(p.canSelect ? { row: nodes[i]?.row } : {}) }),
+        canSelect: p.canSelect,
+        onEscape: p.back,
+    });
     const cx = width / 2;
     const cy = height / 2;
     const R = Math.max(40, Math.min(width, height) / 2 - 4);
@@ -136,11 +166,11 @@ function Rings(p) {
     };
     const a = active !== null ? nodes[active] : null;
     const parentValue = a && a.parent >= 0 ? nodes[a.parent].value : total;
-    return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": "Sunburst chart. Use arrow keys to read segments.", ...keyProps, children: [nodes.map((n, i) => {
+    return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": "Sunburst chart. Use arrow keys to read segments.", ...keyProps, onClick: p.canSelect ? undefined : keyProps.onClick, "data-selectable": p.canSelect ? undefined : keyProps["data-selectable"], children: [nodes.map((n, i) => {
                         const [r0, r1] = radii(n.depth);
                         const on = active === null || lineage.has(i) || descendantOfActive(i);
                         const fill = tokens.series(n.slot);
-                        return (_jsx("path", { d: arcPath(cx, cy, r0, r1, n.a0, n.a1), className: `clui-mark${on ? "" : " clui-dim"}`, style: { fill, fillOpacity: n.depth === 0 ? 1 : 0.72 - (n.depth - 1) * 0.16, stroke: "var(--clui-surface)" }, strokeWidth: 1.5, onPointerEnter: () => setActive(i), onPointerLeave: () => setActive(null) }, i));
+                        return (_jsx("path", { d: arcPath(cx, cy, r0, r1, n.a0, n.a1), className: `clui-mark${on ? "" : " clui-dim"}`, style: { fill, fillOpacity: n.path.length === 1 ? 1 : 0.72 - (n.path.length - 2) * 0.16, stroke: "var(--clui-surface)" }, strokeWidth: 1.5, "data-clui-drillable": p.canSelect?.(i) ? "" : undefined, onClick: p.canSelect?.(i) ? () => { selectIndex(i); setActive(null); } : undefined, onPointerEnter: () => setActive(i), onPointerLeave: () => setActive(null) }, i));
                     }), nodes.map((n, i) => {
                         const { x, y } = centroid(n);
                         const [r0, r1] = radii(n.depth);
@@ -179,7 +209,7 @@ function Rings(p) {
                             rot = deg;
                         }
                         const text = n.name;
-                        return (_jsx("text", { x: x, y: y, dy: "0.32em", textAnchor: "middle", transform: rot !== null ? `rotate(${rot.toFixed(1)} ${x} ${y})` : undefined, className: "clui-label", "aria-hidden": true, style: { fill: n.depth === 0 ? tokens.seriesInk(n.slot) : "var(--clui-ink)", pointerEvents: "none" }, children: text }, `t${i}`));
+                        return (_jsx("text", { x: x, y: y, dy: "0.32em", textAnchor: "middle", transform: rot !== null ? `rotate(${rot.toFixed(1)} ${x} ${y})` : undefined, className: "clui-label", "aria-hidden": true, style: { fill: n.path.length === 1 ? tokens.seriesInk(n.slot) : "var(--clui-ink)", pointerEvents: "none" }, children: text }, `t${i}`));
                     }), _jsxs("g", { "aria-hidden": true, style: { pointerEvents: "none" }, children: [_jsx("text", { x: cx, y: cy - 4, textAnchor: "middle", className: "clui-label-strong", style: { fontSize: Math.max(13, Math.min(22, hole * 0.34)) }, children: a ? formatShare(total > 0 ? a.value / total : 0, 1, locale) : formatValue(total, p.format) }), _jsx("text", { x: cx, y: cy + 14, textAnchor: "middle", className: "clui-annot", children: truncate(a ? a.name : p.centerLabel, hole * 1.7, LABEL_FONT) })] })] }), a && (_jsx(ChartTooltip, { row: a.row, x: centroid(a).x, y: centroid(a).y, width: width, height: height, data: {
                     title: a.path.join(" / "),
                     rows: [

@@ -6,6 +6,7 @@ import { readNum } from "./core/data.js";
 import { formatShare, formatValue, labelFormatter } from "./core/format.js";
 import { useFormat, useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
+import { useDrilldown } from "./core/drilldown.js";
 import { roundedRect } from "./core/path.js";
 import { textWidth, truncate, plural, agree } from "./core/text.js";
 import { useWords } from "./core/words.js";
@@ -65,10 +66,12 @@ export function squarify(values, box) {
     });
     return out;
 }
-export function Treemap({ data, label, value, group, format: formatIn, height = 320, ...frame }) {
+export function Treemap({ data: rootRows, drilldown, label, value, group, format: formatIn, height = 320, ...frame }) {
     const format = useFormat(formatIn);
     const locale = useLocale(format);
     const L = useWords(frame.words);
+    const drill = useDrilldown(rootRows, drilldown, L.all);
+    const data = drilldown ? drill.data : rootRows;
     const { nodes, issues, groups, total } = useMemo(() => {
         const issues = [];
         if (!Array.isArray(data) || !data.length)
@@ -97,8 +100,12 @@ export function Treemap({ data, label, value, group, format: formatIn, height = 
             issues.push({ level: "warning", message: `${groups.length} groups exceed the 8-colour palette; extra groups are grey.` });
         return { nodes, issues, groups, total: nodes.reduce((a, n) => a + n.value, 0) };
     }, [data, label, value, group]);
-    const groupColor = (g) => (g === undefined ? tokens.series(0) : tokens.series(groups.indexOf(g)));
-    const groupInk = (g) => (g === undefined ? tokens.seriesInk(0) : tokens.seriesInk(groups.indexOf(g)));
+    const rootGroups = drill.depth && group
+        ? [...new Set(rootRows.filter((row) => (readNum(row?.[value]).value ?? 0) > 0).map((row) => String(row?.[group] ?? "Ungrouped")))]
+        : groups;
+    const groupOrder = groups.every((g) => rootGroups.includes(g)) ? rootGroups : groups;
+    const groupColor = (g) => g === undefined ? tokens.series(0) : tokens.series(groupOrder.indexOf(g));
+    const groupInk = (g) => g === undefined ? tokens.seriesInk(0) : tokens.seriesInk(groupOrder.indexOf(g));
     const legend = groups.map((g) => ({ key: g, label: g, color: groupColor(g) }));
     const table = {
         columns: [
@@ -115,12 +122,23 @@ export function Treemap({ data, label, value, group, format: formatIn, height = 
     const summary = `Treemap of ${nodes.length} items totalling ${formatValue(total, format)}. Largest: ${top
         .map((n) => `${n.name} ${formatShare(n.value / (total || 1), 0, locale)}`)
         .join(", ")}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(TreemapPlot, { width: width, height: height, nodes: nodes, groups: groups, total: total, format: format, groupColor: groupColor, groupInk: groupInk, grouped: !!group }) }));
+    const branches = drilldown ? nodes.map((node) => drill.resolve(node.row, node.name)) : undefined;
+    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, legend: legend, crumbs: drill.crumbs, drillBack: drill.depth ? drill.back : undefined, onSelect: branches ? (e) => {
+            frame.onSelect?.(e);
+            const branch = branches[e.index];
+            if (branch)
+                drill.open(branch);
+        } : frame.onSelect, children: ({ width }) => _jsx(TreemapPlot, { width: width, height: height, nodes: nodes, groups: groups, total: total, format: format, groupColor: groupColor, groupInk: groupInk, grouped: !!group, canSelect: branches ? (i) => !!branches[i] : undefined, back: drill.depth ? drill.back : undefined }) }));
 }
-function TreemapPlot({ width, height, nodes, groups, total, format, groupColor, groupInk, grouped, }) {
+function TreemapPlot({ width, height, nodes, groups, total, format, groupColor, groupInk, grouped, canSelect, back, }) {
     const locale = useLocale(format);
     const L = useWords();
-    const { active, setActive, keyProps } = useActiveIndex(nodes.length, { describe: (i) => ({ label: String(nodes[i].name) }) });
+    const { active, setActive, selectIndex, keyProps } = useActiveIndex(nodes.length, {
+        pointKeys: canSelect ? nodes.map((node) => node.row) : undefined,
+        describe: (i) => ({ label: nodes[i].name, ...(canSelect ? { row: nodes[i].row } : {}) }),
+        canSelect,
+        onEscape: back,
+    });
     const GAP = 2;
     const fmtLabel = labelFormatter(format, nodes.map((n) => n.value));
     const rects = new Array(nodes.length);
@@ -137,7 +155,7 @@ function TreemapPlot({ width, height, nodes, groups, total, format, groupColor, 
     else {
         squarify(nodes.map((n) => n.value), { x: 0, y: 0, w: width, h: height }).forEach((r, i) => (rects[i] = r));
     }
-    return (_jsxs(_Fragment, { children: [_jsx("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": "Treemap. Use arrow keys to read items.", ...keyProps, children: nodes.map((n, i) => {
+    return (_jsxs(_Fragment, { children: [_jsx("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": "Treemap. Use arrow keys to read items.", ...keyProps, onClick: canSelect ? undefined : keyProps.onClick, "data-selectable": canSelect ? undefined : keyProps["data-selectable"], children: nodes.map((n, i) => {
                     const r = rects[i];
                     if (!r || r.w <= GAP || r.h <= GAP)
                         return null;
@@ -149,7 +167,7 @@ function TreemapPlot({ width, height, nodes, groups, total, format, groupColor, 
                     const showName = w > 46 && h > 22;
                     const showValue = w > 46 && h > 38;
                     const valueText = fmtLabel(n.value);
-                    return (_jsxs("g", { onPointerEnter: () => setActive(i), onPointerLeave: () => setActive(null), children: [_jsx("path", { d: roundedRect(x, y, w, h, 3), style: { fill }, className: `clui-mark${active !== null && active !== i ? " clui-dim" : ""}` }), showName && (_jsx("text", { x: x + 7, y: y + 15, style: { fill: groupInk(n.group), fontSize: 11.5, fontWeight: 600 }, "aria-hidden": true, children: truncate(n.name, w - 12, 11.5) })), showValue && textWidth(valueText, 11) < w - 12 && (_jsx("text", { x: x + 7, y: y + 30, style: { fill: groupInk(n.group), fontSize: 11, opacity: 0.85 }, "aria-hidden": true, children: valueText }))] }, i));
+                    return (_jsxs("g", { "data-clui-drillable": canSelect?.(i) ? "" : undefined, onClick: canSelect?.(i) ? () => { selectIndex(i); setActive(null); } : undefined, onPointerEnter: () => setActive(i), onPointerLeave: () => setActive(null), children: [_jsx("path", { d: roundedRect(x, y, w, h, 3), style: { fill }, className: `clui-mark${active !== null && active !== i ? " clui-dim" : ""}` }), showName && (_jsx("text", { x: x + 7, y: y + 15, style: { fill: groupInk(n.group), fontSize: 11.5, fontWeight: 600 }, "aria-hidden": true, children: truncate(n.name, w - 12, 11.5) })), showValue && textWidth(valueText, 11) < w - 12 && (_jsx("text", { x: x + 7, y: y + 30, style: { fill: groupInk(n.group), fontSize: 11, opacity: 0.85 }, "aria-hidden": true, children: valueText }))] }, i));
                 }) }), active !== null && rects[active] && (_jsx(ChartTooltip, { row: nodes[active].row, x: rects[active].x + rects[active].w / 2, y: rects[active].y + rects[active].h / 2, width: width, height: height, data: {
                     title: nodes[active].name,
                     rows: [

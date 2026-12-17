@@ -1,5 +1,5 @@
 "use client";
-// treemap.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// treemap.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -7,6 +7,7 @@ import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, labelFormatter, type FormatInput } from "./core/format";
 import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
+import { useDrilldown, type Drilldown } from "./core/drilldown";
 import { roundedRect } from "./core/path";
 import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
@@ -22,6 +23,12 @@ export interface TreemapProps<T extends object = Row> extends FrameProps<T> {
   group?: string;
   /** Number format for values: "currency", "percent", "integer", "compact" or a format object. */
   format?: FormatInput;
+}
+
+// Keep MCP's first declaration stable.
+export interface TreemapProps<T extends object = Row> {
+  /** Return the rows behind a tile to make it drillable. */
+  drilldown?: Drilldown<T>;
 }
 
 interface Rect {
@@ -98,10 +105,12 @@ export function squarify(values: number[], box: Rect): Rect[] {
  * dominate. Poor for precise comparison; use a bar chart when the exact ranking matters.
  */
 export function Treemap<T extends object = Row>(props: TreemapProps<T>): ReactElement;
-export function Treemap({ data, label, value, group, format: formatIn, height = 320, ...frame }: TreemapProps) {
+export function Treemap({ data: rootRows, drilldown, label, value, group, format: formatIn, height = 320, ...frame }: TreemapProps) {
   const format = useFormat(formatIn);
   const locale = useLocale(format);
   const L = useWords(frame.words);
+  const drill = useDrilldown(rootRows, drilldown, L.all);
+  const data = drilldown ? drill.data : rootRows;
   const { nodes, issues, groups, total } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length)
@@ -126,8 +135,13 @@ export function Treemap({ data, label, value, group, format: formatIn, height = 
     return { nodes, issues, groups, total: nodes.reduce((a, n) => a + n.value, 0) };
   }, [data, label, value, group]);
 
-  const groupColor = (g?: string) => (g === undefined ? tokens.series(0) : tokens.series(groups.indexOf(g)));
-  const groupInk = (g?: string) => (g === undefined ? tokens.seriesInk(0) : tokens.seriesInk(groups.indexOf(g)));
+  // Below the top level, groups keep their top-level colour. A level with new groups uses its own order, so none turn grey.
+  const rootGroups = drill.depth && group
+    ? [...new Set(rootRows.filter((row) => (readNum(row?.[value]).value ?? 0) > 0).map((row) => String(row?.[group] ?? "Ungrouped")))]
+    : groups;
+  const groupOrder = groups.every((g) => rootGroups.includes(g)) ? rootGroups : groups;
+  const groupColor = (g?: string) => g === undefined ? tokens.series(0) : tokens.series(groupOrder.indexOf(g));
+  const groupInk = (g?: string) => g === undefined ? tokens.seriesInk(0) : tokens.seriesInk(groupOrder.indexOf(g));
   const legend = groups.map((g) => ({ key: g, label: g, color: groupColor(g) }));
   const table = {
     columns: [
@@ -144,9 +158,18 @@ export function Treemap({ data, label, value, group, format: formatIn, height = 
     .map((n) => `${n.name} ${formatShare(n.value / (total || 1), 0, locale)}`)
     .join(", ")}.`;
 
+  const branches = drilldown ? nodes.map((node) => drill.resolve(node.row, node.name)) : undefined;
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary} legend={legend}>
-      {({ width }) => <TreemapPlot width={width} height={height} nodes={nodes} groups={groups} total={total} format={format} groupColor={groupColor} groupInk={groupInk} grouped={!!group} />}
+    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary} legend={legend}
+      crumbs={drill.crumbs} drillBack={drill.depth ? drill.back : undefined}
+      onSelect={branches ? (e) => {
+        frame.onSelect?.(e);
+        const branch = branches[e.index];
+        if (branch) drill.open(branch);
+      } : frame.onSelect}
+    >
+      {({ width }) => <TreemapPlot width={width} height={height} nodes={nodes} groups={groups} total={total} format={format} groupColor={groupColor} groupInk={groupInk} grouped={!!group}
+        canSelect={branches ? (i) => !!branches[i] : undefined} back={drill.depth ? drill.back : undefined} />}
     </ChartFrame>
   );
 }
@@ -161,6 +184,8 @@ function TreemapPlot({
   groupColor,
   groupInk,
   grouped,
+  canSelect,
+  back,
 }: {
   width: number;
   height: number;
@@ -171,10 +196,17 @@ function TreemapPlot({
   groupColor: (g?: string) => string;
   groupInk: (g?: string) => string;
   grouped: boolean;
+  canSelect?: (i: number) => boolean;
+  back?: () => boolean;
 }) {
   const locale = useLocale(format);
   const L = useWords();
-  const { active, setActive, keyProps } = useActiveIndex(nodes.length, { describe: (i) => ({ label: String(nodes[i].name) }) });
+  const { active, setActive, selectIndex, keyProps } = useActiveIndex(nodes.length, {
+    pointKeys: canSelect ? nodes.map((node) => node.row) : undefined,
+    describe: (i) => ({ label: nodes[i].name, ...(canSelect ? { row: nodes[i].row } : {}) }),
+    canSelect,
+    onEscape: back,
+  });
   const GAP = 2;
   const fmtLabel = labelFormatter(format, nodes.map((n) => n.value));
   const rects: Rect[] = new Array(nodes.length);
@@ -199,7 +231,10 @@ function TreemapPlot({
 
   return (
     <>
-      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Treemap. Use arrow keys to read items." {...keyProps}>
+      <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label="Treemap. Use arrow keys to read items." {...keyProps}
+        onClick={canSelect ? undefined : keyProps.onClick}
+        data-selectable={canSelect ? undefined : keyProps["data-selectable"]}
+      >
         {nodes.map((n, i) => {
           const r = rects[i];
           if (!r || r.w <= GAP || r.h <= GAP) return null;
@@ -212,7 +247,10 @@ function TreemapPlot({
           const showValue = w > 46 && h > 38;
           const valueText = fmtLabel(n.value);
           return (
-            <g key={i} onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)}>
+            <g key={i} data-clui-drillable={canSelect?.(i) ? "" : undefined}
+              onClick={canSelect?.(i) ? () => { selectIndex(i); setActive(null); } : undefined}
+              onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)}
+            >
               <path d={roundedRect(x, y, w, h, 3)} style={{ fill }} className={`clui-mark${active !== null && active !== i ? " clui-dim" : ""}`} />
               {showName && (
                 <text x={x + 7} y={y + 15} style={{ fill: groupInk(n.group), fontSize: 11.5, fontWeight: 600 }} aria-hidden>

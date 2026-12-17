@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -10,7 +10,7 @@ import { useId, useMemo, type PointerEvent } from "react";
 import { PatternDefs, patternBackground, patternFill } from "./patterns";
 import { AXIS_FONT, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels, type LabelMode } from "./axis";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf, type Favorable } from "./color";
-import { checkRows, column, parseDate, unmatchedNames, type Issue, type Row } from "./data";
+import { checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames, type Issue, type Row } from "./data";
 import { formatDate, formatValue, labelFormatter, localeOf, tickFormatter, type FormatInput } from "./format";
 import {
   ChartFrame,
@@ -86,6 +86,13 @@ export interface BarChartBaseProps<T extends object = Row> extends FrameProps<T>
   height?: number;
 }
 
+// Keep MCP's first declaration stable.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export interface BarChartBaseProps<T extends object = Row> {
+  /** Keep the latest N incoming rows in the chart, table and CSV. */
+  liveWindow?: number;
+}
+
 export type BarLayout = "single" | "grouped" | "stacked" | "stacked100";
 
 const GAP = 2;
@@ -114,7 +121,8 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   const L = useWords(props.words);
   const format = useFormat(props.format);
   const {
-    data,
+    data: incoming,
+    liveWindow,
     x,
     series: seriesInput,
     format: _format, // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -145,6 +153,8 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   const visible = series.filter((s) => !toggle.hidden.has(s.key));
   const stacked = layout === "stacked" || layout === "stacked100";
 
+  const liveSize = liveWindowSize(liveWindow);
+  const data = useMemo(() => latestRows(incoming, liveSize), [incoming, liveSize]);
   const keySig = keys.join("|");
   const prep = useMemo(() => {
     const issues: Issue[] = checkRows(data, { xKey: x, valueKeys: keys, maxSeries: PALETTE_SIZE, allowMissing: false });
@@ -204,6 +214,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   const shownIssues = useMemo(
     () => [
       ...issues,
+      ...(liveSize ? [{ level: "note" as const, message: `Live window shows up to ${liveSize} latest rows.` }] : []),
       ...rangeIssues,
       ...(pointRanges && stacked ? [{ level: "warning" as const, message: "Point ranges need single or grouped bars." }] : []),
       ...(showNet && layout === "stacked100" ? [{ level: "warning" as const, message: "Net markers need a value axis. Turn off 100% normalization to show them." }] : []),
@@ -211,7 +222,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
       ...unmatchedNames("partialFrom", nameKey, partialFrom, ids),
       ...unmatchedNames("forecastFrom", nameKey, forecastFrom, ids),
     ],
-    [issues, rangeIssues, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey], // eslint-disable-line react-hooks/exhaustive-deps
+    [issues, liveSize, rangeIssues, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // per category segments
@@ -329,6 +340,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
           height,
           n,
           cats,
+          live: !!liveSize,
           dates,
           rows,
           nets,
@@ -372,6 +384,7 @@ interface PlotP {
   height: number;
   n: number;
   cats: string[];
+  live: boolean;
   dates: number[] | null;
   nets: (number | null)[] | null;
   ranges: PreparedRanges;
@@ -488,7 +501,7 @@ function VerticalPlot(p: PlotP) {
   const locale = useLocale(p.format);
   const fmtLabel = labelFmt(p);
   const { width, height, n, cats } = p;
-  const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
+  const { active, setActive, keyProps } = useActiveIndex(n, { pointKeys: cats, describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
   const tickCount = Math.max(2, Math.min(6, Math.floor(height / 50)));
   const { domain, ticks } = valueDomain(p.values, {
     includeZero: true,
@@ -646,7 +659,7 @@ function VerticalPlot(p: PlotP) {
         />
       </svg>
       {active !== null && (
-        <ChartTooltip row={p.rows[active]}
+        <ChartTooltip row={p.rows[active]} announcementKey={p.live ? cats[active] : undefined}
           x={band(active) + band.bandwidth / 2}
           y={y(Math.max(0, ...p.segs[active].map((s) => s.b)))}
           width={width}
@@ -663,7 +676,7 @@ function HorizontalPlot(p: PlotP) {
   const locale = useLocale(p.format);
   const fmtLabel = labelFmt(p);
   const { width, height, n, cats } = p;
-  const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
+  const { active, setActive, keyProps } = useActiveIndex(n, { pointKeys: cats, describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
   // the label column takes what the longest label needs, up to half a narrow chart (a little less on wide ones)
   const calendar = p.dates ? calendarLabels(p.dates, height, locale) : null;
   const labels = calendar ? calendar.map(({ text }) => text) : cats;
@@ -803,7 +816,7 @@ function HorizontalPlot(p: PlotP) {
         <rect x={0} y={top} width={width} height={bottom - top} fill="transparent" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setActive(null)} />
       </svg>
       {active !== null && (
-        <ChartTooltip row={p.rows[active]}
+        <ChartTooltip row={p.rows[active]} announcementKey={p.live ? cats[active] : undefined}
           x={Math.min(right, xs(Math.max(0, ...p.segs[active].map((s) => s.b))))}
           y={band(active) + band.bandwidth / 2}
           width={width}

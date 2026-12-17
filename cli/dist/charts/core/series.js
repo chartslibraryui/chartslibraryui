@@ -1,11 +1,11 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import { preparePointRanges, rangeTable, rangeTooltip } from "./point-ranges.js";
 import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis.js";
 import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange } from "./brush.js";
 import { seriesColors, PALETTE_SIZE } from "./color.js";
-import { checkRows, column, parseDate, unmatchedNames } from "./data.js";
+import { checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames } from "./data.js";
 import { formatDate, formatValue, logTickFormatter, tickFormatter } from "./format.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, } from "./frame.js";
 import { areaPath, isolatedPoints, linePath, reduceToPixels } from "./path.js";
@@ -58,11 +58,16 @@ export function SeriesChart(props) {
     const fdate = (ms, g, s) => formatDate(ms, g, s, locale);
     const xType = props.xType ??
         (Array.isArray(props.data) && props.data.length > 0 && props.data.every((r) => r?.[props.x] instanceof Date) ? "time" : "category");
-    const { data, x, series: seriesInput, xType: _xType, format: _format, curve = "linear", highlight, highlightX, forecastFrom, partialFrom, zero = true, yDomain, yScale = "linear", rightFormat: _rightFormat, rightDomain, rightZero, references = [], pointRanges, markers, endLabels, legend, toggleable, brush, onRangeChange, ranges, events = [], gradient, kind, summaryName, extraIssues, height = 280, ...frame } = props;
+    const { data: incoming, liveWindow, x, series: seriesInput, xType: _xType, format: _format, curve = "linear", highlight, highlightX, forecastFrom, partialFrom, zero = true, yDomain, yScale = "linear", rightFormat: _rightFormat, rightDomain, rightZero, references = [], pointRanges, markers, endLabels, legend, toggleable, brush, onRangeChange, ranges, events = [], gradient, kind, summaryName, extraIssues, height = 280, ...frame } = props;
     const series = useMemo(() => normalizeSeries(seriesInput), [seriesInput]);
     const keys = series.map((s) => s.key);
     const toggle = useSeriesToggle(keys);
     const stacked = kind === "stacked" || kind === "stacked100" || kind === "stream";
+    const liveSize = liveWindowSize(liveWindow);
+    const [held, setHeld] = useState(null);
+    const isLive = !!liveSize;
+    const snapshot = isLive ? held : null;
+    const data = useMemo(() => snapshot ?? latestRows(incoming, liveSize), [snapshot, incoming, liveSize]);
     const keySig = keys.join("|");
     const prepared = useMemo(() => {
         const issues = checkRows(data, {
@@ -111,6 +116,10 @@ export function SeriesChart(props) {
     const xLabelAll = (i) => allTimes ? fdate(allTimes[i], grain, "long") : String(allRows[i]?.[x] ?? "");
     const brushOn = (!!brush || !!ranges) && nAll >= 3;
     const win = useBrushRange(nAll, brushOn, onRangeChange && ((r) => onRangeChange({ start: r[0], end: r[1], from: allRows[r[0]]?.[x], to: allRows[r[1]]?.[x] })));
+    const setRange = (range) => {
+        setHeld(range && (range[0] !== 0 || range[1] !== nAll - 1) ? data : null);
+        win.setRange(range);
+    };
     const [wa, wb] = win.range;
     const offset = win.zoomed ? wa : 0;
     const { rows, times, cols } = useMemo(() => {
@@ -332,7 +341,12 @@ export function SeriesChart(props) {
             })
             : (allCols[(visible[0] ?? series[0])?.key] ?? [])
         : [];
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: logIssues.length || rangeIssues.length ? [...shownIssues, ...logIssues, ...rangeIssues] : shownIssues, table: tableData, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: (toggleable ?? series.length > 1) ? toggle.toggle : undefined, onLegendHover: toggle.setFocus, children: ({ width }) => (_jsx(SeriesPlot, { width: width, height: height, n: n, times: times, rows: rows, x: x, grain: grain, series: series, visible: visible, cols: cols, bounds: bounds, stack: stack, kind: kind, colors: colors, curve: curve, yFormat: yFormat, format: format, allValues: allValues, zero: zero || kind !== "line", log: log, right: dual
+    const windowNote = liveSize ? [{
+            level: "note",
+            message: win.zoomed ? "The live window is paused. Choose Latest data to resume."
+                : `Live window shows up to ${liveSize} latest rows.`,
+        }] : [];
+    return (_jsx(ChartFrame, { ...frame, height: height, issues: logIssues.length || rangeIssues.length || windowNote.length ? [...shownIssues, ...logIssues, ...rangeIssues, ...windowNote] : shownIssues, table: tableData, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: (toggleable ?? series.length > 1) ? toggle.toggle : undefined, onLegendHover: toggle.setFocus, children: ({ width }) => (_jsx(SeriesPlot, { width: width, height: height, n: n, times: times, rows: rows, x: x, grain: grain, series: series, visible: visible, cols: cols, bounds: bounds, stack: stack, kind: kind, colors: colors, curve: curve, yFormat: yFormat, format: format, allValues: allValues, zero: zero || kind !== "line", log: log, right: dual
                 ? {
                     keys: rightKeys,
                     values: rightValues,
@@ -340,8 +354,8 @@ export function SeriesChart(props) {
                     zero: rightZero ?? zero,
                     domain: rightPlotDomain,
                 }
-                : null, yDomain: leftDomain, clipMarks: outside > 0, references: references, events: eventMarks, markers: markers, endLabels: endLabels, fIndex: fIndex, pIndex: pIndex, splitAt: splitAt, xLabel: xLabel, focus: toggle.focus, highlight: highlight, highlightX: hxIndexes, offset: offset, gradient: !!gradient && kind === "area", brush: brushOn
-                ? { times: allTimes, values: overview, range: win.range, zoomed: win.zoomed, onChange: win.setRange, xLabel: xLabelAll, presets }
+                : null, yDomain: leftDomain, clipMarks: outside > 0, references: references, events: eventMarks, markers: markers, endLabels: endLabels, fIndex: fIndex, pIndex: pIndex, splitAt: splitAt, xLabel: xLabel, focus: toggle.focus, highlight: highlight, highlightX: hxIndexes, offset: offset, live: isLive, gradient: !!gradient && kind === "area", brush: brushOn
+                ? { times: allTimes, values: overview, range: win.range, zoomed: win.zoomed, onChange: setRange, xLabel: xLabelAll, presets }
                 : null })) }));
 }
 function buildSummary(name, series, cols, n, xLabel, fmtOf) {
@@ -363,8 +377,16 @@ function SeriesPlot(p) {
     const fdate = (ms, g, s) => formatDate(ms, g, s, locale);
     const L = useWords();
     const { width, height, n, times, cols, stack, kind, colors, curve, visible } = p;
+    const pointKeys = useMemo(() => times ?? p.rows.map((row) => row?.[p.x]), [p.rows, p.x, times]);
     const { active, setActive, keyProps } = useActiveIndex(n, {
+        pointKeys,
         describe: (i) => ({ index: i + p.offset, label: p.xLabel(i), row: p.rows[i] }),
+        onEscape: () => {
+            if (!p.live || !p.brush?.zoomed)
+                return false;
+            p.brush.onChange(null);
+            return true;
+        },
     });
     const gradId = useId().replace(/:/g, "");
     const clipId = `${gradId}-plot`;
@@ -524,7 +546,7 @@ function SeriesPlot(p) {
             return v !== null && v !== undefined && (!p.log || v > 0);
         });
         const anyVal = anyS ? (stacked ? stack.tops[anyS.key][active] : cols[anyS.key]?.[active]) : undefined;
-        tip = (_jsx(ChartTooltip, { row: p.rows[active], x: xs[active], y: anyS && anyVal !== undefined && anyVal !== null ? yOf(anyS.key)(anyVal) : (top + bottom) / 2, width: width, height: height, data: { title: p.xLabel(active), rows, footer: tags.length ? tags.join(" · ") : undefined } }));
+        tip = (_jsx(ChartTooltip, { row: p.rows[active], announcementKey: p.live ? pointKeys[active] : undefined, x: xs[active], y: anyS && anyVal !== undefined && anyVal !== null ? yOf(anyS.key)(anyVal) : (top + bottom) / 2, width: width, height: height, data: { title: p.xLabel(active), rows, footer: tags.length ? tags.join(" · ") : undefined } }));
     }
     return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": `${L.chart}. ${L.useArrowKeys}`, ...keyProps, children: [fx !== null && _jsx(PeriodShade, { x0: fx, x1: right, top: top - 14, bottom: bottom, label: L.forecast }), px !== null && (fx === null || px < fx) && (_jsx(PeriodShade, { x0: px, x1: fx ?? right, top: top - 14, bottom: bottom, label: L.partial, kind: "partial" })), _jsx(YGrid, { ticks: stream ? [] : ticks, y: y, x0: left, x1: right, format: fmtTick }), R && rd && (_jsxs("g", { className: "clui-axis", "aria-hidden": true, children: [rd.ticks.map((t, i) => (_jsx("text", { x: right + 8, y: Math.round(yR(t)) + 0.5, dy: "0.32em", className: "clui-tick", children: rightLabels[i] }, t))), _jsx(AxisTitle, { x: 0, anchor: "start", series: visible.filter((s) => !R.keys.has(s.key)), colors: colors }), _jsx(AxisTitle, { x: width, anchor: "end", series: visible.filter((s) => R.keys.has(s.key)), colors: colors })] })), p.highlightX.map((i) => {
                         const half = n > 1 ? Math.abs((xs[Math.min(n - 1, i + 1)] - xs[Math.max(0, i - 1)]) / (i === 0 || i === n - 1 ? 2 : 4)) : 12;
@@ -542,7 +564,7 @@ function SeriesPlot(p) {
                             const [a, b] = p.brush.range;
                             const on = pr.range[0] === a && pr.range[1] === b;
                             return (_jsx("button", { type: "button", className: "clui-tool", "aria-pressed": on, onClick: () => p.brush.onChange(pr.range[0] === 0 ? null : pr.range), children: pr.label }, pr.label));
-                        }) })) : (_jsx("button", { type: "button", className: "clui-tool clui-brush-reset", hidden: !p.brush.zoomed, onClick: () => p.brush.onChange(null), children: L.resetZoom }))] }))] }));
+                        }) })) : null, (p.live || p.brush.presets.length === 0) && (_jsx("button", { type: "button", className: "clui-tool clui-brush-reset", hidden: !p.brush.zoomed, onClick: () => p.brush.onChange(null), children: p.live ? L.latestData : L.resetZoom }))] }))] }));
 }
 function AxisTitle({ x, anchor, series, colors }) {
     if (!series.length)

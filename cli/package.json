@@ -1,6 +1,6 @@
 {
   "name": "chartslibraryui",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "React dashboard charts, a source installer, and server-side chart rendering.",
   "type": "module",
   "bin": {

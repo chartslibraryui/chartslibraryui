@@ -1,3 +1,9 @@
+export function liveWindowSize(value) {
+    return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+}
+export function latestRows(rows, size) {
+    return size !== undefined && Array.isArray(rows) && rows.length > size ? rows.slice(-size) : rows;
+}
 export function costConvention(values) {
     let negative = 0;
     let positive = 0;

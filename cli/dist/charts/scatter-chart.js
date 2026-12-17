@@ -1,6 +1,6 @@
 "use client";
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AXIS_FONT, XGrid, YGrid, axisWidth } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
 import { readNum } from "./core/data.js";
@@ -10,6 +10,8 @@ import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, 
 import { linearScale, valueDomain } from "./core/scale.js";
 import { textWidth, plural, agree } from "./core/text.js";
 const CANVAS_MIN = 5000;
+const CELL = 24;
+const HIT_RADIUS = 40;
 export function ScatterChart({ data, x, y, size, group, name, xLabel, yLabel, xFormat: xFormatIn, yFormat: yFormatIn, sizeFormat: sizeFormatIn, labelPoints = [], xRef, yRef, trend = false, zero = false, highlight, height = 320, ...frame }) {
     const xFormat = useFormat(xFormatIn);
     const yFormat = useFormat(yFormatIn);
@@ -70,10 +72,12 @@ export function ScatterChart({ data, x, y, size, group, name, xLabel, yLabel, xF
             });
         return { points, issues, groups };
     }, [data, x, y, size, group, name]);
-    const colorOf = (g) => group ? (groups.indexOf(g) < 8 ? tokens.series(groups.indexOf(g)) : tokens.context) : tokens.series(0);
+    const groupColors = useMemo(() => new Map(groups.slice(0, 8).map((g, i) => [g, tokens.series(i)])), [groups]);
+    const colorOf = useCallback((g) => group ? groupColors.get(g) ?? tokens.context : tokens.series(0), [group, groupColors]);
     const legend = groups.map((g) => ({ key: g, label: g, color: colorOf(g), shape: "dot" }));
     const toggle = useSeriesToggle(groups);
-    const shown = toggle.hidden.size ? points.filter((p) => !toggle.hidden.has(p.g)) : points;
+    const shown = useMemo(() => toggle.hidden.size ? points.filter((p) => !toggle.hidden.has(p.g)) : points, [points, toggle.hidden]);
+    let tableRows;
     const table = {
         columns: [
             { key: "n", label: name ?? "Point" },
@@ -101,7 +105,9 @@ export function ScatterChart({ data, x, y, size, group, name, xLabel, yLabel, xF
                 ]
                 : []),
         ],
-        rows: points.map((p) => ({ n: p.n, g: p.g, x: p.x, y: p.y, s: p.s })),
+        get rows() {
+            return (tableRows ??= points.map((p) => ({ n: p.n, g: p.g, x: p.x, y: p.y, s: p.s })));
+        },
     };
     const fit = trend ? linearFit(shown) : null;
     const summary = `Scatter plot of ${points.length} points, ${yLabel ?? y} against ${xLabel ?? x}.${fit ? ` Trend: correlation ${fit.r.toFixed(2)}.` : ""} Use arrow keys to step through points.`;
@@ -144,164 +150,192 @@ export function linearFit(points) {
 }
 function ScatterPlot(p) {
     const { width, height, points } = p;
-    const order = useMemo(() => points
-        .map((pt, k) => ({ k, x: pt.x }))
-        .sort((a, b) => a.x - b.x)
-        .map((d) => d.k), [points]);
+    const order = useMemo(() => points.map((_, i) => i).sort((a, b) => points[a].x - points[b].x), [points]);
     const { active, setActive, keyProps } = useActiveIndex(points.length);
     const activePt = active !== null ? points[order[active]] : null;
-    const yd = valueDomain(points.map((d) => d.y).concat(p.yRef ?? []), {
-        includeZero: p.zero,
-        ticks: Math.max(3, Math.floor(height / 60)),
-    });
-    const fy = tickFormatter(p.yFormat, yd.ticks);
-    const left = Math.max(axisWidth(yd.ticks.map(fy)), 8);
-    const right = width - 12;
-    const top = 18;
-    const bottom = height - 38;
-    const xd = valueDomain(points.map((d) => d.x).concat(p.xRef ?? []), {
-        includeZero: p.zero,
-        ticks: Math.max(3, Math.floor((right - left) / 90)),
-    });
-    const fx = tickFormatter(p.xFormat, xd.ticks);
-    const sx = linearScale(xd.domain, [left, right]);
-    const sy = linearScale(yd.domain, [bottom, top]);
-    const maxS = Math.max(0, ...points.map((d) => d.s ?? 0));
+    const { xRef, yRef, xFormat, yFormat, zero, size, highlight, colorOf, labelPoints } = p;
+    const geometry = useMemo(() => {
+        const yd = valueDomain(points.map((d) => d.y).concat(yRef ?? []), {
+            includeZero: zero,
+            ticks: Math.max(3, Math.floor(height / 60)),
+        });
+        const fy = tickFormatter(yFormat, yd.ticks);
+        const left = Math.max(axisWidth(yd.ticks.map(fy)), 8);
+        const right = width - 12;
+        const top = 18;
+        const bottom = height - 38;
+        const xd = valueDomain(points.map((d) => d.x).concat(xRef ?? []), {
+            includeZero: zero,
+            ticks: Math.max(3, Math.floor((right - left) / 90)),
+        });
+        const fx = tickFormatter(xFormat, xd.ticks);
+        return {
+            yd, fy, xd, fx, left, right, top, bottom,
+            sx: linearScale(xd.domain, [left, right]), sy: linearScale(yd.domain, [bottom, top]),
+        };
+    }, [height, points, width, xFormat, xRef, yFormat, yRef, zero]);
+    const { yd, fy, xd, fx, left, right, top, bottom, sx, sy } = geometry;
     const dense = points.length > 400;
-    const radius = (d) => p.size && d.s !== null && maxS > 0 ? 3 + Math.sqrt(d.s / maxS) * 18 : dense ? 2.5 : 4;
-    const hl = p.highlight ? new Set(p.highlight) : null;
-    const colorFor = (d) => (hl ? (hl.has(d.n) ? p.colorOf(d.g) : tokens.context) : p.colorOf(d.g));
+    const big = points.length >= CANVAS_MIN;
+    const radius = useMemo(() => {
+        let max = 0;
+        if (size)
+            for (const point of points)
+                max = Math.max(max, point.s ?? 0);
+        return (d) => size && d.s !== null && max > 0 ? 3 + Math.sqrt(d.s / max) * 18 : dense ? 2.5 : 4;
+    }, [dense, points, size]);
+    const colorFor = useMemo(() => {
+        const names = highlight && new Set(highlight);
+        return (d) => names && !names.has(d.n) ? tokens.context : colorOf(d.g);
+    }, [colorOf, highlight]);
+    const drawOrder = useMemo(() => size ? points.map((_, i) => i).sort((a, b) => (points[b].s ?? 0) - (points[a].s ?? 0)) : null, [points, size]);
+    const labeled = useMemo(() => labelPoints.length ? points.filter((d) => labelPoints.includes(d.n)) : [], [labelPoints, points]);
     const rank = useMemo(() => {
-        const r = new Array(order.length);
-        order.forEach((k, i) => (r[k] = i));
+        const r = new Int32Array(order.length);
+        order.forEach((k, i) => { r[k] = i; });
         return r;
     }, [order]);
-    const big = points.length >= CANVAS_MIN && !p.size;
+    const projected = useMemo(() => {
+        if (points.length < 2000)
+            return null;
+        const xs = new Float32Array(points.length);
+        const ys = new Float32Array(points.length);
+        const cols = Math.max(1, Math.ceil(width / CELL) + 1);
+        const cells = new Map();
+        const bucket = (x, y) => Math.floor(y / CELL) * cols + Math.floor(x / CELL);
+        points.forEach((d, k) => {
+            xs[k] = sx(d.x);
+            ys[k] = sy(d.y);
+            const key = bucket(xs[k], ys[k]);
+            const list = cells.get(key);
+            if (list)
+                list.push(k);
+            else
+                cells.set(key, [k]);
+        });
+        return { xs, ys, cells, cols, bucket };
+    }, [points, sx, sy, width]);
     const svgRef = useRef(null);
-    const [bitmap, setBitmap] = useState(null);
-    const [noCanvas, setNoCanvas] = useState(false);
+    const canvasRef = useRef(null);
+    const [canvasUnavailable, setCanvasUnavailable] = useState(false);
     const [theme, setTheme] = useState(0);
     useLayoutEffect(() => {
         if (!big || typeof MutationObserver === "undefined")
             return;
-        const bump = () => setTheme((t) => t + 1);
-        const mo = new MutationObserver(bump);
-        for (const el of [document.documentElement, document.body])
-            mo.observe(el, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-        const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
-        mq?.addEventListener?.("change", bump);
+        const bump = () => setTheme((revision) => revision + 1);
+        const observer = new MutationObserver(bump);
+        for (let ancestor = svgRef.current?.parentElement; ancestor; ancestor = ancestor.parentElement) {
+            observer.observe(ancestor, { attributes: true, attributeFilter: ["class", "data-mode", "data-theme", "style"] });
+        }
+        const query = window.matchMedia?.("(prefers-color-scheme: dark)");
+        query?.addEventListener?.("change", bump);
         return () => {
-            mo.disconnect();
-            mq?.removeEventListener?.("change", bump);
+            observer.disconnect();
+            query?.removeEventListener?.("change", bump);
         };
     }, [big]);
-    const drawKey = big
-        ? `${theme}|${width}x${height}|${xd.domain.join(",")}|${yd.domain.join(",")}|${points.length}|${(p.highlight ?? []).join(",")}`
-        : "";
     useLayoutEffect(() => {
-        if (!big || noCanvas || bitmap?.key === drawKey)
+        const canvas = canvasRef.current;
+        if (!big || !projected || !svgRef.current || !canvas)
             return;
-        const el = svgRef.current;
-        const cv = typeof document !== "undefined" ? document.createElement("canvas") : null;
         let ctx = null;
         try {
-            ctx = cv?.getContext("2d") ?? null;
+            ctx = canvas.getContext("2d");
         }
         catch {
-            ctx = null;
         }
-        if (!el || !cv || !ctx) {
-            setNoCanvas(true);
+        if (!ctx) {
+            setCanvasUnavailable(true);
             return;
         }
-        const cs = getComputedStyle(el);
-        const resolve = (c) => {
-            const m = /^var\((--[\w-]+)\)/.exec(c);
-            return m ? cs.getPropertyValue(m[1]).trim() || "#888" : c;
-        };
+        const styles = getComputedStyle(svgRef.current);
         const dpr = Math.min(2, window.devicePixelRatio || 1);
-        cv.width = Math.round(width * dpr);
-        cv.height = Math.round(height * dpr);
-        ctx.scale(dpr, dpr);
-        ctx.globalAlpha = 0.6;
-        const byColor = new Map();
-        for (const d of points) {
-            const c = colorFor(d);
-            const list = byColor.get(c);
-            if (list)
-                list.push(d);
-            else
-                byColor.set(c, [d]);
-        }
-        for (const [c, list] of byColor) {
-            ctx.fillStyle = resolve(c);
-            ctx.beginPath();
-            for (const d of list) {
-                const x = sx(d.x);
-                const y = sy(d.y);
-                ctx.moveTo(x + 2.5, y);
-                ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        const stamps = new Map();
+        const colors = new Map();
+        const stampFor = (color, r, crowded) => {
+            const snapped = Math.round(r * 4) / 4;
+            const key = color + "|" + snapped + "|" + crowded;
+            let stamp = stamps.get(key);
+            if (stamp)
+                return stamp;
+            stamp = document.createElement("canvas");
+            stamp.width = stamp.height = Math.ceil((snapped * 2 + 2) * dpr);
+            const mark = stamp.getContext("2d");
+            const center = stamp.width / 2;
+            if (!colors.has(color)) {
+                const name = /^var\((--[\w-]+)\)/.exec(color)?.[1];
+                colors.set(color, name ? styles.getPropertyValue(name).trim() || "#888" : color);
             }
-            ctx.fill();
+            mark.beginPath();
+            mark.arc(center, center, snapped * dpr, 0, Math.PI * 2);
+            mark.globalAlpha = crowded ? 0.28 : size ? 0.7 : 0.6;
+            mark.fillStyle = colors.get(color);
+            mark.fill();
+            if (size || !crowded) {
+                mark.globalAlpha = crowded ? 0.5 : 1;
+                mark.strokeStyle = styles.getPropertyValue("--clui-surface").trim();
+                mark.lineWidth = 0.5 * dpr;
+                mark.stroke();
+            }
+            stamps.set(key, stamp);
+            return stamp;
+        };
+        for (let j = 0; j < points.length; j++) {
+            const k = drawOrder?.[j] ?? j;
+            const x = projected.xs[k];
+            const y = projected.ys[k];
+            const crowded = (projected.cells.get(projected.bucket(x, y))?.length ?? 0) > 24;
+            const mark = stampFor(colorFor(points[k]), radius(points[k]), crowded);
+            ctx.drawImage(mark, Math.round(x * dpr - mark.width / 2), Math.round(y * dpr - mark.height / 2));
         }
-        setBitmap({ key: drawKey, url: cv.toDataURL("image/png") });
-    }, [big, noCanvas, drawKey, points]);
-    const cells = useMemo(() => {
-        if (points.length < 2000)
-            return null;
-        const m = new Map();
-        points.forEach((d, k) => {
-            const key = `${Math.floor(sx(d.x) / 24)}:${Math.floor(sy(d.y) / 24)}`;
-            const list = m.get(key);
-            if (list)
-                list.push(k);
-            else
-                m.set(key, [k]);
-        });
-        return m;
-    }, [points, drawKey]);
+    }, [big, colorFor, drawOrder, height, points, projected, radius, size, theme, width]);
     const onMove = (e) => {
         const { x: mx, y: my } = localPoint(e);
         const px = mx + left;
         const py = my + top;
         let best = -1;
-        let bd = Infinity;
+        let bd = HIT_RADIUS * HIT_RADIUS;
         const test = (k) => {
-            const dx = sx(points[k].x) - px;
-            const dy = sy(points[k].y) - py;
+            const dx = (projected?.xs[k] ?? sx(points[k].x)) - px;
+            const dy = (projected?.ys[k] ?? sy(points[k].y)) - py;
             const dist = dx * dx + dy * dy;
             if (dist < bd) {
                 bd = dist;
                 best = k;
             }
         };
-        if (cells) {
-            const cx = Math.floor(px / 24);
-            const cy = Math.floor(py / 24);
-            for (let i = -2; i <= 2; i++)
-                for (let j = -2; j <= 2; j++)
-                    cells.get(`${cx + i}:${cy + j}`)?.forEach(test);
+        if (projected) {
+            const cx = Math.floor(px / CELL);
+            const cy = Math.floor(py / CELL);
+            for (let x = Math.max(0, cx - 2); x <= Math.min(projected.cols - 1, cx + 2); x++) {
+                for (let y = Math.max(0, cy - 2); y <= cy + 2; y++) {
+                    const dx = Math.max(x * CELL - px, 0, px - (x + 1) * CELL);
+                    const dy = Math.max(y * CELL - py, 0, py - (y + 1) * CELL);
+                    if (dx * dx + dy * dy <= bd)
+                        projected.cells.get(y * projected.cols + x)?.forEach(test);
+                }
+            }
         }
         else
             points.forEach((_, k) => test(k));
-        setActive(bd < 40 * 40 && best >= 0 ? rank[best] : null);
+        setActive(best >= 0 ? rank[best] : null);
     };
-    return (_jsxs(_Fragment, { children: [_jsxs("svg", { ref: svgRef, width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": "Scatter plot. Use arrow keys to step through points.", ...keyProps, children: [_jsx(YGrid, { ticks: yd.ticks, y: sy, x0: left, x1: right, format: fy }), _jsx(XGrid, { ticks: xd.ticks, x: sx, y0: top, y1: bottom, format: fx }), _jsxs("text", { x: left, y: 10, className: "clui-annot", "aria-hidden": true, children: [p.yLabel, " \u2191"] }), _jsxs("text", { x: right, y: height - 4, textAnchor: "end", className: "clui-annot", "aria-hidden": true, children: [p.xLabel, " \u2192"] }), p.xRef !== undefined && (_jsx("line", { x1: sx(p.xRef), x2: sx(p.xRef), y1: top, y2: bottom, style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" })), p.yRef !== undefined && (_jsx("line", { x1: left, x2: right, y1: sy(p.yRef), y2: sy(p.yRef), style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" })), p.fit && (_jsx("line", { x1: sx(xd.domain[0]), x2: sx(xd.domain[1]), y1: sy(p.fit.intercept + p.fit.slope * xd.domain[0]), y2: sy(p.fit.intercept + p.fit.slope * xd.domain[1]), style: { stroke: "var(--clui-ink-2)" }, strokeWidth: 1.25, clipPath: "none" })), big && !noCanvas ? (bitmap && (_jsx("image", { href: bitmap.url, x: 0, y: 0, width: width, height: height, preserveAspectRatio: "none", "aria-hidden": true }))) : (_jsx("g", { children: [...points]
-                            .sort((a, b) => (b.s ?? 0) - (a.s ?? 0))
-                            .map((d) => {
+    const onCanvas = big && !canvasUnavailable;
+    const grid = (_jsxs(_Fragment, { children: [_jsx(YGrid, { ticks: yd.ticks, y: sy, x0: left, x1: right, format: fy }), _jsx(XGrid, { ticks: xd.ticks, x: sx, y0: top, y1: bottom, format: fx })] }));
+    return (_jsxs(_Fragment, { children: [onCanvas && (_jsxs(_Fragment, { children: [_jsx("svg", { width: width, height: height, "aria-hidden": true, style: { position: "absolute", left: 0, top: 0, pointerEvents: "none" }, children: grid }), _jsx("canvas", { ref: canvasRef, "data-clui-scatter-canvas": true, "aria-hidden": true, style: { position: "absolute", left: 0, top: 0, width, height, pointerEvents: "none" } })] })), _jsxs("svg", { ref: svgRef, style: big ? { position: "relative" } : undefined, width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": "Scatter plot. Use arrow keys to step through points.", ...keyProps, children: [!onCanvas && grid, _jsxs("text", { x: left, y: 10, className: "clui-annot", "aria-hidden": true, children: [p.yLabel, " \u2191"] }), _jsxs("text", { x: right, y: height - 4, textAnchor: "end", className: "clui-annot", "aria-hidden": true, children: [p.xLabel, " \u2192"] }), p.xRef !== undefined && (_jsx("line", { x1: sx(p.xRef), x2: sx(p.xRef), y1: top, y2: bottom, style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" })), p.yRef !== undefined && (_jsx("line", { x1: left, x2: right, y1: sy(p.yRef), y2: sy(p.yRef), style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" })), p.fit && (_jsx("line", { x1: sx(xd.domain[0]), x2: sx(xd.domain[1]), y1: sy(p.fit.intercept + p.fit.slope * xd.domain[0]), y2: sy(p.fit.intercept + p.fit.slope * xd.domain[1]), style: { stroke: "var(--clui-ink-2)" }, strokeWidth: 1.25, clipPath: "none" })), !onCanvas && (_jsx("g", { children: (drawOrder ? drawOrder.map((i) => points[i]) : points).map((d) => {
                             const c = colorFor(d);
                             return (_jsx("circle", { cx: sx(d.x), cy: sy(d.y), r: radius(d), style: {
                                     fill: c,
                                     stroke: "var(--clui-surface)",
                                     fillOpacity: p.size ? 0.7 : dense ? 0.6 : 0.9,
                                 }, strokeWidth: dense ? 0.5 : 1.5 }, d.i));
-                        }) })), points
-                        .filter((d) => p.labelPoints.includes(d.n))
-                        .map((d) => {
+                        }) })), labeled.map((d) => {
                         const lx = sx(d.x) + radius(d) + 4;
                         const flip = lx + textWidth(d.n, AXIS_FONT) > right;
                         return (_jsx("text", { x: flip ? sx(d.x) - radius(d) - 4 : lx, y: sy(d.y), dy: "0.32em", textAnchor: flip ? "end" : "start", className: "clui-label clui-halo", children: d.n }, `l${d.i}`));
-                    }), activePt && (_jsx("circle", { cx: sx(activePt.x), cy: sy(activePt.y), r: radius(activePt) + 3, fill: "none", style: { stroke: "var(--clui-ink)" }, strokeWidth: 1.5 })), _jsx("rect", { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top), fill: "transparent", onPointerMove: onMove, onPointerLeave: () => setActive(null) })] }), activePt && (_jsx(ChartTooltip, { row: p.sourceRows[activePt.i], x: sx(activePt.x), y: sy(activePt.y), width: width, height: height, data: {
+                    }), activePt && (_jsx("circle", { cx: sx(activePt.x), cy: sy(activePt.y), r: radius(activePt) + 3, fill: "none", style: { stroke: "var(--clui-ink)" }, strokeWidth: 1.5 })), _jsx("rect", { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top), fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: () => setActive(null) })] }), activePt && (_jsx(ChartTooltip, { row: p.sourceRows[activePt.i], x: sx(activePt.x), y: sy(activePt.y), width: width, height: height, data: {
                     title: activePt.n,
                     rows: [
                         ...(activePt.g

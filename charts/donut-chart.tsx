@@ -1,5 +1,5 @@
 "use client";
-// donut-chart.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// donut-chart.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
@@ -7,6 +7,7 @@ import { readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, labelFormatter, type FormatInput } from "./core/format";
 import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, KeySwatch, useActiveIndex, type FrameProps } from "./core/frame";
+import { useDrilldown, type Drilldown } from "./core/drilldown";
 import { arcPath } from "./core/path";
 import { useWords } from "./core/words";
 import { plural, agree } from "./core/text";
@@ -34,8 +35,15 @@ export interface DonutChartProps<T extends object = Row> extends FrameProps<T> {
   otherLabel?: string;
 }
 
+// Keep MCP's first declaration stable.
+export interface DonutChartProps<T extends object = Row> {
+  /** Return the rows behind a slice to make it drillable and allow an Other slice to unfold. */
+  drilldown?: Drilldown<T>;
+}
+
 interface Slice {
   row?: Row;
+  members?: Row[];
   name: string;
   value: number;
   share: number;
@@ -51,7 +59,8 @@ interface Slice {
  */
 export function DonutChart<T extends object = Row>(props: DonutChartProps<T>): ReactElement;
 export function DonutChart({
-  data,
+  data: rootRows,
+  drilldown,
   label,
   value,
   format: formatIn,
@@ -68,6 +77,9 @@ export function DonutChart({
   const locale = useLocale(format);
   const L = useWords(frame.words);
   const otherLabel = otherLabelProp ?? L.other;
+  const drill = useDrilldown(rootRows, drilldown, L.all);
+  const data = drilldown ? drill.data : rootRows;
+  const limit = drill.level?.unfolded ? Infinity : maxSlices;
   const { slices, issues, total } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || data.length === 0)
@@ -99,13 +111,14 @@ export function DonutChart({
     if (zeros) issues.push({ level: "note", message: `${plural(zeros, "slice")} ${agree(zeros, "are")} zero and draw nothing.` });
 
     let kept = items;
-    let folded: { name: string; value: number } | null = null;
-    if (items.length > maxSlices) {
+    let folded: { name: string; value: number; members?: Row[] } | null = null;
+    if (items.length > limit) {
       const ranked = [...items].sort((a, b) => b.value - a.value);
-      const keep = new Set(ranked.slice(0, maxSlices - 1).map((d) => d.name));
-      kept = items.filter((d) => keep.has(d.name));
-      const rest = items.filter((d) => !keep.has(d.name));
-      folded = { name: otherLabel, value: rest.reduce((a, b) => a + b.value, 0) };
+      const id = (item: (typeof items)[number]) => drilldown ? item : item.name;
+      const keep = new Set(ranked.slice(0, Math.max(0, limit - 1)).map(id));
+      kept = items.filter((d) => keep.has(id(d)));
+      const rest = items.filter((d) => !keep.has(id(d)));
+      folded = { name: otherLabel, value: rest.reduce((a, b) => a + b.value, 0), members: drilldown ? rest.map((item) => item.row) : undefined };
       issues.push({
         level: "note",
         message: `${rest.length} smallest slices are combined into "${otherLabel}" (${formatShare(folded.value / (total || 1), 0, locale)}).`,
@@ -116,7 +129,7 @@ export function DonutChart({
     const slices: Slice[] = kept.map((d) => ({
       ...d,
       share: total ? d.value / total : 0,
-      color: hl ? (hl.has(d.name) ? tokens.series(slot++) : tokens.context) : tokens.series(slot++),
+      color: hl && !hl.has(d.name) ? tokens.context : tokens.series(slot++),
     }));
     if (folded)
       slices.push({
@@ -140,7 +153,7 @@ export function DonutChart({
       });
     slices.forEach((s, i) => (s.pct = pct[i] / 100));
     return { slices, issues, total };
-  }, [data, label, value, maxSlices, highlight, otherLabel, locale]);
+  }, [data, label, value, limit, highlight, otherLabel, locale, drilldown]);
 
   const table = {
     columns: [
@@ -158,8 +171,19 @@ export function DonutChart({
     .map((s) => `${s.name} ${formatShare(s.pct ?? s.share, 0, locale)}`)
     .join(", ")}.`;
 
+  const branches = drilldown ? slices.map((slice) => slice.members
+    ? { label: slice.name, data: slice.members, unfolded: true }
+    : slice.row ? drill.resolve(slice.row, slice.name) : undefined) : undefined;
+
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}>
+    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}
+      crumbs={drill.crumbs} drillBack={drill.depth ? drill.back : undefined}
+      onSelect={branches ? (e) => {
+        frame.onSelect?.(e);
+        const branch = branches[e.index];
+        if (branch) drill.open(branch);
+      } : frame.onSelect}
+    >
       {({ width }) => (
         <DonutPlot
           width={width}
@@ -170,6 +194,8 @@ export function DonutChart({
           inner={innerRadius}
           centerLabel={centerLabel}
           centerCaption={centerCaption}
+          canSelect={branches ? (i) => !!branches[i] : undefined}
+          back={drill.depth ? drill.back : undefined}
         />
       )}
     </ChartFrame>
@@ -185,6 +211,8 @@ function DonutPlot({
   inner,
   centerLabel,
   centerCaption,
+  canSelect,
+  back,
 }: {
   width: number;
   height: number;
@@ -194,10 +222,21 @@ function DonutPlot({
   inner: number;
   centerLabel?: string | null;
   centerCaption?: string;
+  canSelect?: (i: number) => boolean;
+  back?: () => boolean;
 }) {
   const locale = useLocale(format);
   const L = useWords();
-  const { active, setActive, keyProps } = useActiveIndex(slices.length, { describe: (i) => ({ label: String(arcs[i].name) }) });
+  const { active, setActive, selectIndex, keyProps } = useActiveIndex(slices.length, {
+    pointKeys: canSelect ? slices.map((s) => s.row ?? s.members) : undefined,
+    describe: (i) => ({ label: slices[i].name, ...(canSelect ? { row: slices[i].row } : {}) }),
+    canSelect,
+    onEscape: back,
+  });
+  const click = (i: number) => {
+    selectIndex(i);
+    setActive(null);
+  };
   const stacked = width < 440;
   const size = stacked ? Math.min(width, height) : Math.min(height, width * 0.45);
   const outer = size / 2 - 4;
@@ -220,13 +259,18 @@ function DonutPlot({
   return (
     <div style={{ display: "flex", flexDirection: stacked ? "column" : "row", gap: stacked ? 12 : 28, alignItems: stacked ? "stretch" : "center" }}>
       <div style={{ position: "relative", width: stacked ? width : size, height: size, flexShrink: 0 }}>
-        <svg width={stacked ? width : size} height={size} role="group" aria-roledescription="chart" aria-label="Use arrow keys to read each part." {...keyProps}>
+        <svg width={stacked ? width : size} height={size} role="group" aria-roledescription="chart" aria-label="Use arrow keys to read each part." {...keyProps}
+          onClick={canSelect ? undefined : keyProps.onClick}
+          data-selectable={canSelect ? undefined : keyProps["data-selectable"]}
+        >
           {arcs.map((a, i) => (
             <path
               key={a.name + i}
               d={arcPath(cx, cy, ir, active === i ? outer + 3 : outer, a.a0, a.a1)}
               style={{ fill: a.color }}
               className={`clui-mark${active !== null && active !== i ? " clui-dim" : ""}`}
+              data-clui-drillable={canSelect?.(i) ? "" : undefined}
+              onClick={canSelect?.(i) ? () => click(i) : undefined}
               onPointerEnter={() => setActive(i)}
               onPointerLeave={() => setActive(null)}
             />
@@ -266,6 +310,8 @@ function DonutPlot({
           <li
             key={a.name + i}
             style={{ display: "grid", gridTemplateColumns: "auto 1fr auto auto", gap: 8, alignItems: "center", opacity: active !== null && active !== i ? 0.5 : 1 }}
+            data-clui-drillable={canSelect?.(i) ? "" : undefined}
+            onClick={canSelect?.(i) ? () => click(i) : undefined}
             onPointerEnter={() => setActive(i)}
             onPointerLeave={() => setActive(null)}
           >

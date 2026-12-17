@@ -50,6 +50,9 @@ export interface SeriesChartProps<T extends object = Row> extends FrameProps<T> 
     events?: ChartEvent[];
     gradient?: boolean;
 }
+export interface SeriesChartProps<T extends object = Row> {
+    liveWindow?: number;
+}
 export interface SeriesRange {
     start: number;
     end: number;

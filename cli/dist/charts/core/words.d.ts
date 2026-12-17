@@ -51,6 +51,8 @@ export interface ChartWords {
     rangeStart: string;
     rangeEnd: string;
     resetZoom: string;
+    latestData: string;
+    back: string;
     rightAxis: string;
     all: string;
     zoomTo: string;

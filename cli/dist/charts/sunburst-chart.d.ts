@@ -10,4 +10,7 @@ export interface SunburstChartProps<T extends object = Row> extends FrameProps<T
     sort?: boolean;
     centerLabel?: string;
 }
+export interface SunburstChartProps<T extends object = Row> {
+    drilldown?: boolean;
+}
 export declare function SunburstChart<T extends object = Row>(props: SunburstChartProps<T>): ReactElement;

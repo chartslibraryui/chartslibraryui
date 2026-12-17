@@ -4,6 +4,8 @@ export interface Issue {
     message: string;
 }
 export type Row = Record<string, unknown>;
+export declare function liveWindowSize(value: unknown): number | undefined;
+export declare function latestRows<T>(rows: T[], size: number | undefined): T[];
 export declare function costConvention(values: Iterable<number | null | undefined>): {
     multiplier: 1 | -1;
     issue?: Issue;

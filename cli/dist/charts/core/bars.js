@@ -4,7 +4,7 @@ import { useId, useMemo } from "react";
 import { PatternDefs, patternBackground, patternFill } from "./patterns.js";
 import { AXIS_FONT, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels } from "./axis.js";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf } from "./color.js";
-import { checkRows, column, parseDate, unmatchedNames } from "./data.js";
+import { checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames } from "./data.js";
 import { formatDate, formatValue, labelFormatter, localeOf, tickFormatter } from "./format.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, } from "./frame.js";
 import { useDrilldown } from "./drilldown.js";
@@ -30,12 +30,14 @@ export function BarsChart({ drilldown, ...props }) {
 function BarsChartInner(props) {
     const L = useWords(props.words);
     const format = useFormat(props.format);
-    const { data, x, series: seriesInput, format: _format, highlight, highlightBy, sort = "none", labels = "auto", partialFrom, forecastFrom, references = [], pointRanges, showNet = false, colorBySign = false, favorable = "up", legend, maxBarSize = 24, patterns = false, labelMode = "auto", layout, orientation, summaryName, height: heightProp, ...frame } = props;
+    const { data: incoming, liveWindow, x, series: seriesInput, format: _format, highlight, highlightBy, sort = "none", labels = "auto", partialFrom, forecastFrom, references = [], pointRanges, showNet = false, colorBySign = false, favorable = "up", legend, maxBarSize = 24, patterns = false, labelMode = "auto", layout, orientation, summaryName, height: heightProp, ...frame } = props;
     const series = useMemo(() => normalizeSeries(seriesInput), [seriesInput]);
     const keys = series.map((s) => s.key);
     const toggle = useSeriesToggle(keys);
     const visible = series.filter((s) => !toggle.hidden.has(s.key));
     const stacked = layout === "stacked" || layout === "stacked100";
+    const liveSize = liveWindowSize(liveWindow);
+    const data = useMemo(() => latestRows(incoming, liveSize), [incoming, liveSize]);
     const keySig = keys.join("|");
     const prep = useMemo(() => {
         const issues = checkRows(data, { xKey: x, valueKeys: keys, maxSeries: PALETTE_SIZE, allowMissing: false });
@@ -87,13 +89,14 @@ function BarsChartInner(props) {
     const idsKey = ids.join("|");
     const shownIssues = useMemo(() => [
         ...issues,
+        ...(liveSize ? [{ level: "note", message: `Live window shows up to ${liveSize} latest rows.` }] : []),
         ...rangeIssues,
         ...(pointRanges && stacked ? [{ level: "warning", message: "Point ranges need single or grouped bars." }] : []),
         ...(showNet && layout === "stacked100" ? [{ level: "warning", message: "Net markers need a value axis. Turn off 100% normalization to show them." }] : []),
         ...unmatchedNames("highlight", nameKey, highlight, ids),
         ...unmatchedNames("partialFrom", nameKey, partialFrom, ids),
         ...unmatchedNames("forecastFrom", nameKey, forecastFrom, ids),
-    ], [issues, rangeIssues, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey]);
+    ], [issues, liveSize, rangeIssues, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey]);
     const visibleSig = visible.map((s) => s.key).join("|");
     const segs = useMemo(() => {
         return rows.map((_, i) => {
@@ -195,6 +198,7 @@ function BarsChartInner(props) {
                 height,
                 n,
                 cats,
+                live: !!liveSize,
                 dates,
                 rows,
                 nets,
@@ -304,7 +308,7 @@ function VerticalPlot(p) {
     const locale = useLocale(p.format);
     const fmtLabel = labelFmt(p);
     const { width, height, n, cats } = p;
-    const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
+    const { active, setActive, keyProps } = useActiveIndex(n, { pointKeys: cats, describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
     const tickCount = Math.max(2, Math.min(6, Math.floor(height / 50)));
     const { domain, ticks } = valueDomain(p.values, {
         includeZero: true,
@@ -390,14 +394,14 @@ function VerticalPlot(p) {
                                         const ly = total >= 0 ? y(end) - 5 : y(end) + 13;
                                         return (_jsx("text", { x: band(i) + band.bandwidth / 2, y: ly, textAnchor: "middle", className: "clui-label", children: fmtLabel(total) }));
                                     })()] }, i));
-                    }), _jsx("line", { x1: left, x2: right, y1: Math.round(zeroY) + 0.5, y2: Math.round(zeroY) + 0.5, style: { stroke: "var(--clui-axis)" } }), p.nets?.map((net, i) => net === null ? null : _jsx(NetMarker, { x: band(i) + band.bandwidth / 2, y: y(net), half: Math.min(8, groupW / 2) }, i)), p.references.map((r, i) => (r.to !== undefined ? (_jsx(RefBand, { y0: y(r.value), y1: y(r.to), x0: left, x1: right, label: r.label }, i)) : (_jsx(RefLine, { y: y(r.value), x0: left, x1: right, label: r.label }, i)))), _jsx("rect", { x: left, y: 0, width: Math.max(0, right - left), height: bottom, fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: () => setActive(null) })] }), active !== null && (_jsx(ChartTooltip, { row: p.rows[active], x: band(active) + band.bandwidth / 2, y: y(Math.max(0, ...p.segs[active].map((s) => s.b))), width: width, height: height, data: tooltipFor(p, active, L) }))] }));
+                    }), _jsx("line", { x1: left, x2: right, y1: Math.round(zeroY) + 0.5, y2: Math.round(zeroY) + 0.5, style: { stroke: "var(--clui-axis)" } }), p.nets?.map((net, i) => net === null ? null : _jsx(NetMarker, { x: band(i) + band.bandwidth / 2, y: y(net), half: Math.min(8, groupW / 2) }, i)), p.references.map((r, i) => (r.to !== undefined ? (_jsx(RefBand, { y0: y(r.value), y1: y(r.to), x0: left, x1: right, label: r.label }, i)) : (_jsx(RefLine, { y: y(r.value), x0: left, x1: right, label: r.label }, i)))), _jsx("rect", { x: left, y: 0, width: Math.max(0, right - left), height: bottom, fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: () => setActive(null) })] }), active !== null && (_jsx(ChartTooltip, { row: p.rows[active], announcementKey: p.live ? cats[active] : undefined, x: band(active) + band.bandwidth / 2, y: y(Math.max(0, ...p.segs[active].map((s) => s.b))), width: width, height: height, data: tooltipFor(p, active, L) }))] }));
 }
 function HorizontalPlot(p) {
     const L = useWords();
     const locale = useLocale(p.format);
     const fmtLabel = labelFmt(p);
     const { width, height, n, cats } = p;
-    const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
+    const { active, setActive, keyProps } = useActiveIndex(n, { pointKeys: cats, describe: (i) => ({ label: cats[i], row: p.rows[i] }) });
     const calendar = p.dates ? calendarLabels(p.dates, height, locale) : null;
     const labels = calendar ? calendar.map(({ text }) => text) : cats;
     const labelWidth = labels.reduce((w, c) => Math.max(w, textWidth(c, AXIS_FONT)), 20);
@@ -473,5 +477,5 @@ function HorizontalPlot(p) {
                                     const dim = isDim(p, s, cats[i]);
                                     return (_jsxs("g", { children: [s.a !== s.b && _jsx("path", { d: d, style: markStyle(p, i, fill), className: `clui-mark${dim ? " clui-dim" : ""}` }), bounds && _jsx(RangeWhisker, { horizontal: true, center: by + h / 2, a: xs(bounds[0]), b: xs(bounds[1]), cap: Math.min(5, h / 2) }), groupedLabels && s.a !== s.b && (_jsx("text", { x: xb + (rightward ? 6 : -6), y: by + h / 2, dy: "0.32em", textAnchor: rightward ? "start" : "end", className: "clui-label", children: fmtLabel(s.raw ?? 0) }))] }, s.key));
                                 }), !showAxis && cat.some((s) => s.v !== null) && (_jsx("text", { x: endVal >= 0 ? xs(endVal) + 6 : xs(endVal) - 6, y: band(i) + band.bandwidth / 2, dy: "0.32em", textAnchor: endVal >= 0 ? "start" : "end", className: "clui-label", children: fmtLabel(total) }))] }, i));
-                    }), _jsx("line", { x1: Math.round(zeroX) + 0.5, x2: Math.round(zeroX) + 0.5, y1: top, y2: bottom, style: { stroke: "var(--clui-axis)" } }), p.nets?.map((net, i) => net === null ? null : _jsx(NetMarker, { horizontal: true, x: xs(net), y: band(i) + band.bandwidth / 2, half: Math.min(8, groupH / 2) }, i)), p.references.map((r, i) => (_jsxs("g", { "aria-hidden": true, children: [r.to !== undefined && (_jsx("rect", { x: Math.min(xs(r.value), xs(r.to)), y: top, width: Math.abs(xs(r.to) - xs(r.value)), height: bottom - top, style: { fill: "var(--clui-ink-2)", opacity: 0.08 } })), _jsx("line", { x1: xs(r.value), x2: xs(r.value), y1: top, y2: bottom, style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" }), r.label && (_jsx("text", { x: xs(r.value) + 4, y: bottom - 4, className: "clui-annot clui-halo", children: r.label }))] }, i))), _jsx("rect", { x: 0, y: top, width: width, height: bottom - top, fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: () => setActive(null) })] }), active !== null && (_jsx(ChartTooltip, { row: p.rows[active], x: Math.min(right, xs(Math.max(0, ...p.segs[active].map((s) => s.b)))), y: band(active) + band.bandwidth / 2, width: width, height: height, data: tooltipFor(p, active, L) }))] }));
+                    }), _jsx("line", { x1: Math.round(zeroX) + 0.5, x2: Math.round(zeroX) + 0.5, y1: top, y2: bottom, style: { stroke: "var(--clui-axis)" } }), p.nets?.map((net, i) => net === null ? null : _jsx(NetMarker, { horizontal: true, x: xs(net), y: band(i) + band.bandwidth / 2, half: Math.min(8, groupH / 2) }, i)), p.references.map((r, i) => (_jsxs("g", { "aria-hidden": true, children: [r.to !== undefined && (_jsx("rect", { x: Math.min(xs(r.value), xs(r.to)), y: top, width: Math.abs(xs(r.to) - xs(r.value)), height: bottom - top, style: { fill: "var(--clui-ink-2)", opacity: 0.08 } })), _jsx("line", { x1: xs(r.value), x2: xs(r.value), y1: top, y2: bottom, style: { stroke: "var(--clui-ink-2)" }, strokeDasharray: "4 3" }), r.label && (_jsx("text", { x: xs(r.value) + 4, y: bottom - 4, className: "clui-annot clui-halo", children: r.label }))] }, i))), _jsx("rect", { x: 0, y: top, width: width, height: bottom - top, fill: "transparent", onPointerMove: onMove, onPointerDown: onMove, onPointerLeave: () => setActive(null) })] }), active !== null && (_jsx(ChartTooltip, { row: p.rows[active], announcementKey: p.live ? cats[active] : undefined, x: Math.min(right, xs(Math.max(0, ...p.segs[active].map((s) => s.b)))), y: band(active) + band.bandwidth / 2, width: width, height: height, data: tooltipFor(p, active, L) }))] }));
 }

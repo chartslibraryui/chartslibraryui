@@ -81,11 +81,16 @@ function liveRegion() {
     }
     return el;
 }
+export function announceChart(text) {
+    const live = liveRegion();
+    if (live)
+        live.textContent = text;
+}
 export function tooltipText(data) {
     const rows = data.rows.map((r) => [r.label, r.value].filter(Boolean).join(" ") + (r.note ? ` ${r.note}` : "")).join(", ");
     return [data.title ? `${data.title}:` : "", rows, data.footer ?? ""].filter(Boolean).join(" ").trim();
 }
-export function ChartTooltip({ x, y, width, height, data, row, }) {
+export function ChartTooltip({ x, y, width, height, data, row, announcementKey, }) {
     const renderTooltip = useContext(TooltipRendererContext);
     const ref = useRef(null);
     const text = data ? tooltipText(data) : "";
@@ -104,14 +109,16 @@ export function ChartTooltip({ x, y, width, height, data, row, }) {
         const dy = Math.max(bounds.top + 4 - box.top, Math.min(0, bounds.bottom - 4 - box.bottom));
         tip.style.translate = dx + "px " + dy + "px";
     });
+    const announced = useRef(undefined);
     useEffect(() => {
         const fig = ref.current?.closest("figure");
         if (!text || !fig || !fig.contains(document.activeElement))
             return;
-        const live = liveRegion();
-        if (live)
-            live.textContent = text;
-    }, [text]);
+        if (announcementKey !== undefined && Object.is(announced.current, announcementKey))
+            return;
+        announced.current = announcementKey;
+        announceChart(text);
+    }, [text, announcementKey]);
     if (!data)
         return null;
     const flip = x > width * 0.55;
@@ -149,24 +156,32 @@ function syncSend(id, m) {
     syncGroups.get(id)?.forEach((fn) => fn(m));
 }
 export function useActiveIndex(count, opts = {}) {
-    const [storedActive, setLocal] = useState(null);
-    const active = storedActive !== null && storedActive >= 0 && storedActive < count ? storedActive : null;
-    if (active !== storedActive)
-        setLocal(active);
+    const [selection, setLocal] = useState(null);
+    const { pointKeys } = opts;
+    let index = selection?.index ?? -1;
+    if (selection && pointKeys && !Object.is(pointKeys[index], selection.key))
+        index = pointKeys.indexOf(selection.key);
+    const active = index >= 0 && index < count ? index : null;
+    if (selection && active === null)
+        setLocal(null);
     const onSelect = useSelectHandler();
     const cols = opts.columns;
     const customTooltip = useCustomTooltip();
     const syncId = useSyncId();
     const [me] = useState(() => Symbol("chart"));
-    const live = useRef({ count, describe: opts.describe });
+    const live = useRef({ count, describe: opts.describe, pointKeys });
     useIsoLayoutEffect(() => {
-        live.current = { count, describe: opts.describe };
+        live.current = { count, describe: opts.describe, pointKeys };
     });
+    const choose = useCallback((i) => {
+        const key = i === null ? undefined : live.current.pointKeys?.[i];
+        setLocal((previous) => i === null ? null : previous?.index === i && Object.is(previous.key, key) ? previous : { index: i, key });
+    }, []);
     const setActive = useCallback((i) => {
-        setLocal(i);
+        choose(i);
         if (syncId)
             syncSend(syncId, { source: me, index: i, label: i === null ? undefined : live.current.describe?.(i)?.label });
-    }, [syncId, me]);
+    }, [syncId, me, choose]);
     useEffect(() => {
         if (!syncId)
             return;
@@ -175,7 +190,7 @@ export function useActiveIndex(count, opts = {}) {
                 return;
             const { count: n, describe } = live.current;
             if (m.index === null)
-                return setLocal(null);
+                return choose(null);
             let j = m.index;
             if (m.label !== undefined && describe) {
                 j = -1;
@@ -185,20 +200,27 @@ export function useActiveIndex(count, opts = {}) {
                         break;
                     }
             }
-            setLocal(j >= 0 && j < n ? j : null);
+            choose(j >= 0 && j < n ? j : null);
         });
-    }, [syncId, me]);
+    }, [syncId, me, choose]);
     const select = (i) => {
-        if (!onSelect || i === null || i < 0 || i >= count)
+        if (!onSelect || i === null || i < 0 || i >= count || opts.canSelect?.(i) === false)
             return;
         onSelect({ index: i, ...opts.describe?.(i) });
     };
     const onKeyDown = (e) => {
+        if (e.key === "Escape" && opts.onEscape?.()) {
+            e.preventDefault();
+            setActive(null);
+            return;
+        }
         if (!count)
             return;
         if ((e.key === "Enter" || e.key === " ") && onSelect && active !== null) {
             e.preventDefault();
             select(active);
+            if (opts.canSelect?.(active))
+                setActive(null);
             return;
         }
         const cur = active ?? -1;
@@ -247,9 +269,9 @@ export function useActiveIndex(count, opts = {}) {
             setActive(null);
         },
         onClick: onSelect ? () => select(active) : undefined,
-        "data-selectable": onSelect ? "" : undefined,
+        "data-selectable": onSelect && (!opts.canSelect || (active !== null && opts.canSelect(active))) ? "" : undefined,
     };
-    return { active, setActive, keyProps };
+    return { active, setActive, selectIndex: select, keyProps };
 }
 export const TABLE_VIEW_LIMIT = 1000;
 export function DataTable({ table, maxHeight }) {
@@ -309,7 +331,7 @@ export function ChartFrame(props) {
 }
 function FrameBody(props) {
     const L = useWords();
-    const { title, subtitle, source, footnote, height = 280, width: fixedWidth, mode, toolbar = true, showNotes = true, loading = false, empty, className, style, titleAs: TitleTag = "h3", legend, legendHidden, onLegendToggle, onLegendHover, issues = [], table, summary, description, csvName, minWidth = 0, defaultView = "chart", crumbs, children, } = props;
+    const { title, subtitle, source, footnote, height = 280, width: fixedWidth, mode, toolbar = true, showNotes = true, loading = false, empty, className, style, titleAs: TitleTag = "h3", legend, legendHidden, onLegendToggle, onLegendHover, issues = [], table, summary, description, csvName, minWidth = 0, defaultView = "chart", crumbs, drillBack, children, } = props;
     const figRef = useRef(null);
     const [busy, setBusy] = useState(false);
     const fileName = csvName?.replace(/\.csv$/i, "") ?? (typeof title === "string" ? slug(title) : "chart");
@@ -342,7 +364,14 @@ function FrameBody(props) {
         if (plot && plot.getAttribute("aria-describedby") !== `${id}-s`)
             plot.setAttribute("aria-describedby", `${id}-s`);
     });
-    return (_jsxs("figure", { ref: figRef, className: ["clui", className].filter(Boolean).join(" "), "data-mode": mode, style: { ...(fixedWidth ? { width: fixedWidth } : null), ...style }, "aria-labelledby": title ? `${id}-t` : undefined, "aria-describedby": `${id}-s`, children: [(title || subtitle || (toolbar && !failed && !loading)) && (_jsxs("div", { className: "clui-head", children: [_jsxs("div", { className: "clui-head-text", children: [title && (_jsx(TitleTag, { className: "clui-title", id: `${id}-t`, children: title })), subtitle && _jsx("p", { className: "clui-subtitle", children: subtitle })] }), toolbar && !failed && !loading && (_jsxs("div", { className: "clui-toolbar", children: [table && (_jsxs(_Fragment, { children: [_jsx("button", { type: "button", className: "clui-tool", "aria-pressed": view === "table", onClick: () => setView((v) => (v === "chart" ? "table" : "chart")), children: view === "chart" ? L.table : L.chart }), _jsx("button", { type: "button", className: "clui-tool", onClick: () => downloadCSV(table, csvName ?? (typeof title === "string" ? slug(title) : "chart-data") + ".csv"), "aria-label": L.downloadCsv, children: L.csv })] })), _jsx("button", { type: "button", className: "clui-tool", onClick: () => exportImage("png"), "aria-label": L.downloadPng, "data-clui-image-export": true, disabled: busy, children: L.png }), _jsx("button", { type: "button", className: "clui-tool", onClick: () => exportImage("svg"), "aria-label": L.downloadSvg, "data-clui-image-export": true, disabled: busy, children: L.svg })] }))] })), crumbs && crumbs.length > 1 && (_jsx("nav", { className: "clui-crumbs", "aria-label": L.drilldown, children: crumbs.map((c, i) => (_jsxs("span", { className: "clui-crumb", children: [i > 0 && _jsx("span", { "aria-hidden": true, children: " \u203A " }), c.onClick && i < crumbs.length - 1 ? (_jsx("button", { type: "button", className: "clui-crumb-btn", onClick: c.onClick, children: c.label })) : (_jsx("span", { "aria-current": i === crumbs.length - 1 ? "location" : undefined, children: c.label }))] }, i))) })), legend && legend.length > 0 && !failed && !loading && view === "chart" && (_jsx(Legend, { items: legend, hidden: legendHidden, onToggle: onLegendToggle, onHover: onLegendHover })), _jsx("p", { className: "clui-sr", id: `${id}-s`, children: failed
+    return (_jsxs("figure", { ref: figRef, className: ["clui", className].filter(Boolean).join(" "), "data-mode": mode, style: { ...(fixedWidth ? { width: fixedWidth } : null), ...style }, "aria-labelledby": title ? `${id}-t` : undefined, "aria-describedby": `${id}-s`, children: [(title || subtitle || (toolbar && !failed && !loading)) && (_jsxs("div", { className: "clui-head", children: [_jsxs("div", { className: "clui-head-text", children: [title && (_jsx(TitleTag, { className: "clui-title", id: `${id}-t`, children: title })), subtitle && _jsx("p", { className: "clui-subtitle", children: subtitle })] }), toolbar && !failed && !loading && (_jsxs("div", { className: "clui-toolbar", children: [table && (_jsxs(_Fragment, { children: [_jsx("button", { type: "button", className: "clui-tool", "aria-pressed": view === "table", onClick: () => setView((v) => (v === "chart" ? "table" : "chart")), children: view === "chart" ? L.table : L.chart }), _jsx("button", { type: "button", className: "clui-tool", onClick: () => downloadCSV(table, csvName ?? (typeof title === "string" ? slug(title) : "chart-data") + ".csv"), "aria-label": L.downloadCsv, children: L.csv })] })), _jsx("button", { type: "button", className: "clui-tool", onClick: () => exportImage("png"), "aria-label": L.downloadPng, "data-clui-image-export": true, disabled: busy, children: L.png }), _jsx("button", { type: "button", className: "clui-tool", onClick: () => exportImage("svg"), "aria-label": L.downloadSvg, "data-clui-image-export": true, disabled: busy, children: L.svg })] }))] })), crumbs && crumbs.length > 1 && (_jsxs("nav", { className: "clui-crumbs", "aria-label": L.drilldown, children: [drillBack && (_jsx("button", { type: "button", className: "clui-crumb-btn", onClick: () => {
+                            drillBack();
+                            figRef.current?.querySelector('svg[tabindex="0"]')?.focus();
+                        }, children: L.back })), crumbs.map((c, i) => (_jsxs("span", { className: "clui-crumb", children: [i > 0 && _jsx("span", { "aria-hidden": true, children: " \u203A " }), c.onClick && i < crumbs.length - 1 ? (_jsx("button", { type: "button", className: "clui-crumb-btn", onClick: () => {
+                                    c.onClick?.();
+                                    if (drillBack)
+                                        figRef.current?.querySelector('svg[tabindex="0"]')?.focus();
+                                }, children: c.label })) : (_jsx("span", { "aria-current": i === crumbs.length - 1 ? "location" : undefined, children: c.label }))] }, i)))] })), legend && legend.length > 0 && !failed && !loading && view === "chart" && (_jsx(Legend, { items: legend, hidden: legendHidden, onToggle: onLegendToggle, onHover: onLegendHover })), _jsx("p", { className: "clui-sr", id: `${id}-s`, children: failed
                     ? issues.filter((i) => i.level === "error").map((i) => i.message).join(" ")
                     : (description ?? summary.replace(DEFAULT_WORDS.useArrowKeys, L.useArrowKeys)) }), _jsx("div", { ref: ref, className: "clui-plot", style: { minHeight: height || 120, overflowX: minWidth && measured < minWidth ? "auto" : undefined }, children: loading ? (_jsx(ChartSkeleton, { height: height, label: L.loading })) : failed ? (_jsx(ChartMessage, { issues: issues, height: height, empty: empty ?? (L.noData === "No data" ? "No data to display" : L.noData) })) : view === "table" && table ? (_jsx(DataTable, { table: table, maxHeight: Math.max(height, 200) })) : measured > 0 ? (_jsx(ChartBoundary, { height: height, failedLabel: L.renderingFailed, children: _jsx("div", { style: { position: "relative", width: plotWidth, minHeight: height || undefined }, children: children({ width: plotWidth, height }) }) })) : (_jsx("div", { style: { height: height || 120 }, "aria-hidden": true })) }), (notes.length > 0 || source || footnote) && (_jsxs("figcaption", { className: "clui-foot", children: [notes.map((n, i) => (_jsxs("span", { className: "clui-note", "data-level": n.level, children: [`${n.level === "warning" ? L.check : L.note}: `, n.message] }, i))), footnote && _jsx("span", { className: "clui-note", children: footnote }), source && _jsxs("span", { className: "clui-source", children: [L.source, ": ", source] })] }))] }));
 }

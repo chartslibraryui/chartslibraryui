@@ -1,4 +1,4 @@
-/* ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading */
+/* ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading */
 /*
  * ChartslibraryUI chart theme. Import once, e.g. in your root layout:
  *   import "@/components/charts/core/charts.css";
@@ -341,6 +341,10 @@
   flex-shrink: 0;
 }
 /* Charts with an onSelect handler: marks are clickable. */
+.clui [data-clui-drillable] {
+  cursor: pointer;
+}
+
 .clui svg[data-selectable] {
   cursor: pointer;
 }

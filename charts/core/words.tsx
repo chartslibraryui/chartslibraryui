@@ -1,5 +1,5 @@
 "use client";
-// core/words.tsx · ChartslibraryUI 1.9.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/words.tsx · ChartslibraryUI 1.10.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Row } from "./data";
@@ -70,6 +70,8 @@ export interface ChartWords {
   rangeStart: string;
   rangeEnd: string;
   resetZoom: string;
+  latestData: string;
+  back: string;
   /** Legend suffix of a series plotted on the second (right) y axis. */
   rightAxis: string;
   /** Range button that shows the whole series, and the first breadcrumb of a drilldown. */
@@ -141,6 +143,8 @@ export const DEFAULT_WORDS: ChartWords = {
   rangeStart: "Range start",
   rangeEnd: "Range end",
   resetZoom: "Reset zoom",
+  latestData: "Latest data",
+  back: "Back",
   rightAxis: "right axis",
   all: "All",
   zoomTo: "Zoom to",
