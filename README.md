@@ -311,6 +311,9 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 
 How each chart type works, when to use it and how to build one:
 
+- [React org chart: free components compared, and one to copy](https://chartslibraryui.com/guides/react-org-chart)
+- [Free React Gantt chart components compared](https://chartslibraryui.com/guides/react-gantt-chart)
+- [Make interactive charts from your data in Claude and ChatGPT](https://chartslibraryui.com/guides/interactive-charts-claude-chatgpt)
 - [Accessible React charts: which library to choose](https://chartslibraryui.com/guides/accessible-react-charts)
 - [React charts with 100,000 points: which library to use](https://chartslibraryui.com/guides/react-charts-large-data)
 - [Copy-paste React charts with no chart library](https://chartslibraryui.com/guides/copy-paste-react-charts)

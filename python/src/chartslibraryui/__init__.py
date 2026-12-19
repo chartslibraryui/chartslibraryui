@@ -8,11 +8,12 @@ import json
 import keyword
 import re
 from typing import Any, Callable
+from warnings import warn
 
 from ._data import callable_error, json_value, rows
 from ._html import Chart, META, Theme, options
 
-__version__ = "0.1.0"
+__version__ = "0.3.0"
 _SCHEMAS = META["charts"]
 _PRO = frozenset(META["pro"])
 _MISSING = object()
@@ -85,10 +86,14 @@ def chart(
     width: int | str = "100%",
     height: int | None = None,
     theme: Theme = "auto",
+    keep_columns: Any = None,
     **props: Any,
 ) -> Chart:
-    """Build a chart by its hyphenated slug. Pro charts use options.pro_bundle."""
-    for name, value in (("slug", slug), ("width", width), ("height", height), ("theme", theme)):
+    """Build a chart by its hyphenated slug. Pro charts use options.pro_bundle.
+
+    Saved output keeps only the columns the chart uses. Pass keep_columns=[...] to keep more.
+    """
+    for name, value in (("slug", slug), ("width", width), ("height", height), ("theme", theme), ("keep_columns", keep_columns)):
         if callable(value):
             raise callable_error(f"prop {name!a}")
     if not isinstance(slug, str):
@@ -115,6 +120,12 @@ def chart(
         raise ValueError("height must be a non-negative pixel count.")
     if theme not in ("light", "dark", "auto"):
         raise ValueError('theme must be "light", "dark", or "auto".')
+    if keep_columns is None:
+        extra: set[str] = set()
+    elif isinstance(keep_columns, (list, tuple, set, frozenset)) and all(isinstance(c, str) for c in keep_columns):
+        extra = set(keep_columns)
+    else:
+        raise TypeError('keep_columns must be a list of column names, such as ["region"].')
     converted = {}
     for name, value in props.items():
         normalized = json_value(value, f"prop {name!a}")
@@ -138,9 +149,25 @@ def chart(
     if data is not _MISSING:
         if pro:
             used = _pro_column_references(converted)
+        elif slug == "sparkline":
+            used = None
         else:
-            used = None if slug == "sparkline" else set(references)
-        values, columns = rows(data, used=used)
+            # A free chart reads only the row fields its props name (column props, series keys, point_ranges
+            # low/high...), plus the histogram's default "value". tests/test_columns.py covers this.
+            used = set(references) | _pro_column_references(converted)
+            if slug == "histogram" and "value" not in converted:
+                used.add("value")
+        # Free charts leave out the columns no prop names, so they never reach the saved HTML or notebook.
+        # keep_columns stay in the output but convert like unused columns (a large integer becomes a string).
+        values, columns = rows(data, used=used, keep=None if pro or used is None else extra)
+        if pro and columns and used is not None and columns - used - extra:
+            # Pro charts can read fields no prop names (a waterfall's "kind"), so their rows are kept whole.
+            names = ", ".join(ascii(k) for k in sorted(columns - used - extra))
+            warn(
+                f"Pro chart output keeps every column, including {names}. "
+                "Select only the columns the chart needs before sharing the file.",
+                stacklevel=3,
+            )
         if slug == "sparkline" and columns:
             if len(columns) != 1:
                 raise ValueError("Sparkline needs one column. Select a single column or pass a list of values.")

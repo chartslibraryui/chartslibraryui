@@ -155,10 +155,16 @@ def _dict_records(value: Mapping) -> tuple[list[str], Iterable[tuple[Any, ...]]]
 
 
 def _records_json(
-    records: Iterable[Iterable[tuple[str, Any]]], columns: set[str], used: set[str] | None
+    records: Iterable[Iterable[tuple[str, Any]]], columns: set[str], used: set[str] | None, keep: set[str] | None = None
 ) -> tuple[list[JSON], set[str]]:
     locations = {key: f"column {key!a}" for key in columns}
     unused = columns - used if used is not None else set()
+    if keep is not None and unused - keep:
+        # Leave out unused columns not asked for before converting them: they never reach the output, so they can't
+        # fail or warn. Columns in keep stay, converted leniently like any unused column.
+        skip = frozenset(unused - keep)
+        records = ((item for item in record if item[0] not in skip) for record in records)
+        columns, unused = columns - skip, unused - skip
     omitted = set()
     result = []
     for record in records:
@@ -181,7 +187,7 @@ def _records_json(
     return result, columns - omitted
 
 
-def rows(value: Any, *, used: set[str] | None = None) -> tuple[list[JSON], set[str] | None]:
+def rows(value: Any, *, used: set[str] | None = None, keep: set[str] | None = None) -> tuple[list[JSON], set[str] | None]:
     """Return JSON data and table column names, or None for a sequence of values."""
     if callable(value):
         raise callable_error()
@@ -195,8 +201,8 @@ def rows(value: Any, *, used: set[str] | None = None) -> tuple[list[JSON], set[s
         items = list(value)
         if all(isinstance(item, Mapping) for item in items):
             columns = set(column_names(dict.fromkeys(key for item in items for key in item)))
-            return _records_json((item.items() for item in items), columns, used)
+            return _records_json((item.items() for item in items), columns, used, keep)
         return [json_value(item) for item in items], None
     else:
         raise TypeError("Use a pandas or polars DataFrame or Series, a list of rows, or a dict of columns.")
-    return _records_json((zip(names, record) for record in records), set(names), used)
+    return _records_json((zip(names, record) for record in records), set(names), used, keep)

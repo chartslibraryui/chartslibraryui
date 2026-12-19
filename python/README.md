@@ -32,7 +32,7 @@ Use `theme="light"`, `theme="dark"`, or `theme="auto"` to follow the browser. Th
 
 Put the chart on the last line of a cell. In a trusted notebook, each chart appears in its own iframe and adjusts to its content. Notebook output loads the versioned chart script from chartslibraryui.com by default. Your chart data stays in the notebook.
 
-Saved HTML and notebook output include every supported column of the table, including columns the chart does not display. Select only the columns you need before sharing an output. Unsupported unused columns are omitted with a warning.
+Saved HTML and notebook output keep only the columns the chart uses: the columns its props name, such as `x`, `series` or `value`. Other columns, like an email or salary column in the same table, are left out. To keep more, for example for your own tooltip code, pass `keep_columns=["region"]`. Pro charts keep every column, because some read fields no prop names, and warn you when that includes columns you didn't name. (Before 0.3.0, every column was kept.)
 
 Set `cl.options.offline = True` before displaying charts to include the script in the notebook output. `chart.save("revenue.html")` always writes one offline file. Open it in your browser. `chart.to_html()` returns the same standalone HTML as a string.
 
