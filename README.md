@@ -338,6 +338,8 @@ How each chart type works, when to use it and how to build one:
 - [Variance Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/variance-chart)
 - [Budget vs Actual Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/budget-vs-actual-chart)
 - [The same budget vs actual dashboard in shadcn/ui and ChartslibraryUI](https://chartslibraryui.com/guides/budget-vs-actual-shadcn-vs-chartslibraryui)
+- [7 Highcharts alternatives for React](https://chartslibraryui.com/guides/highcharts-alternatives-react)
+- [7 ApexCharts alternatives for React](https://chartslibraryui.com/guides/apexcharts-alternatives)
 
 Building dashboards:
 

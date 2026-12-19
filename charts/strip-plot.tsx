@@ -92,7 +92,7 @@ function StripInner({ width, height, groups, format, median, zero }: { width: nu
       ),
     [groups],
   );
-  const order = useMemo(() => pts.map((p, i) => i).sort((a, b) => pts[a].gi - pts[b].gi || pts[a].v - pts[b].v), [pts]);
+  const order = useMemo(() => pts.map((_p, i) => i).sort((a, b) => pts[a].gi - pts[b].gi || pts[a].v - pts[b].v), [pts]);
   const { active, setActive, keyProps } = useActiveIndex(pts.length);
   const labelW = Math.min(Math.max(...groups.map((g) => textWidth(g.name, AXIS_FONT)), 30) + 18, width * 0.3);
   const left = labelW;

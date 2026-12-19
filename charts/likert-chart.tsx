@@ -106,7 +106,7 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
   const table = {
     columns: [
       { key: "name", label },
-      ...keys.map((k, i) => ({ key: `c${i}`, label: names[i], align: "right" as const, format: (v: unknown) => formatValue(v as number, { kind: "number", locale }, { context: "table" }) })),
+      ...keys.map((_k, i) => ({ key: `c${i}`, label: names[i], align: "right" as const, format: (v: unknown) => formatValue(v as number, { kind: "number", locale }, { context: "table" }) })),
       { key: "net", label: netLabel, align: "right" as const, format: (v: unknown) => netText(v as number) },
     ],
     rows: items.map((it) => ({ name: it.name, ...Object.fromEntries(it.counts.map((c, i) => [`c${i}`, c])), net: it.net })),

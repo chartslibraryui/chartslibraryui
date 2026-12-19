@@ -63,7 +63,7 @@ export function StripPlot({ data, group, value, format: formatIn, median = true,
 function StripInner({ width, height, groups, format, median, zero }) {
     const L = useWords();
     const pts = useMemo(() => groups.flatMap((g, gi) => g.values.map((v, k) => ({ gi, v, k, j: (((k * 2654435761) >>> 0) % 1000) / 1000 - 0.5 }))), [groups]);
-    const order = useMemo(() => pts.map((p, i) => i).sort((a, b) => pts[a].gi - pts[b].gi || pts[a].v - pts[b].v), [pts]);
+    const order = useMemo(() => pts.map((_p, i) => i).sort((a, b) => pts[a].gi - pts[b].gi || pts[a].v - pts[b].v), [pts]);
     const { active, setActive, keyProps } = useActiveIndex(pts.length);
     const labelW = Math.min(Math.max(...groups.map((g) => textWidth(g.name, AXIS_FONT)), 30) + 18, width * 0.3);
     const left = labelW;

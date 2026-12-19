@@ -323,7 +323,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
         ? [{ key: "__total", label: netOn ? L.net : L.total, align: "right" as const, format: fmtTable }]
         : []),
     ],
-    rows: rows.map((r, i) => ({
+    rows: rows.map((_r, i) => ({
       __x: cats[i],
       ...Object.fromEntries(series.map((s) => [s.key, cols[s.key][i]])),
       __total: netOn ? netValue(series.map((s) => cols[s.key][i])) : series.reduce((a, s) => a + (cols[s.key][i] ?? 0), 0),

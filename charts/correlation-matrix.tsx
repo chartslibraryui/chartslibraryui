@@ -157,7 +157,6 @@ export function CorrelationMatrix({ data, columns, labels = {}, method = "pearso
 
 function Grid(p: { width: number; height: number; cells: Cell[]; cols: string[]; name: (c: string) => string; fmt: (r: number | null) => string; triangle: "lower" | "full"; method: string }) {
   const { width, height, cells, cols, name, fmt, triangle } = p;
-  const k = cols.length;
   const lower = triangle === "lower";
   // lower triangle: rows 2..k, columns 1..k-1 (the diagonal is always 1, so it is left out)
   const rowIdx = lower ? cols.map((_, i) => i).slice(1) : cols.map((_, i) => i);

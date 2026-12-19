@@ -60,7 +60,7 @@ export function squarify(values, box) {
     }
     if (row.length)
         layoutRow(row);
-    values.forEach((v, i) => {
+    values.forEach((_v, i) => {
         if (!out[i])
             out[i] = { x: box.x, y: box.y, w: 0, h: 0 };
     });
