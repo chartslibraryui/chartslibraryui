@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/chartslibraryui/chartslibraryui/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/chartslibraryui/chartslibraryui/actions/workflows/test.yml/badge.svg?branch=main"></a>
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-111111?style=flat-square"></a>
   <a href="https://www.npmjs.com/package/chartslibraryui"><img alt="npm version" src="https://img.shields.io/npm/v/chartslibraryui?style=flat-square&color=111111"></a>
   <a href="https://pypi.org/project/chartslibraryui/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/chartslibraryui?style=flat-square&color=111111"></a>
@@ -369,7 +370,7 @@ One-time payment, no subscription. Pro code is not in this repository.
 
 ## Contributing
 
-The files here are generated from the ChartslibraryUI source on every release, so pull requests against them would be overwritten. Bugs and chart requests go through issues: see [CONTRIBUTING.md](./CONTRIBUTING.md).
+Pull requests are welcome. We apply accepted changes to the upstream source and credit the author in the release. See [CONTRIBUTING.md](./CONTRIBUTING.md) to run tests or report a bug.
 
 ## License
 

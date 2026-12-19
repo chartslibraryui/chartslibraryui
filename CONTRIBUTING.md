@@ -4,7 +4,16 @@ Thanks for helping! A few things to know first.
 
 ## How this repository works
 
-The files here are **generated**: the free charts are exported from the ChartslibraryUI source on every release. Pull requests against these files would be overwritten by the next export, so changes go through issues instead.
+Pull requests are welcome. This repository is generated from the ChartslibraryUI source on each release. We apply accepted changes to the upstream source and credit the author in the release.
+
+## Run tests
+
+Use Node.js 24.
+
+```sh
+npm ci
+npm test
+```
 
 ## Report a bug
 
