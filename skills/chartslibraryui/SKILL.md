@@ -467,6 +467,28 @@ Avoid when: A single question (use stacked-bar-chart); Answers are not ordered f
 [{ question: "I understand our goals", sd: 6, d: 14, n: 31, a: 118, sa: 96 }, ...]
 ```
 
+### Heatmap: `<Heatmap />` (free), install `@chartslibraryui/heatmap`
+
+A grid coloured by value, sequential or diverging, with missing cells hatched.
+
+Use for: Channel by week vs plan; Hour by weekday activity; Item by month matrices.
+Avoid when: Readers need precise values for a few items (use table-chart).
+
+```ts
+[{ channel: "Search", week: "W1", delta: 1.4 }, ...]
+```
+
+### Box plot: `<BoxPlot />` (free), install `@chartslibraryui/box-plot`
+
+Median, quartiles, whiskers and every outlier per group, with n printed.
+
+Use for: Comparing distributions across groups; Response times by tier.
+Avoid when: Fewer than ~5 values per group (use strip-plot).
+
+```ts
+[{ tier: "Standard", hours: 4.2 }, ...]
+```
+
 ### Violin plot: `<ViolinPlot />` (free), install `@chartslibraryui/violin-plot`
 
 The shape of a distribution per group, with median and middle half inside; shows two peaks a box plot hides.
@@ -610,17 +632,6 @@ Avoid when: Values aren't cumulative (use actual-vs-forecast-chart).
 [{ day: "1", actual: 74000, plan: 80000 }, ...]
 ```
 
-### Heatmap: `<Heatmap />` (pro), install `@chartslibraryui/heatmap`
-
-A grid coloured by value, sequential or diverging, with missing cells hatched.
-
-Use for: Channel by week vs plan; Hour by weekday activity; Item by month matrices.
-Avoid when: Readers need precise values for a few items (use table-chart).
-
-```ts
-[{ channel: "Search", week: "W1", delta: 1.4 }, ...]
-```
-
 ### Cohort heatmap: `<CohortHeatmap />` (pro), install `@chartslibraryui/cohort-heatmap`
 
 Retention by cohort with incomplete cohorts left blank and a size-weighted average.
@@ -663,17 +674,6 @@ Avoid when: Only the close matters (use line-chart).
 
 ```ts
 [{ date: "2026-03-02", open: 142.1, high: 144.0, low: 141.2, close: 143.5, volume: 1.8e6 }]
-```
-
-### Box plot: `<BoxPlot />` (pro), install `@chartslibraryui/box-plot`
-
-Median, quartiles, whiskers and every outlier per group, with n printed.
-
-Use for: Comparing distributions across groups; Response times by tier.
-Avoid when: Fewer than ~5 values per group (use strip-plot).
-
-```ts
-[{ tier: "Standard", hours: 4.2 }, ...]
 ```
 
 ### Dumbbell chart: `<DumbbellChart />` (pro), install `@chartslibraryui/dumbbell-chart`

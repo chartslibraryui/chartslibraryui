@@ -13,7 +13,7 @@ from warnings import warn
 from ._data import callable_error, json_value, rows
 from ._html import Chart, META, Theme, options
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 _SCHEMAS = META["charts"]
 _PRO = frozenset(META["pro"])
 _MISSING = object()

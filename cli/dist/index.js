@@ -33,6 +33,8 @@ export { TimelineChart } from "./charts/timeline-chart.js";
 export { PopulationPyramid } from "./charts/population-pyramid.js";
 export { BurndownChart } from "./charts/burndown-chart.js";
 export { LikertChart } from "./charts/likert-chart.js";
+export { Heatmap } from "./charts/heatmap.js";
+export { BoxPlot } from "./charts/box-plot.js";
 export { ViolinPlot } from "./charts/violin-plot.js";
 export { CorrelationMatrix } from "./charts/correlation-matrix.js";
 export { ConfusionMatrix } from "./charts/confusion-matrix.js";

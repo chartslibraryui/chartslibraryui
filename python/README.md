@@ -1,6 +1,6 @@
 # ChartslibraryUI for Python
 
-Draw any of the 39 free ChartslibraryUI charts from a table. Use Python 3.10 or later. The package has no required dependencies.
+Draw any of the 41 free ChartslibraryUI charts from a table. Use Python 3.10 or later. The package has no required dependencies.
 
 ## Install
 
