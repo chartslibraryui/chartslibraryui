@@ -1,5 +1,5 @@
 import { type Issue, type Row } from "./data";
-// core/point-ranges.tsx · ChartslibraryUI 1.12.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/point-ranges.tsx · ChartslibraryUI 1.12.3 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 import { formatValue, type FormatInput } from "./format";
 import type { TableColumn, TooltipRow } from "./frame";
 import type { ChartWords } from "./words";
