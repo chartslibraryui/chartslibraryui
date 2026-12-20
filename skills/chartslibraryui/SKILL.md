@@ -627,7 +627,7 @@ A bridge from one total to another, with computed subtotals that always close.
 Use for: Plan to actual bridges; Revenue to operating income walks; Last year to this year by driver.
 Avoid when: The steps happen over time rather than as drivers (use variance-trend-chart); Totals dwarf the steps so they become invisible; split the bridge or show steps only.
 
-Pass the steps in order. Each step or total needs a numeric `value`. A subtotal can leave the value empty because it uses the running balance.
+Pass the steps in order. Set `kind: "total"` to start or reset the balance to a numeric value. `kind: "step"` (the default) adds a signed value. `kind: "subtotal"` shows the computed balance and can omit the value.
 
 ```ts
 [{ label: "Plan", value: 8.2e6, kind: "total" }, { label: "Volume", value: 640000 }, { label: "Actual", kind: "subtotal" }]

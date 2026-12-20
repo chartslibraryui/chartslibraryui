@@ -99,8 +99,8 @@ async function load(base, name) {
     if (res.status === 401 || res.status === 403)
       throw new Error(
         process.env.CLUI_TOKEN
-          ? `${name} is a Pro chart and your CLUI_TOKEN wasn't accepted (revoked, mistyped, or no Pro license on that account). Check it under Account → Downloads.`
-          : `${name} is a Pro chart. Set your access key first (CLUI_TOKEN=clui_… from Account → Downloads), or install from your Pro download with --from ./chartslibraryui-pro. See https://chartslibraryui.com/docs/installation#pro-charts`,
+          ? `${name} is a Pro chart and your CLUI_TOKEN wasn't accepted (revoked, mistyped, or no Pro license on that account). Check it under Account → Downloads. License details: https://chartslibraryui.com/pricing.`
+          : `${name} is a Pro chart. Set your access key first (CLUI_TOKEN=clui_… from Account → Downloads), or install from your Pro download with --from ./chartslibraryui-pro. Setup: https://chartslibraryui.com/docs/installation#pro-charts. License details: https://chartslibraryui.com/pricing.`,
       );
     if (!res.ok) throw new Error(`Registry request failed: ${res.status} ${clean(res.statusText)} (${base}/${name}.json)`);
     if (res.url && !isSecureUrl(res.url)) throw new Error("Registry redirected to an insecure URL");
@@ -164,6 +164,9 @@ export function defaultDir(cwd) {
   return has("src") && !has("components") ? `src/${DEFAULT_DIR}` : DEFAULT_DIR;
 }
 
+const installDir = (opts) => opts.dirGiven === false ? defaultDir(opts.cwd) : opts.dir ?? defaultDir(opts.cwd);
+const relativePath = (from, to) => path.relative(from, to).split(path.sep).join("/");
+
 /** compilerOptions.paths["@/*"] from tsconfig/jsconfig (Vite keeps it in tsconfig.app.json), or null. */
 export function atAlias(cwd) {
   for (const f of ["tsconfig.json", "tsconfig.app.json", "jsconfig.json"]) {
@@ -187,26 +190,35 @@ export function atAlias(cwd) {
 
 /** The import line for the theme: through the @ alias when the project has one, else relative to the entry file. */
 export function cssImport(cwd, dir) {
-  const css = path.join(dir, "core", "charts.css").split(path.sep).join("/").replace(/^\.?\//, "");
+  const css = path.resolve(cwd, dir, "core", "charts.css");
+  const entries = ["app/layout", "src/app/layout", "pages/_app", "src/pages/_app", "src/main", "src/index", "main", "index"];
+  const entry = entries.flatMap((name) => [".tsx", ".jsx", ".ts", ".js"].map((ext) => name + ext))
+    .find((file) => fs.existsSync(path.join(cwd, file)));
   const alias = atAlias(cwd);
-  if (alias !== null && css.startsWith(alias)) return { line: `import "@/${css.slice(alias.length)}";`, where: "your root layout" };
-  const entry = ["src/main.tsx", "src/main.jsx", "src/main.ts", "src/index.tsx", "app/layout.tsx", "src/app/layout.tsx"].find((f) => fs.existsSync(path.join(cwd, f)));
-  if (!entry) return { line: `import "./${css}";`, where: "your entry file (path relative to it)" };
-  let rel = path.relative(path.dirname(path.join(cwd, entry)), path.join(cwd, css)).split(path.sep).join("/");
-  if (!rel.startsWith(".")) rel = `./${rel}`;
-  return { line: `import "${rel}";`, where: entry };
+  if (alias !== null) {
+    const rel = relativePath(path.resolve(cwd, alias), css);
+    if (!path.isAbsolute(rel) && !rel.startsWith("../")) {
+      return { line: `import ${JSON.stringify("@/" + rel)};`, where: entry ?? "your entry file" };
+    }
+  }
+  const inSrc = fs.existsSync(path.join(cwd, "src"));
+  const from = entry ? path.dirname(path.join(cwd, entry)) : (inSrc ? path.join(cwd, "src") : cwd);
+  const rel = relativePath(from, css);
+  const specifier = rel.startsWith("../") || path.isAbsolute(rel) ? rel : "./" + rel;
+  const where = entry ?? (inSrc ? "an entry file directly inside src/" : "an entry file at the project root");
+  return { line: `import ${JSON.stringify(specifier)};`, where };
 }
 
 export async function add(opts, log = console.log) {
   if (!opts._.length) throw new Error("Name at least one chart, e.g. chartslibraryui add line-chart");
-  if (opts.dirGiven === false) opts.dir = defaultDir(opts.cwd);
+  const dir = installDir(opts);
   const base = registryBase(opts.from, opts.cwd);
   const items = await resolve(base, opts._);
   const results = { written: [], skipped: [], deps: new Set(), stale: [] };
   for (const item of items) {
     for (const d of item.dependencies ?? []) if (typeof d === "string" && NPM_NAME.test(d)) results.deps.add(d);
     for (const f of item.files ?? []) {
-      const dest = targetPath(opts.cwd, opts.dir, f.target);
+      const dest = targetPath(opts.cwd, dir, f.target);
       const rel = path.relative(opts.cwd, dest).split(path.sep).join("/");
       if (results.written.includes(rel) || results.skipped.includes(rel)) continue;
       if (fs.existsSync(dest) && !opts.overwrite) {
@@ -244,7 +256,7 @@ export async function add(opts, log = console.log) {
   }
   if (results.deps.size) log(c.yellow(`Install npm dependencies: npm install ${[...results.deps].join(" ")}`));
   if (results.written.some((w) => w.endsWith("core/charts.css"))) {
-    const { line, where } = cssImport(opts.cwd, opts.dir);
+    const { line, where } = cssImport(opts.cwd, dir);
     log(`\nNext: import the theme once, in ${where}:\n  ${c.bold(line)}`);
   }
   return results;
@@ -269,7 +281,9 @@ async function info(opts, log = console.log) {
   log(`Component: ${clean(item.meta?.component)}`);
   log(`Depends on: ${(item.registryDependencies ?? []).map((d) => clean(refName(d))).join(", ") || "nothing"}`);
   const all = await resolve(base, [name]);
-  log(`Installs: ${all.flatMap((i) => i.files.map((f) => clean(f.target))).join(", ")}`);
+  const dir = installDir(opts);
+  const files = all.flatMap((i) => (i.files ?? []).map((f) => relativePath(opts.cwd, targetPath(opts.cwd, dir, f.target))));
+  log(`Installs: ${[...new Set(files)].map(clean).join(", ")}`);
 }
 
 async function renderCmd(opts, log = console.log) {
@@ -280,7 +294,7 @@ async function renderCmd(opts, log = console.log) {
   if (opts.data) props.data = read(opts.data);
   const format = (opts.format || path.extname(opts.out).slice(1) || "png").toLowerCase();
   const { createRenderer } = await import("./render.mjs");
-  const r = await createRenderer({ bundle: opts.bundle, pro: opts.pro });
+  const r = await createRenderer({ bundle: opts.bundle, pro: opts.pro, cwd: opts.cwd });
   try {
     const { data, width, height, warnings } = await r.renderWithInfo({ chart, props, format, width: opts.width, scale: opts.scale, theme: opts.theme, font: opts.font });
     const out = path.resolve(opts.cwd, opts.out);
@@ -295,7 +309,7 @@ async function renderCmd(opts, log = console.log) {
 
 async function serveCmd(opts, log = console.log) {
   const { startServer } = await import("./serve.mjs");
-  const { url } = await startServer({ port: opts.port, host: opts.host, bundle: opts.bundle, pro: opts.pro, font: opts.font });
+  const { url } = await startServer({ port: opts.port, host: opts.host, bundle: opts.bundle, pro: opts.pro, font: opts.font, cwd: opts.cwd });
   log(`Render server on ${url}
   POST ${url}/render  {"chart":"line-chart","props":{...},"format":"png"}
   Ctrl+C to stop.`);
@@ -321,7 +335,8 @@ Render and serve (need Playwright: npm i -D playwright && npx playwright install
   --props <file>      JSON file with the chart's props (data, x, series, format…)
   --data <file>       JSON file with the rows (sets props.data)
   --out <file>        Output file; .png, .svg or .pdf picks the format
-  --width <px>        Chart width (default 800)    --scale <n>  PNG pixel ratio (default 2)
+  --width <px>        Chart layout width (default 800); export adds 16 px on each side
+  --scale <n>         PNG pixel ratio (default 2)
   --theme dark        Dark theme (default light)   --font <css>  Font family (default: a sans-serif stack)
   --pro               Pro charts: downloads the licensed bundle with CLUI_TOKEN
   --bundle <file>     Use this chart bundle (e.g. your copy of chartslibraryui-pro.js)

@@ -10,6 +10,8 @@
 // Pro charts: createRenderer({ bundle: "./vendor/chartslibraryui-pro.js" }) or { pro: true } with CLUI_TOKEN set.
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 
 const SITE = (process.env.CHARTSLIBRARYUI_SITE || "https://chartslibraryui.com").replace(/\/$/, "");
 export const FREE_BUNDLE = `${SITE}/cdn/chartslibraryui.js`;
@@ -17,13 +19,20 @@ export const FORMATS = { svg: "image/svg+xml", png: "image/png", pdf: "applicati
 /** Charts use the page's font; a blank page would fall back to a serif, so the renderer sets a clean sans stack. */
 export const DEFAULT_FONT = 'Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif';
 
-async function loadPlaywright() {
-  for (const name of ["playwright", "playwright-core", "@playwright/test"]) {
-    try {
-      const m = await import(name);
-      if (m.chromium) return m.chromium;
-    } catch {
-      // try the next one
+async function loadPlaywright(cwd) {
+  const localRequire = createRequire(path.join(path.resolve(cwd), "package.json"));
+  const packages = ["playwright", "playwright-core", "@playwright/test"];
+  // npx runs this module from its cache, so check the user's project before our own module tree.
+  const loaders = [(name) => import(pathToFileURL(localRequire.resolve(name)).href), (name) => import(name)];
+  for (const load of loaders) {
+    for (const name of packages) {
+      try {
+        const module = await load(name);
+        const chromium = module.chromium ?? module.default?.chromium;
+        if (chromium) return chromium;
+      } catch {
+        // Try the next package or resolution location.
+      }
     }
   }
   throw new Error(
@@ -33,8 +42,8 @@ async function loadPlaywright() {
 }
 
 /** The bundle's JavaScript: a local file, a URL, or (pro: true) the licensed Pro bundle with your access key. */
-export async function loadBundle({ bundle, pro = false, token = process.env.CLUI_TOKEN } = {}) {
-  if (bundle && !/^https?:\/\//i.test(bundle)) return fs.readFileSync(path.resolve(bundle), "utf8");
+export async function loadBundle({ bundle, pro = false, token = process.env.CLUI_TOKEN, cwd = process.cwd() } = {}) {
+  if (bundle && !/^https?:\/\//i.test(bundle)) return fs.readFileSync(path.resolve(cwd, bundle), "utf8");
   let url = bundle || FREE_BUNDLE;
   const headers = {};
   if (pro && !bundle) {
@@ -57,10 +66,10 @@ export async function loadBundle({ bundle, pro = false, token = process.env.CLUI
 
 /**
  * One headless browser, reused for every render (start it once per process; each render takes ~100-300 ms).
- * Options: bundle (path or URL), pro (download the Pro bundle with CLUI_TOKEN), launch (Playwright launch options).
+ * Options: bundle (path or URL), pro (download the Pro bundle with CLUI_TOKEN), cwd (project folder), launch (Playwright launch options).
  */
 export async function createRenderer(opts = {}) {
-  const chromium = await loadPlaywright();
+  const chromium = await loadPlaywright(opts.cwd ?? process.cwd());
   const code = await loadBundle(opts);
   const browser = await chromium.launch(opts.launch ?? {});
   let closed = false;

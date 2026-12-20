@@ -14,9 +14,9 @@ const MAX_BODY = 5 * 1024 * 1024;
 
 const isLoopback = (host) => /^(localhost|127(\.\d+){3}|\[?::1\]?)$/i.test(host);
 
-/** Starts the server; resolves with { url, close() }. Options: port, host, bundle, pro, concurrency, timeoutMs. */
-export async function startServer({ port = 3999, host = "127.0.0.1", bundle, pro, font, concurrency = 4, timeoutMs = 30000, renderer } = {}) {
-  const r = renderer ?? (await createRenderer({ bundle, pro, font }));
+/** Starts the server; resolves with { url, close() }. Options: port, host, bundle, pro, cwd, concurrency, timeoutMs. */
+export async function startServer({ port = 3999, host = "127.0.0.1", bundle, pro, font, cwd, concurrency = 4, timeoutMs = 30000, renderer } = {}) {
+  const r = renderer ?? (await createRenderer({ bundle, pro, font, cwd }));
   let running = 0;
   const queue = [];
   const slot = () =>
