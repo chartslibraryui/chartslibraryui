@@ -205,7 +205,8 @@ export function cssImport(cwd, dir) {
   const from = entry ? path.dirname(path.join(cwd, entry)) : (inSrc ? path.join(cwd, "src") : cwd);
   const rel = relativePath(from, css);
   const specifier = rel.startsWith("../") || path.isAbsolute(rel) ? rel : "./" + rel;
-  const where = entry ?? (inSrc ? "an entry file directly inside src/" : "an entry file at the project root");
+  const folder = inSrc ? "inside src/" : "at the project root";
+  const where = entry ?? ("an entry file directly " + folder + " (adjust the path for another folder)");
   return { line: `import ${JSON.stringify(specifier)};`, where };
 }
 
@@ -288,7 +289,9 @@ async function info(opts, log = console.log) {
 
 async function renderCmd(opts, log = console.log) {
   const chart = opts._[0];
-  if (!chart || !opts.out) throw new Error("Usage: chartslibraryui render <chart> --props props.json --out chart.png (or .svg, .pdf)");
+  if (!chart || !opts.out || (!opts.props && !opts.data)) {
+    throw new Error("Usage: chartslibraryui render <chart> (--props props.json or --data rows.json) --out chart.png (or .svg, .pdf)");
+  }
   const read = (f) => JSON.parse(fs.readFileSync(path.resolve(opts.cwd, f), "utf8"));
   const props = opts.props ? read(opts.props) : {};
   if (opts.data) props.data = read(opts.data);
@@ -301,7 +304,11 @@ async function renderCmd(opts, log = console.log) {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, data);
     for (const w of warnings) log(c.yellow(`  ${clean(w)}`));
-    log(`${c.green("wrote")} ${path.relative(opts.cwd, out) || out} (${Math.round(width)}×${Math.round(height)} px, ${format})`);
+    // PNG stores the final pixel dimensions in IHDR, after scaling and rounding.
+    const [fileWidth, fileHeight] = format === "png"
+      ? [data.readUInt32BE(16), data.readUInt32BE(20)]
+      : [Math.round(width), Math.round(height)];
+    log(`${c.green("wrote")} ${path.relative(opts.cwd, out) || out} (${fileWidth}×${fileHeight} px, ${format})`);
   } finally {
     await r.close();
   }
@@ -333,7 +340,7 @@ Options
 
 Render and serve (need Playwright: npm i -D playwright && npx playwright install chromium)
   --props <file>      JSON file with the chart's props (data, x, series, format…)
-  --data <file>       JSON file with the rows (sets props.data)
+  --data <file>       JSON rows (sets props.data; can be used without --props)
   --out <file>        Output file; .png, .svg or .pdf picks the format
   --width <px>        Chart layout width (default 800); export adds 16 px on each side
   --scale <n>         PNG pixel ratio (default 2)

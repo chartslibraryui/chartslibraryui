@@ -783,7 +783,7 @@ OHLC prices with volume, moving averages, Bollinger bands, RSI or MACD, and even
 Use for: Daily or weekly prices; Trading or pricing dashboards; Technical analysis (moving averages, RSI, MACD).
 Avoid when: Only the close matters (use line-chart).
 
-Rows need an x key and open, high, low and close values. Volume is optional. The chart skips rows with a missing price and shows a note.
+Rows need an x key and open, high, low and close values. Volume is optional. The chart skips rows with a missing price and shows a note. A row with inconsistent prices stops the chart from drawing and triggers an error.
 
 ```ts
 [{ date: "2026-03-02", open: 142.1, high: 144.0, low: 141.2, close: 143.5, volume: 1.8e6 }]
