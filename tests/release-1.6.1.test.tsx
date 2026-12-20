@@ -25,6 +25,20 @@ describe("1.6.1 data honesty", () => {
     expect(container.textContent).toMatch(/unreadable date/);
   });
 
+  it("a wide time axis with month grain shows all 12 months and a narrow one keeps its endpoints", () => {
+    const data = Array.from({ length: 12 }, (_, i) => ({ date: new Date(Date.UTC(2026, i, 1)).toISOString(), value: i }));
+    const props = { data, x: "date", xType: "time", grain: "month", series: ["value"] } satisfies React.ComponentProps<typeof LineChart>;
+    const { container, rerender } = render(<LineChart {...props} width={1100} />);
+    const labels = () => [...container.querySelectorAll(".clui-axis text")].map((node) => node.textContent)
+      .filter((label) => label?.includes("’26"));
+    expect(labels()).toEqual(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+      .map((month) => month + " ’26"));
+    rerender(<LineChart {...props} width={320} />);
+    expect(labels().length).toBeLessThan(12);
+    expect(labels().at(0)).toBe("Jan ’26");
+    expect(labels().at(-1)).toBe("Dec ’26");
+  });
+
   it("an area's fixed domain is widened to include zero", () => {
     const data = [{ m: "Jan", v: 100 }, { m: "Feb", v: 120 }, { m: "Mar", v: 110 }];
     const { container } = render(<AreaChart data={data} x="m" series={[{ key: "v" }]} yDomain={[90, 130]} />);

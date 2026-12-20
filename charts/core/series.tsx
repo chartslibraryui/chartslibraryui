@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.12.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.12.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -70,7 +70,7 @@ export interface SeriesChartProps<T extends object = Row> extends FrameProps<T> 
   series: SeriesInput[];
   /** "category" treats x as labels; "time" reads ISO strings, Date or ms and spaces by real time. Default: "time" when every x is a Date, else "category". */
   xType?: "category" | "time";
-  /** Date grain used to label time axes and tooltips. Auto-detected if omitted. */
+  /** Calendar interval for time axis ticks and tooltips. Crowded tick labels are thinned. */
   grain?: DateGrain;
   /** Y value format, e.g. "currency", { kind: "percent" }, or a function. */
   format?: FormatInput;
@@ -547,6 +547,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
           rows={rows}
           x={x}
           grain={grain}
+          tickGrain={props.grain}
           series={series}
           visible={visible}
           cols={cols}
@@ -635,6 +636,7 @@ interface PlotProps {
   rows: Row[];
   x: string;
   grain: DateGrain;
+  tickGrain?: DateGrain;
   series: SeriesDef[];
   visible: SeriesDef[];
   cols: Record<string, (number | null)[]>;
@@ -787,12 +789,13 @@ function SeriesPlot(p: PlotProps) {
   // x axis labels
   let xAxis;
   if (times && times.length > 1) {
-    const { ticks: tt, grain: tg } = timeTicks(times[0], times[times.length - 1], Math.max(2, Math.floor((right - left) / 80)));
+    const { ticks: tt, grain: tg } = timeTicks(times[0], times[times.length - 1], Math.max(2, Math.floor((right - left) / 80)), p.tickGrain);
     const sx = linearScale([times[0], times[times.length - 1]], [left + 4, right - 4]);
     xAxis = (
       <XLabels
         positions={tt.map((t) => sx(t))}
         labels={tt.map((t) => fdate(t, tg === "week" ? "day" : tg))}
+        maxLabelWidth={p.tickGrain ? Math.max(8, Math.min(120, (right - left - 12) / 2)) : undefined}
         y={bottom + 17}
         anchorEnds
         x0={left - 8}

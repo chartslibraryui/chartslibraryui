@@ -105,6 +105,15 @@ describe("dates are UTC", () => {
     expect(formatDate(Date.UTC(2026, 2, 1), "day")).toMatch(/Mar\s+1/);
     expect(formatDate(Date.UTC(2026, 0, 1), "year")).toBe("2026");
   });
+  it("uses every month with an explicit month grain even when the automatic count is smaller", () => {
+    const first = Date.UTC(2026, 0, 15);
+    const last = Date.UTC(2026, 11, 15);
+    const { ticks, grain } = timeTicks(first, last, 6, "month");
+    expect(grain).toBe("month");
+    expect(ticks.map((tick) => new Date(tick).getUTCMonth())).toEqual(Array.from({ length: 12 }, (_, i) => i));
+    expect(ticks[0]).toBe(first);
+    expect(ticks.at(-1)).toBe(last);
+  });
   it("produces calendar-aligned time ticks", () => {
     const { ticks, grain } = timeTicks(Date.UTC(2026, 0, 1), Date.UTC(2026, 11, 31));
     expect(grain).toMatch(/month|quarter/);

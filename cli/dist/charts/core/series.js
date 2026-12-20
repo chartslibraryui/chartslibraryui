@@ -347,7 +347,7 @@ export function SeriesChart(props) {
             message: win.zoomed ? "The live window is paused. Choose Latest data to resume."
                 : `Live window shows up to ${liveSize} latest rows.`,
         }] : [];
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: logIssues.length || rangeIssues.length || windowNote.length ? [...shownIssues, ...logIssues, ...rangeIssues, ...windowNote] : shownIssues, table: tableData, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: (toggleable ?? series.length > 1) ? toggle.toggle : undefined, onLegendHover: toggle.setFocus, children: ({ width }) => (_jsx(SeriesPlot, { width: width, height: height, n: n, times: times, rows: rows, x: x, grain: grain, series: series, visible: visible, cols: cols, bounds: bounds, stack: stack, kind: kind, colors: colors, curve: curve, yFormat: yFormat, format: format, allValues: allValues, zero: zero || kind !== "line", log: log, right: dual
+    return (_jsx(ChartFrame, { ...frame, height: height, issues: logIssues.length || rangeIssues.length || windowNote.length ? [...shownIssues, ...logIssues, ...rangeIssues, ...windowNote] : shownIssues, table: tableData, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: (toggleable ?? series.length > 1) ? toggle.toggle : undefined, onLegendHover: toggle.setFocus, children: ({ width }) => (_jsx(SeriesPlot, { width: width, height: height, n: n, times: times, rows: rows, x: x, grain: grain, tickGrain: props.grain, series: series, visible: visible, cols: cols, bounds: bounds, stack: stack, kind: kind, colors: colors, curve: curve, yFormat: yFormat, format: format, allValues: allValues, zero: zero || kind !== "line", log: log, right: dual
                 ? {
                     keys: rightKeys,
                     values: rightValues,
@@ -463,9 +463,9 @@ function SeriesPlot(p) {
     });
     let xAxis;
     if (times && times.length > 1) {
-        const { ticks: tt, grain: tg } = timeTicks(times[0], times[times.length - 1], Math.max(2, Math.floor((right - left) / 80)));
+        const { ticks: tt, grain: tg } = timeTicks(times[0], times[times.length - 1], Math.max(2, Math.floor((right - left) / 80)), p.tickGrain);
         const sx = linearScale([times[0], times[times.length - 1]], [left + 4, right - 4]);
-        xAxis = (_jsx(XLabels, { positions: tt.map((t) => sx(t)), labels: tt.map((t) => fdate(t, tg === "week" ? "day" : tg)), y: bottom + 17, anchorEnds: true, x0: left - 8, x1: width, ticks: true, tickTop: bottom }));
+        xAxis = (_jsx(XLabels, { positions: tt.map((t) => sx(t)), labels: tt.map((t) => fdate(t, tg === "week" ? "day" : tg)), maxLabelWidth: p.tickGrain ? Math.max(8, Math.min(120, (right - left - 12) / 2)) : undefined, y: bottom + 17, anchorEnds: true, x0: left - 8, x1: width, ticks: true, tickTop: bottom }));
     }
     else {
         xAxis = (_jsx(XLabels, { positions: xs, labels: p.rows.map((r, i) => (times ? fdate(times[i], p.grain) : String(r?.[p.x] ?? ""))), y: bottom + 17, anchorEnds: true, x0: left - 8, x1: width }));

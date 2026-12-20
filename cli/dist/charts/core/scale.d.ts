@@ -46,7 +46,7 @@ export interface PointScale {
 }
 export declare function pointScale(count: number, range: [number, number], padding?: number): PointScale;
 export declare function nearestIndex(sorted: number[], target: number): number;
-export declare function timeTicks(min: number, max: number, count?: number): {
+export declare function timeTicks(min: number, max: number, count?: number, grain?: DateGrain): {
     ticks: number[];
     grain: DateGrain;
 };

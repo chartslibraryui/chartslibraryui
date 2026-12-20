@@ -15,6 +15,9 @@ Free charts (marked free below) need no account or key:
 npx shadcn@latest add https://chartslibraryui.com/r/<chart>.json
 ```
 
+Use `"rsc": true` in Next.js App Router and `"rsc": false` in Vite.
+In TypeScript `compilerOptions`, use `"paths": { "@/*": ["./src/*"] }` for Vite and `"paths": { "@/*": ["./*"] }` for a Next.js project with files at the root.
+
 To install by name, register the namespace once in `components.json`. No `components.json` yet? Don't run `shadcn init` in an existing app (it rewrites the global CSS): create a minimal one as in https://chartslibraryui.com/docs/existing-app, then add:
 
 ```json
@@ -73,9 +76,11 @@ The function is the chart's name with underscores, and props use snake case. Str
 
 ## Rules
 
-- Data is an array of row objects plus the keys to read. Use `null` for a missing value, never 0. Percentages are fractions (0.12 = 12%).
-- The title states the takeaway; the subtitle gives the unit and period.
-- Use `favorable="down"` for costs, churn and latency.
+Use the data props listed for each chart. For example, KPI row takes `items`, and KPI tile takes `label` and `value`.
+Percent values are fractions: 0.12 shows as 12%.
+For a time axis, pass ISO date strings with `xType="time"`, or use `Date` objects.
+- When the chart accepts a title and subtitle, use them for the takeaway, unit and period.
+- Use `favorable="down"` for costs, churn and latency on charts with that prop.
 - Don't add a second y-axis unless the user asks: for two measures on one time axis use `combo-chart` (stacked panels), or an index chart, or two charts.
 - Don't edit installed chart files: updates replace them. Restyle by overriding the CSS variables on `.clui` in your own stylesheet; set locale and currency once with `<ChartsProvider locale currency>` from `core/provider`; put shared defaults in a wrapper component.
 - Bars, lollipops, Gantt and other one-row-per-item charts size their own height: leave `height` out. Use `loading` while data loads.
@@ -89,6 +94,8 @@ Trends over time for one to four series, with gaps for missing data and marked f
 Use for: One metric over time, or up to four that share a unit; Actual against plan or last year on the same scale; One highlighted series against grey context series; Rates that move in a narrow band (set zero={false}).
 Avoid when: Series are in different units: don't add a second axis (use combo-chart); More than four or five series overlap (use small-multiples); Only two points in time matter (use slope-chart); You're showing parts of a total (use stacked-area-chart).
 
+An array of rows, one per period, with an x key (label or date) and one numeric key per series. null for missing values.
+
 ```ts
 [{ month: "Jan ’26", revenue: 1840000, plan: 1800000 }, ...]
 ```
@@ -99,6 +106,8 @@ A line with a light wash to zero, for volume over time.
 
 Use for: Volume or count over time (sessions, orders, tickets); A single cumulative total; Adding visual weight to one headline trend.
 Avoid when: Two or more series overlap, so the areas hide each other (use line-chart); Showing parts of a total (use stacked-area-chart); The values are rates that don't start near zero (use line-chart); The level sits far above zero (net worth, a portfolio, a price): the forced zero baseline flattens it and washes out a second series. Use a line chart with zero={false} (use line-chart).
+
+Rows with an x key and one numeric value key per series.
 
 ```ts
 [{ week: "W1", sessions: 48210 }, ...]
@@ -111,6 +120,8 @@ A total over time and what it's made of, in absolute terms or as 100% shares.
 Use for: Revenue by product or plan over time; Composition of a total over many periods (normalize for shares); Showing the total and its parts at once.
 Avoid when: Precise comparison of a middle layer matters; only the bottom layer has a flat baseline (use small-multiples); Any series can be negative (use stacked-bar-chart); Few periods and the mix shift is the story (use mix-shift-chart).
 
+Rows with an x key and one non-negative numeric key per layer.
+
 ```ts
 [{ month: "Jan", starter: 88000, team: 164000, business: 212000 }, ...]
 ```
@@ -121,6 +132,8 @@ Values that change on a date and hold: prices, rates, headcount.
 
 Use for: Price or rate changes; Headcount or seat counts; Configuration values or limits over time.
 Avoid when: The value changes continuously (a sloped line is more honest) (use line-chart).
+
+Rows with an x key (category or date) and the value in effect from that point.
 
 ```ts
 [{ date: "2025-06-01", price: 18 }, ...]
@@ -133,6 +146,8 @@ Measures in different units rebased to 100, so growth compares on one honest axi
 Use for: Comparing growth of measures in different units (revenue vs users vs headcount); Relative performance against a benchmark; Replacing a dual-axis chart.
 Avoid when: The absolute level matters more than growth (use small-multiples); A series is zero or missing at the base period.
 
+Rows with an x key and numeric keys; every series needs a non-zero value at the base period.
+
 ```ts
 [{ month: "Jan", revenue: 1.2e6, customers: 840 }, ...]
 ```
@@ -143,6 +158,8 @@ A word-sized trend for tiles, tables and inline text.
 
 Use for: Trend context inside KPI tiles and tables; Many small trends at a glance.
 Avoid when: Readers need values or axes (use line-chart).
+
+Pass numbers in `data`, oldest first. Use `null` for gaps.
 
 ```ts
 [412, 430, 428, null, 455, 471]
@@ -155,6 +172,8 @@ Columns for one measure across periods or categories, always from zero.
 Use for: One measure across periods (monthly new revenue); A handful of categories; Showing an incomplete current period honestly.
 Avoid when: Category names are long or there are many categories (use horizontal-bar-chart); You want to emphasise the trend more than each period (use line-chart).
 
+Rows with a category key and one numeric value key.
+
 ```ts
 [{ month: "Jan", newMrr: 34200 }, ...]
 ```
@@ -165,6 +184,8 @@ Ranked bars with readable labels, the default for comparing items.
 
 Use for: Ranking items (regions, products, features); Long category names; More than about eight categories.
 Avoid when: The categories are periods in time (use bar-chart); Values are positive and negative changes (use diverging-bar-chart).
+
+Rows with a label key and one numeric value key.
 
 ```ts
 [{ region: "North America", revenue: 4820000 }, ...]
@@ -177,6 +198,8 @@ Two to four measures side by side per category.
 Use for: This year vs last year by quarter; Two or three segments compared per category.
 Avoid when: More than four series (use small-multiples); The change between the two values is the story (use dumbbell-chart).
 
+Rows with a category key and one numeric key per series.
+
 ```ts
 [{ quarter: "Q1", lastYear: 2.9e6, thisYear: 3.4e6 }, ...]
 ```
@@ -187,6 +210,8 @@ Totals and their parts, with negatives stacked below zero.
 
 Use for: Totals and their composition per period; Inflows and outflows (positive and negative parts); Composition across categories (normalize).
 Avoid when: Readers need to compare middle segments precisely (use grouped-bar-chart); Many periods: the stack becomes noise (use stacked-area-chart).
+
+Rows with a category key and one numeric key per segment. Negative values stack downward.
 
 ```ts
 [{ month: "Jan", newMrr: 34000, expansion: 9100, churned: -11200 }, ...]
@@ -199,6 +224,8 @@ Positive and negative changes either side of zero, coloured by business directio
 Use for: Change by region or product; Variance by line item; Net scores (NPS change, sentiment).
 Avoid when: You need the levels as well as the variance (use variance-chart).
 
+Rows with a label key and a signed numeric key.
+
 ```ts
 [{ item: "Cloud", change: 17800 }, { item: "Travel", change: -4700 }]
 ```
@@ -209,6 +236,8 @@ Many items on one scale, optionally against a comparison, with no zero required.
 
 Use for: Rates in a narrow band (conversion by segment); Current vs prior per item; Long lists where bars would be heavy.
 Avoid when: Magnitude from zero matters (use horizontal-bar-chart).
+
+Rows with a label key, a value key and optionally a comparison key.
 
 ```ts
 [{ region: "Nordics", margin: 0.31, prior: 0.29 }, ...]
@@ -221,6 +250,8 @@ Two points in time per item, where both change and rank matter.
 Use for: Market share then vs now; Before/after for up to ~10 items.
 Avoid when: More than about 10 items (use dot-plot); More than two time points (use line-chart).
 
+Rows with a label key and two numeric keys (from, to).
+
 ```ts
 [{ vendor: "Ours", y2024: 0.142, y2026: 0.187 }, ...]
 ```
@@ -231,6 +262,8 @@ One whole in up to six parts, with the total in the middle and a value legend.
 
 Use for: One whole split into two to six parts; A share-of-total headline.
 Avoid when: More than six parts or precise comparison (use horizontal-bar-chart); Comparing composition across periods (use mix-shift-chart); Any value is negative.
+
+Rows with a label key and a non-negative value key.
 
 ```ts
 [{ source: "Organic search", visits: 48200 }, ...]
@@ -243,6 +276,8 @@ Two to five parts of one whole, with a value-and-share legend.
 Use for: Two to five parts of a single whole; When the audience expects a pie.
 Avoid when: More than five parts, or close values (use horizontal-bar-chart); You want a centre total (use donut-chart).
 
+Rows with a label key and a non-negative value key.
+
 ```ts
 [{ plan: "Team", customers: 820 }, ...]
 ```
@@ -253,6 +288,8 @@ Many parts of one whole, sized by area and optionally grouped.
 
 Use for: Spend by vendor grouped by category; Spotting the few items that dominate a total.
 Avoid when: Exact ranking matters (use horizontal-bar-chart); Values can be negative.
+
+Rows with a label key, a positive value key and an optional group key.
 
 ```ts
 [{ name: "Cloud hosting", group: "Infrastructure", value: 96000 }, ...]
@@ -265,6 +302,8 @@ A countable part-to-whole: one square is one percent.
 Use for: A single rate ("64 in 100 accounts are active"); Two to four parts of a whole for general audiences.
 Avoid when: Small differences matter; the resolution is one percent (use horizontal-bar-chart).
 
+Rows with a label key and a non-negative value key; optional total.
+
 ```ts
 [{ label: "Active weekly", value: 0.64 }, ...]
 ```
@@ -275,6 +314,8 @@ The relationship between two measures, with groups, bubbles, quadrants and a tre
 
 Use for: Two measures per item (seats vs ARR); Spotting outliers and clusters; Quadrant analysis.
 Avoid when: More than a few thousand points (use heatmap); One measure over time (use line-chart).
+
+Rows with two numeric keys; optional size, group and name keys.
 
 ```ts
 [{ account: "Acme", seats: 240, arr: 98000, segment: "Mid-market" }, ...]
@@ -287,6 +328,8 @@ The shape of one distribution, with automatic binning and a median marker.
 Use for: Deal sizes, response times, session lengths; Checking skew and long tails.
 Avoid when: Fewer than ~20 observations (use strip-plot); Comparing several groups (use box-plot).
 
+An array of numbers, or rows plus a value key.
+
 ```ts
 [14800, 22100, 9800, ...]
 ```
@@ -297,6 +340,8 @@ Every observation visible by group, with the median marked.
 
 Use for: Small and medium samples by group; Showing how few points a summary rests on.
 Avoid when: Thousands of points per group (use box-plot).
+
+Long-format rows with a group key and a numeric value key.
 
 ```ts
 [{ tier: "Priority", hours: 1.4 }, ...]
@@ -309,6 +354,8 @@ A headline number with its comparison, direction-aware colour and an optional sp
 Use for: The three to five numbers a dashboard leads with; A number that needs its comparison next to it.
 Avoid when: The trend is the message (use line-chart).
 
+Pass `label` and `value`. You can also pass a comparison value, a format and a trend array.
+
 ```ts
 { label: "ARR", value: 18420000, compare: 15960000, format: "currency" }
 ```
@@ -320,8 +367,10 @@ A responsive row of KPI tiles that wraps cleanly.
 Use for: The top of a dashboard; Summary blocks in reports.
 Avoid when: More than about six numbers (use table-chart).
 
+Pass an array of KPI tile props in `items`.
+
 ```ts
-[{ label: "ARR", value: 18.4e6, compare: 15.9e6, format: "currency" }, ...]
+items: [{ label: "ARR", value: 18.4e6, compare: 15.9e6, format: "currency" }, ...]
 ```
 
 ### Target bar chart: `<TargetBarChart />` (free), install `@chartslibraryui/target-bar-chart`
@@ -330,6 +379,8 @@ Progress against a target per item: bar, target tick and attainment in words.
 
 Use for: Sales against quota by team; Spend against budget by department; OKR progress.
 Avoid when: You need qualitative ranges as well (poor/fair/good) (use bullet-chart); Variance is signed or negative (use variance-chart).
+
+Rows with a label key, an actual key and a target key.
 
 ```ts
 [{ region: "EMEA", revenue: 2.9e6, target: 2.8e6 }, ...]
@@ -342,6 +393,8 @@ Two measures in different units: stacked panels sharing one x axis, or one panel
 Use for: Orders (bars) and average order value (line); Volume and rate on the same periods.
 Avoid when: Both measures share a unit (use line-chart); Only growth matters (use index-chart).
 
+Rows with an x key and two numeric keys.
+
 ```ts
 [{ month: "Jan", orders: 12400, aov: 54.2 }, ...]
 ```
@@ -352,6 +405,8 @@ A sortable, searchable table with inline bars, coloured deltas, sparklines and p
 
 Use for: Exact values plus visual comparison; Product or account reviews; Anything a reader will want to copy.
 Avoid when: The shape of a trend is the main message (use line-chart).
+
+Pass rows in `data` and definitions in `columns`. Column types include text, number, bar, delta and sparkline.
 
 ```ts
 [{ product: "Core", revenue: 6.2e6, growth: 0.14, trend: [4.8, 5.0, 5.3] }, ...]
@@ -364,6 +419,8 @@ One small chart per group on a shared scale, instead of a ten-colour spaghetti c
 Use for: The same metric across many regions or products; Comparing shapes across five or more series.
 Avoid when: Two or three series that need precise comparison (use line-chart).
 
+Long-format rows: facet key, x key, value key.
+
 ```ts
 [{ region: "Nordics", month: "Jan", signups: 212 }, ...]
 ```
@@ -374,6 +431,8 @@ A ranked list drawn as thin stems with a dot at each value, lighter than bars.
 
 Use for: Ranking many items with similar values; Scores or rates per team, region or product; Comparing items to a target or the average.
 Avoid when: Values are parts of a total (use stacked-bar-chart); You compare two values per item (use dumbbell-chart); Only a few items with very different sizes (use horizontal-bar-chart).
+
+Rows with a label key and one numeric value key.
 
 ```ts
 [{ team: "Support", score: 72 }, ...]
@@ -386,6 +445,8 @@ One number on a half-circle scale against a fixed limit, with an optional target
 Use for: Quota or plan attainment; Budget used against the full budget; Capacity or utilisation with a fixed maximum.
 Avoid when: You need the trend, not just today's value (use kpi-tile); Several numbers side by side (use bullet-chart); There is no natural maximum (use kpi-tile).
 
+Pass a `value`. You can set `min`, `max` and a `target`.
+
 ```ts
 <GaugeChart value={0.82} target={0.9} format="percent" caption="of Q4 quota" />
 ```
@@ -396,6 +457,8 @@ A profile of several measures on one scale, for one to three items.
 
 Use for: A product or plan profile across five to eight scores; Comparing two or three options on the same criteria; Survey or skills scores on one scale.
 Avoid when: You need exact comparisons between items (use grouped-bar-chart); Measures are in different units (use small-multiples); More than three items (use small-multiples).
+
+One row per axis with an axis-name key and one numeric key per item.
 
 ```ts
 [{ axis: "Speed", planA: 8, planB: 6 }, ...]
@@ -408,6 +471,8 @@ A total broken down two or three levels deep, drawn as rings from the centre out
 Use for: Spend by department and team; Revenue by region, country and segment; Tickets by product area and cause.
 Avoid when: Only one level (use donut-chart); Exact comparison between items matters (use horizontal-bar-chart); Many small items at one level (use treemap).
 
+One row per item at the outermost level, with one key per level and a positive numeric value; parents are summed for you.
+
 ```ts
 [{ region: "Europe", country: "Germany", revenue: 610000 }, ...]
 ```
@@ -418,6 +483,8 @@ Progress toward a few goals as concentric rings, each filled to its share of the
 
 Use for: Sales quota attainment by team; OKR or goal progress for a quarter; Onboarding or checklist completion rates.
 Avoid when: More than about six goals (use bullet-chart); One number against a limit (use gauge-chart); Comparing values, not progress (use horizontal-bar-chart).
+
+One row per ring with a label key, a value key and either a goal key per row or one max for all rows.
 
 ```ts
 [{ team: "Enterprise", bookings: 1720000, quota: 2000000 }, ...]
@@ -430,6 +497,8 @@ Events and milestones on one time axis, in lanes, with names that never overlap.
 Use for: Release history by product or platform; Project milestones and phases; Incidents, launches or campaigns over a year.
 Avoid when: Tasks with durations, owners and progress (use gantt-chart); A value that changes over time (use line-chart).
 
+One row per event with a date key and a name key; optional end-date key for spans and a lane key for rows.
+
 ```ts
 [{ name: "SSO", platform: "Web app", date: "2025-05-20" }, ...]
 ```
@@ -440,6 +509,8 @@ Two distributions back to back on one shared scale, such as headcount by age and
 
 Use for: Workforce by age group and gender; Customers by age band and plan; Any two groups across the same ordered bands.
 Avoid when: One distribution only (use histogram); Bands with no natural order (use grouped-bar-chart); Positive and negative changes (use diverging-bar-chart).
+
+One row per band (youngest first) with a label key and two numeric keys, one per side.
 
 ```ts
 [{ age: "25–29", women: 128, men: 151 }, ...]
@@ -452,6 +523,8 @@ Work remaining (or done) against the ideal pace, with the finish projected from 
 Use for: Sprint or iteration progress; Project or release scope tracking; Migration or backlog clean-up progress.
 Avoid when: Tasks with owners and dates (use gantt-chart); Money against a monthly plan (use pacing-chart).
 
+One row per day of the whole period with an x key and remaining (burndown) or completed (burnup) work; future days left empty. Optional scope key.
+
 ```ts
 [{ day: "Mon 1", remaining: 52 }, ..., { day: "Fri 12", remaining: null }]
 ```
@@ -462,6 +535,8 @@ Survey answers as diverging stacked bars centred on neutral, with a net score pe
 
 Use for: Employee engagement and pulse surveys; Customer satisfaction and NPS by product; Course or event feedback.
 Avoid when: A single question (use stacked-bar-chart); Answers are not ordered from negative to positive (use grouped-bar-chart); Only the average score matters (use dot-plot).
+
+One row per question with a label key and one numeric key per answer (counts or shares), from most negative to most positive.
 
 ```ts
 [{ question: "I understand our goals", sd: 6, d: 14, n: 31, a: 118, sa: 96 }, ...]
@@ -474,6 +549,8 @@ A grid coloured by value, sequential or diverging, with missing cells hatched.
 Use for: Channel by week vs plan; Hour by weekday activity; Item by month matrices.
 Avoid when: Readers need precise values for a few items (use table-chart).
 
+Long-format rows: row key, column key, value key.
+
 ```ts
 [{ channel: "Search", week: "W1", delta: 1.4 }, ...]
 ```
@@ -484,6 +561,8 @@ Median, quartiles, whiskers and every outlier per group, with n printed.
 
 Use for: Comparing distributions across groups; Response times by tier.
 Avoid when: Fewer than ~5 values per group (use strip-plot).
+
+Long-format rows with a group key and a numeric value key.
 
 ```ts
 [{ tier: "Standard", hours: 4.2 }, ...]
@@ -496,6 +575,8 @@ The shape of a distribution per group, with median and middle half inside; shows
 Use for: Deal cycle or delivery time by segment; Response times by channel or team; Any spread where two peaks or a long tail matter.
 Avoid when: Only the median and spread matter (use box-plot); Fewer than about 20 values per group (use strip-plot); One group (use histogram).
 
+One row per observation (long format) with a group key and a numeric value key.
+
 ```ts
 [{ segment: "SMB", days: 21 }, { segment: "Enterprise", days: 138 }, ...]
 ```
@@ -506,6 +587,8 @@ How strongly each pair of metrics moves together, from -1 to +1, computed from y
 
 Use for: Which account metrics move together; Checking drivers before a forecast or model; Survey items that measure the same thing.
 Avoid when: One relationship in detail (use scatter-chart); Values per category and period (use heatmap).
+
+One row per observation with a numeric key per metric. Pass the keys to compare in `columns`.
 
 ```ts
 [{ seats: 24, logins: 7.5, tickets: 3, nps: 8 }, ...]
@@ -518,6 +601,8 @@ Actual vs predicted classes for a classifier, with recall per row, precision per
 Use for: Evaluating a classification or AI model; Ticket, document or intent routing quality; Fraud or spam detection results.
 Avoid when: Choosing a score cut-off (use roc-curve); Model accuracy over time (use line-chart).
 
+Rows with an actual and a predicted class, either one per prediction or one per pair with a count.
+
 ```ts
 [{ actual: "Bug", predicted: "Feature request", count: 64 }, ...]
 ```
@@ -528,6 +613,8 @@ Status-page bars per service per day, operational, degraded or down, with uptime
 
 Use for: Status pages and service health dashboards; SLO reporting per service; Incident history for a customer report.
 Avoid when: Response time or error rate as a number (use line-chart); Whether a process change worked (use control-chart).
+
+One row per service per period (day) with an uptime share (0 to 1) or a status word.
 
 ```ts
 [{ service: "API", day: "Sep 2", uptime: 0.9998 }, ...]
@@ -540,6 +627,8 @@ A bridge from one total to another, with computed subtotals that always close.
 Use for: Plan to actual bridges; Revenue to operating income walks; Last year to this year by driver.
 Avoid when: The steps happen over time rather than as drivers (use variance-trend-chart); Totals dwarf the steps so they become invisible; split the bridge or show steps only.
 
+Pass the steps in order. Each step or total needs a numeric `value`. A subtotal can leave the value empty because it uses the running balance.
+
 ```ts
 [{ label: "Plan", value: 8.2e6, kind: "total" }, { label: "Volume", value: 640000 }, { label: "Actual", kind: "subtotal" }]
 ```
@@ -550,6 +639,8 @@ Actual vs plan per line item: levels and variance side by side, coloured by busi
 
 Use for: Budget vs actual by cost centre; Revenue and cost lines vs plan; Monthly business reviews.
 Avoid when: The question is what drove one total (use waterfall-chart).
+
+Rows need a label, an actual and a plan. The favorable direction can vary by row. Set a missing actual or plan to `null`. The chart skips the missing actual bar or plan marker, leaves the variance blank and shows a note.
 
 ```ts
 [{ category: "Travel", amount: 22100, budget: 30000 }, ...]
@@ -562,6 +653,8 @@ Variance to plan by period, split into drivers either side of zero with the net 
 Use for: Monthly variance to plan by driver (volume, price, mix, FX); Seeing whether a miss is persistent or one-off.
 Avoid when: One period only (use waterfall-chart).
 
+Rows need an x key and one signed key per driver. Use `null` for a missing driver. Its segment is left blank, and the net line has a gap for that period.
+
 ```ts
 [{ month: "Jan", volume: 82000, price: 14000, mix: -21000, fx: -6000 }, ...]
 ```
@@ -572,6 +665,8 @@ KPIs against targets and qualitative ranges: the compact replacement for gauges.
 
 Use for: Several KPIs against targets on one panel; Attainment with poor/fair/good ranges.
 Avoid when: No targets or ranges exist (use kpi-row).
+
+An array of { label, actual, target, bands, format }.
 
 ```ts
 [{ label: "New ARR", actual: 2.64e6, target: 3e6, bands: [2.1e6, 2.7e6, 3.3e6], format: "currency" }]
@@ -584,6 +679,8 @@ Valuation or scenario ranges by method against reference prices.
 Use for: Valuation summaries; Scenario ranges for a forecast; Price ranges by method.
 Avoid when: You have a full distribution, not a range (use box-plot).
 
+Rows with a label key and low/high numeric keys.
+
 ```ts
 [{ method: "DCF", low: 455, high: 590 }, ...]
 ```
@@ -594,6 +691,8 @@ How concentrated a total is: sorted shares and the cumulative curve on one axis.
 
 Use for: Ticket causes, defect types, revenue concentration; Deciding what to fix first.
 Avoid when: Categories have a natural order (use bar-chart).
+
+Rows with a category key and a non-negative value key.
 
 ```ts
 [{ cause: "Login & SSO", tickets: 1240 }, ...]
@@ -606,6 +705,8 @@ Actuals solid, forecast dashed from the last actual, plan line and uncertainty b
 Use for: Revenue or demand forecasts against plan; Latest estimate reviews; Any chart where forecast and actual share a line.
 Avoid when: Uncertainty is the main message (use fan-chart); Month-to-date pacing (use pacing-chart).
 
+Rows need an x key, actuals and a forecast. Plan and forecast bands are optional. Use `null` for future actuals. Missing actuals within the observed period show as gaps with a note.
+
 ```ts
 [{ month: "Aug", actual: 2.31e6, forecast: null, plan: 2.23e6 }, { month: "Sep", actual: null, forecast: 2.40e6, plan: 2.29e6 }]
 ```
@@ -616,6 +717,8 @@ A forecast with nested uncertainty intervals that widen with the horizon.
 
 Use for: Forecasts where uncertainty matters; Scenario communication to executives.
 Avoid when: You don't have real interval estimates; don't draw invented bands.
+
+Rows need actual, forecast and lower and upper values for one or two intervals. Use `null` for future actuals. A missing bound leaves a gap in its band.
 
 ```ts
 [{ month: "Mar", actual: null, forecast: 1260, p10: 1190, p90: 1330, p25: 1225, p75: 1295 }]
@@ -628,6 +731,8 @@ Cumulative month-to-date actual against plan with a run-rate projection.
 Use for: Will we land the month?; Bookings or spend pacing against plan.
 Avoid when: Values aren't cumulative (use actual-vs-forecast-chart).
 
+One row per day of the period with cumulative actual (null in the future) and cumulative plan.
+
 ```ts
 [{ day: "1", actual: 74000, plan: 80000 }, ...]
 ```
@@ -638,6 +743,8 @@ Retention by cohort with incomplete cohorts left blank and a size-weighted avera
 
 Use for: Customer or logo retention; Revenue retention (values above 100% allowed); Payback curves by cohort.
 Avoid when: You only have one cohort (use line-chart).
+
+An array of cohorts: { cohort, size, values[] } where values are fractions of the starting cohort.
 
 ```ts
 [{ cohort: "Jan ’26", size: 340, values: [1, 0.78, 0.72, null] }]
@@ -650,6 +757,8 @@ A year of daily values as weeks × weekdays.
 Use for: Daily active users; Deploys, incidents or sales per day.
 Avoid when: Exact day-to-day values matter (use line-chart).
 
+Rows with a date key and a numeric value key.
+
 ```ts
 [{ date: "2026-03-14", value: 5210 }, ...]
 ```
@@ -660,6 +769,8 @@ Stacked layers on a moving baseline, to show how a mix shifts over many periods.
 
 Use for: Traffic or revenue mix over many weeks; Which sources grow, shrink or appear; Storytelling on a landing page or report.
 Avoid when: Readers need the total or exact values over time (use stacked-area-chart); Few periods and the mix change is the story (use mix-shift-chart).
+
+Rows with an x key (often a date) and one non-negative numeric key per layer.
 
 ```ts
 [{ week: "2026-01-05", search: 41200, ai: 1800, social: 14100 }, ...]
@@ -672,6 +783,8 @@ OHLC prices with volume, moving averages, Bollinger bands, RSI or MACD, and even
 Use for: Daily or weekly prices; Trading or pricing dashboards; Technical analysis (moving averages, RSI, MACD).
 Avoid when: Only the close matters (use line-chart).
 
+Rows need an x key and open, high, low and close values. Volume is optional. The chart skips rows with a missing price and shows a note.
+
 ```ts
 [{ date: "2026-03-02", open: 142.1, high: 144.0, low: 141.2, close: 143.5, volume: 1.8e6 }]
 ```
@@ -682,6 +795,8 @@ Before and after per item with the change printed and coloured by direction.
 
 Use for: Conversion before and after a change; Prior vs current per segment.
 Avoid when: The level matters more than the change (use dot-plot).
+
+Rows with a label key and from/to numeric keys.
 
 ```ts
 [{ segment: "Starter", before: 0.031, after: 0.042 }]
@@ -694,6 +809,8 @@ Nested stages with step and overall conversion printed.
 Use for: Signup to paid conversion; Sales pipeline stages.
 Avoid when: Stages aren't nested (a later stage can be larger) (use bar-chart).
 
+Rows in stage order with a stage key and a count key.
+
 ```ts
 [{ stage: "Visited pricing", value: 48200 }, ...]
 ```
@@ -704,6 +821,8 @@ Conserved flows between stages, with cycle checks and in/out balance warnings.
 
 Use for: Revenue to costs and profit; Budget allocation; Traffic to outcomes.
 Avoid when: Flows aren't conserved or are cyclical (use funnel-chart); Many small flows; it becomes a hairball.
+
+An array of links: { source, target, value }.
 
 ```ts
 [{ source: "Revenue", target: "Gross profit", value: 9.2 }, ...]
@@ -716,6 +835,8 @@ Avoid when: Flows aren't conserved or are cyclical (use funnel-chart); Many smal
 Use for: Revenue mix by plan across years; Channel mix shift.
 Avoid when: Many periods (use stacked-area-chart).
 
+Rows with a period key and one non-negative key per part.
+
 ```ts
 [{ period: "2024", starter: 0.24, team: 0.35, business: 0.27, enterprise: 0.14 }]
 ```
@@ -726,6 +847,8 @@ KPIs, cumulative spend vs budget and variance by category in one block.
 
 Use for: Monthly budget reviews; Department spend dashboards.
 Avoid when: You need a different layout; compose the charts directly.
+
+Pass monthly and category rows with actual and budget values. The year-to-date comparison stops at the first month with a missing actual or budget. The board shows a note if that gap falls within the actuals to date. Set actuals for future months to `null`.
 
 ```ts
 monthly: [{ month: "Jan", actual: 312000, budget: 300000 }], categories: [{ category: "Travel", actual: 22100, budget: 30000 }]
@@ -738,6 +861,8 @@ ARR, NRR, churn tiles; MRR vs plan; MRR movements; cohort retention.
 Use for: Board and investor updates; Internal SaaS dashboards.
 Avoid when: You need a different layout; compose the charts directly.
 
+KPI tile props, monthly MRR rows with movement keys, and cohorts.
+
 ```ts
 monthly: [{ month: "Jan ’25", mrr: 438000, plan: 423000, newMrr: 26000, expansion: 9000, churned: -11000 }]
 ```
@@ -748,6 +873,8 @@ A generic income statement table with variances plus a walk to the bottom line.
 
 Use for: Monthly or quarterly financial reviews; Board pack income statement pages.
 Avoid when: Detailed account-level P&L with hundreds of lines; use a real table component.
+
+Pass statement rows in `lines`. Each row has a label in `line` and a value in `actual`. Plan and prior values are optional. Missing values show as dashes in the table. Percentage comparisons also show a dash when the comparison value is zero.
 
 ```ts
 [{ line: "Revenue", actual: 12.4e6, plan: 12e6, prior: 10.3e6, favorable: "up" }, ...]
@@ -760,6 +887,8 @@ How a ranking changes over time: one line per item, position is rank.
 Use for: Top products or customers by revenue each quarter; Channel or region league tables over time; Feature usage rank month by month.
 Avoid when: The size of the gaps matters more than the order (use line-chart); Only two periods (use slope-chart).
 
+One row per period with a period key and one numeric key per item; ranks are computed for you.
+
 ```ts
 [{ quarter: "Q1", north: 4.2, south: 3.9, west: 5.1 }, ...]
 ```
@@ -770,6 +899,8 @@ Two levels of share: column width by group size, segments by mix inside each gro
 
 Use for: Market map: region × customer segment; Revenue by product × channel; Pipeline by stage × deal size.
 Avoid when: Groups are about the same size (use stacked-bar-chart); You need trends over time (use stacked-area-chart); More than six segments (use treemap).
+
+One row per column with a label key and one numeric key per segment.
 
 ```ts
 [{ region: "North America", enterprise: 42, midMarket: 28, smb: 15 }, ...]
@@ -782,6 +913,8 @@ A project plan on a timeline, with progress, milestones and a today line.
 Use for: Project plans and launch roadmaps; Month-end close or audit timelines; Team workstreams side by side.
 Avoid when: You track amounts over time, not tasks (use line-chart); Hundreds of tasks: use a project tool (use table-chart).
 
+One row per task with a name, a start date, an end date, and optional group and progress keys.
+
 ```ts
 [{ task: "Close books", start: "2026-12-01", end: "2026-12-05", team: "Finance", done: 0.4 }, ...]
 ```
@@ -792,6 +925,8 @@ The shape of a distribution for several groups, stacked to compare at a glance.
 
 Use for: Deal size or order value by region; Response or delivery times by team; Salary or price bands by level.
 Avoid when: Only the summary matters (median and spread) (use box-plot); A single group (use histogram); Fewer than about 20 values per group (use strip-plot).
+
+One row per observation (long format) with a group key and a numeric value key.
 
 ```ts
 [{ region: "EMEA", days: 34 }, { region: "EMEA", days: 41 }, ...]
@@ -804,6 +939,8 @@ One retention curve per signup cohort, newest in colour, with the size-weighted 
 Use for: Customer or user retention by signup month; Revenue retention by cohort; Comparing cohorts before and after a product change.
 Avoid when: Exact values for every cohort and month (use cohort-heatmap); One retention number over time (use line-chart).
 
+One row per cohort (oldest first) with a cohort name, an optional starting size and an array of retention values by period.
+
 ```ts
 [{ cohort: "Jan ’25", size: 320, values: [1, 0.78, 0.72, null] }, ...]
 ```
@@ -814,6 +951,8 @@ Cash to date and its projection, with the months of runway left and the month ca
 
 Use for: Startup cash runway for the board; Scenario planning: current burn vs a cost plan; Non-profit or project funding left.
 Avoid when: Where the cash went (use waterfall-chart); Spend against a budget (use variance-chart).
+
+Pass one row per month with a label and the month-end cash balance. Use `null` for missing and future actuals. An optional projection key supplies planned balances.
 
 ```ts
 [{ month: "Jan ’26", cash: 2290000 }, ..., { month: "Dec ’26", cash: null }]
@@ -826,6 +965,8 @@ Revenue against total cost by volume, with the break-even point and the loss and
 Use for: Pricing and unit economics decisions; How many seats, orders or units cover fixed costs; Explaining operating leverage to a board or team.
 Avoid when: Actual profit over time (use line-chart); The steps from revenue to profit (use waterfall-chart).
 
+Three numbers: fixed cost for the period, variable cost per unit and price per unit. Optional current volume and axis maximum.
+
 ```ts
 { fixedCost: 84000, unitCost: 18, price: 49, current: 3150 }
 ```
@@ -836,6 +977,8 @@ A process over time against its own natural limits, marking the points that are 
 
 Use for: Response or resolution times by week; Defect, error or incident rates; Judging whether a process change really worked.
 Avoid when: Comparing to a plan or target (use actual-vs-forecast-chart); Several series compared to each other (use line-chart).
+
+One row per measurement in time order with an x key and a numeric value key.
 
 ```ts
 [{ week: "W1", hours: 7.8 }, { week: "W2", hours: 8.4 }, ...]
@@ -848,6 +991,8 @@ How dependent a total is on its biggest items: top 10% of customers = X% of reve
 Use for: Customer revenue concentration for investors and lenders; Product or SKU concentration of sales; Usage or support load concentrated in a few accounts.
 Avoid when: Fewer than about 10 items (use pareto-chart); Comparing named items (use horizontal-bar-chart).
 
+One row per item with a label key and a non-negative numeric value key; the chart sorts them.
+
 ```ts
 [{ customer: "Account 001", arr: 48200 }, ...]
 ```
@@ -858,6 +1003,8 @@ How well a model separates positives from negatives at every cut-off, with AUC, 
 
 Use for: Comparing churn, fraud or lead-scoring models; Choosing a score cut-off; Reporting AI or ML model quality.
 Avoid when: The mistakes at one cut-off (use confusion-matrix); Model metrics over time (use line-chart).
+
+One row per scored item with a score key and a true-label key; optional model key to compare models.
 
 ```ts
 [{ model: "New model", score: 0.83, churned: true }, ...]
@@ -870,6 +1017,8 @@ Items in each workflow state over time, stacked; shows WIP growth and the time f
 Use for: Sprint and kanban flow reviews; Finding the bottleneck stage; Support or operations queues over time.
 Avoid when: Progress toward a sprint goal (use burndown-chart); Conversion between steps (use funnel-chart).
 
+One row per period in time order with a period key and the count of items in each state; the last state is cumulative done.
+
 ```ts
 [{ day: "Oct 12", todo: 32, doing: 5, review: 6, done: 8 }, ...]
 ```
@@ -881,6 +1030,8 @@ Flows between groups around a circle: who exchanges how much with whom, both way
 Use for: Intercompany transactions between entities; Customers switching between plans or brands; Transfers or migration between regions or teams.
 Avoid when: Flows go one way, from sources to destinations (use sankey-chart); More than about 12 groups (use heatmap); Exact values matter more than the pattern (use table-chart).
 
+One row per flow with a from key, a to key and a value of zero or more. Both directions can be separate rows.
+
 ```ts
 [{ from: "Basic", to: "Pro", customers: 420 }, { from: "Pro", to: "Basic", customers: 130 }, ...]
 ```
@@ -891,6 +1042,8 @@ A hierarchy from id and parent columns: reporting lines, teams or legal entities
 
 Use for: Reporting lines and team structure; Legal entity and subsidiary structure; Budget or headcount by team in a hierarchy.
 Avoid when: Comparing the sizes of the parts (use treemap); Shares of a total by level (use sunburst-chart); Hundreds of people at once (use table-chart).
+
+One row per entry with a unique id and the id of its parent (empty at the top); optional name, title and value keys.
 
 ```ts
 [{ id: "ceo", parent: "", name: "Maya Chen", role: "CEO" }, { id: "cfo", parent: "ceo", name: "Tom Ruiz", role: "CFO" }, ...]

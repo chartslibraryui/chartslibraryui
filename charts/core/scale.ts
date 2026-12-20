@@ -1,6 +1,6 @@
 /** Minimal scales: linear, band, point and UTC time. Pure functions, no dependencies. */
 import type { DateGrain } from "./format";
-// core/scale.ts · ChartslibraryUI 1.12.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/scale.ts · ChartslibraryUI 1.12.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 export interface LinearScale {
   (value: number): number;
@@ -262,10 +262,10 @@ const INTERVALS: TimeInterval[] = [
 ];
 
 /** Calendar-aligned UTC ticks between min and max (ms). */
-export function timeTicks(min: number, max: number, count = 6): { ticks: number[]; grain: DateGrain } {
-  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return { ticks: [min], grain: "day" };
+export function timeTicks(min: number, max: number, count = 6, grain?: DateGrain): { ticks: number[]; grain: DateGrain } {
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return { ticks: [min], grain: grain ?? "day" };
   const target = (max - min) / Math.max(1, count);
-  const interval = INTERVALS.find((i) => i.ms >= target) ?? INTERVALS[INTERVALS.length - 1];
+  const interval = INTERVALS.find((i) => grain ? i.grain === grain : i.ms >= target) ?? INTERVALS[INTERVALS.length - 1];
   const ticks: number[] = [];
   const start = new Date(min);
   let cursor: Date;
@@ -283,6 +283,26 @@ export function timeTicks(min: number, max: number, count = 6): { ticks: number[
     const y = Math.floor(start.getUTCFullYear() / interval.step) * interval.step;
     cursor = new Date(Date.UTC(y, 0, 1));
   }
+  if (grain) {
+    // Count calendar intervals without walking the full range. The plot thins labels that collide.
+    const end = new Date(max);
+    const yearSpan = end.getUTCFullYear() - cursor.getUTCFullYear();
+    const monthSpan = yearSpan * 12 + end.getUTCMonth() - cursor.getUTCMonth();
+    const span = interval.unit === "day" ? (max - cursor.getTime()) / DAY : interval.unit === "month" ? monthSpan : yearSpan;
+    const last = Math.floor(span / interval.step);
+    // Bound the SVG work for very long ranges and retain a label in the first and last interval.
+    const stride = Math.max(1, Math.ceil(last / 499));
+    ticks.push(min);
+    for (let i = stride; i < last; i += stride) {
+      const offset = i * interval.step;
+      if (interval.unit === "day") ticks.push(cursor.getTime() + offset * DAY);
+      else if (interval.unit === "month") ticks.push(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + offset, 1));
+      else ticks.push(Date.UTC(cursor.getUTCFullYear() + offset, 0, 1));
+    }
+    if (last > 0) ticks.push(max);
+    return { ticks, grain };
+  }
+
   let guard = 0;
   while (cursor.getTime() <= max && guard++ < 500) {
     if (cursor.getTime() >= min) ticks.push(cursor.getTime());

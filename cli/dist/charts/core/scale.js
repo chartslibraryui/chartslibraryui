@@ -203,11 +203,11 @@ const INTERVALS = [
     { grain: "year", ms: 1826 * DAY, step: 5, unit: "year" },
     { grain: "year", ms: 3652 * DAY, step: 10, unit: "year" },
 ];
-export function timeTicks(min, max, count = 6) {
+export function timeTicks(min, max, count = 6, grain) {
     if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min)
-        return { ticks: [min], grain: "day" };
+        return { ticks: [min], grain: grain ?? "day" };
     const target = (max - min) / Math.max(1, count);
-    const interval = INTERVALS.find((i) => i.ms >= target) ?? INTERVALS[INTERVALS.length - 1];
+    const interval = INTERVALS.find((i) => grain ? i.grain === grain : i.ms >= target) ?? INTERVALS[INTERVALS.length - 1];
     const ticks = [];
     const start = new Date(min);
     let cursor;
@@ -225,6 +225,27 @@ export function timeTicks(min, max, count = 6) {
     else {
         const y = Math.floor(start.getUTCFullYear() / interval.step) * interval.step;
         cursor = new Date(Date.UTC(y, 0, 1));
+    }
+    if (grain) {
+        const end = new Date(max);
+        const yearSpan = end.getUTCFullYear() - cursor.getUTCFullYear();
+        const monthSpan = yearSpan * 12 + end.getUTCMonth() - cursor.getUTCMonth();
+        const span = interval.unit === "day" ? (max - cursor.getTime()) / DAY : interval.unit === "month" ? monthSpan : yearSpan;
+        const last = Math.floor(span / interval.step);
+        const stride = Math.max(1, Math.ceil(last / 499));
+        ticks.push(min);
+        for (let i = stride; i < last; i += stride) {
+            const offset = i * interval.step;
+            if (interval.unit === "day")
+                ticks.push(cursor.getTime() + offset * DAY);
+            else if (interval.unit === "month")
+                ticks.push(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + offset, 1));
+            else
+                ticks.push(Date.UTC(cursor.getUTCFullYear() + offset, 0, 1));
+        }
+        if (last > 0)
+            ticks.push(max);
+        return { ticks, grain };
     }
     let guard = 0;
     while (cursor.getTime() <= max && guard++ < 500) {
