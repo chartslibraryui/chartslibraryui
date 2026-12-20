@@ -1,5 +1,5 @@
 "use client";
-// core/frame.tsx · ChartslibraryUI 1.12.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/frame.tsx · ChartslibraryUI 1.12.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import {
   Component,
