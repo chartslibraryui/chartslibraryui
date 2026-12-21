@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" data-mode="dark">
+<style>
+:root{--clui-surface:#191919;--clui-ink:#efefef;--clui-ink-2:#a6a6a6;--clui-s1:#338ced;--clui-s2:#e76624;--clui-s3:#00a888;--clui-s4:#d28e05;--clui-s5:#e24d8b;--clui-s1-ink:#0b0b0b;--clui-s2-ink:#0b0b0b;--clui-s3-ink:#0b0b0b;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-annot{font-size:11px;fill:var(--clui-ink-2)}
+.clui-label{font-size:11px;fill:var(--clui-ink);font-variant-numeric:tabular-nums}
+.clui-label-strong{font-size:11.5px;font-weight:600;fill:var(--clui-ink)}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="340" role="group" aria-roledescription="chart" aria-label="Sunburst chart. Use arrow keys to read segments." tabindex="0">
+<path d="M360,58.8A111.2,111.2 0 0 1 407.1,270.7L383.9,221.1A56.4,56.4 0 0 0 360,113.6Z" class="clui-mark" style="fill:var(--clui-s1);fill-opacity:1;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M360,4A166,166 0 0 1 518.7,218.5L466.4,202.5A111.2,111.2 0 0 0 360,58.8Z" class="clui-mark" style="fill:var(--clui-s1);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M518.7,218.5A166,166 0 0 1 463.2,300L429.2,257.1A111.2,111.2 0 0 0 466.4,202.5Z" class="clui-mark" style="fill:var(--clui-s1);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M463.2,300A166,166 0 0 1 430.4,320.4L407.1,270.7A111.2,111.2 0 0 0 429.2,257.1Z" class="clui-mark" style="fill:var(--clui-s1);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M407.1,270.7A111.2,111.2 0 0 1 265.2,228.1L311.9,199.5A56.4,56.4 0 0 0 383.9,221.1Z" class="clui-mark" style="fill:var(--clui-s2);fill-opacity:1;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M430.4,320.4A166,166 0 0 1 310.7,328.5L327,276.2A111.2,111.2 0 0 0 407.1,270.7Z" class="clui-mark" style="fill:var(--clui-s2);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M310.7,328.5A166,166 0 0 1 251.8,295.9L287.5,254.3A111.2,111.2 0 0 0 327,276.2Z" class="clui-mark" style="fill:var(--clui-s2);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M251.8,295.9A166,166 0 0 1 218.4,256.7L265.2,228.1A111.2,111.2 0 0 0 287.5,254.3Z" class="clui-mark" style="fill:var(--clui-s2);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M265.2,228.1A111.2,111.2 0 0 1 278.9,93.9L318.8,131.4A56.4,56.4 0 0 0 311.9,199.5Z" class="clui-mark" style="fill:var(--clui-s3);fill-opacity:1;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M218.4,256.7A166,166 0 0 1 201.7,119.9L254,136.5A111.2,111.2 0 0 0 265.2,228.1Z" class="clui-mark" style="fill:var(--clui-s3);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M201.7,119.9A166,166 0 0 1 221,79.2L266.9,109.2A111.2,111.2 0 0 0 254,136.5Z" class="clui-mark" style="fill:var(--clui-s3);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M221,79.2A166,166 0 0 1 239,56.4L278.9,93.9A111.2,111.2 0 0 0 266.9,109.2Z" class="clui-mark" style="fill:var(--clui-s3);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M278.9,93.9A111.2,111.2 0 0 1 321.8,65.5L340.6,117A56.4,56.4 0 0 0 318.8,131.4Z" class="clui-mark" style="fill:var(--clui-s4);fill-opacity:1;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M239,56.4A166,166 0 0 1 271.2,29.7L300.5,76A111.2,111.2 0 0 0 278.9,93.9Z" class="clui-mark" style="fill:var(--clui-s4);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M271.2,29.7A166,166 0 0 1 303.1,14.1L321.8,65.5A111.2,111.2 0 0 0 300.5,76Z" class="clui-mark" style="fill:var(--clui-s4);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M321.8,65.5A111.2,111.2 0 0 1 360,58.8L360,113.6A56.4,56.4 0 0 0 340.6,117Z" class="clui-mark" style="fill:var(--clui-s5);fill-opacity:1;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M303.1,14.1A166,166 0 0 1 327.9,7.1L338.5,60.9A111.2,111.2 0 0 0 321.8,65.5Z" class="clui-mark" style="fill:var(--clui-s5);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M327.9,7.1A166,166 0 0 1 347.1,4.5L351.4,59.1A111.2,111.2 0 0 0 338.5,60.9Z" class="clui-mark" style="fill:var(--clui-s5);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<path d="M347.1,4.5A166,166 0 0 1 360,4L360,58.8A111.2,111.2 0 0 0 351.4,59.1Z" class="clui-mark" style="fill:var(--clui-s5);fill-opacity:0.62;stroke:var(--clui-surface)" stroke-width="1.5">
+</path>
+<text x="441.83062038985224" y="151.80059158621106" dy="0.32em" text-anchor="middle" transform="rotate(77.5 441.83062038985224 151.80059158621106)" class="clui-label" aria-hidden="true" style="fill:var(--clui-s1-ink);pointer-events:none">Infrastructure</text>
+<text x="471.42037186179795" y="87.54860320056022" dy="0.32em" text-anchor="middle" transform="rotate(53.5 471.42037186179795 87.54860320056022)" class="clui-label" aria-hidden="true" style="fill:var(--clui-ink);pointer-events:none">Cloud hosting</text>
+<text x="474.5430354940797" y="248.05526964787197" dy="0.32em" text-anchor="middle" transform="rotate(-55.7 474.5430354940797 248.05526964787197)" class="clui-label" aria-hidden="true" style="fill:var(--clui-ink);pointer-events:none">Monitoring</text>
+<text x="335.8849705320119" y="250.2865758004292" dy="0.32em" text-anchor="middle" class="clui-label" aria-hidden="true" style="fill:var(--clui-s2-ink);pointer-events:none">Go-to-market</text>
+<text x="369.4298411703928" y="308.28886504524206" dy="0.32em" text-anchor="middle" class="clui-label" aria-hidden="true" style="fill:var(--clui-ink);pointer-events:none">CRM</text>
+<text x="276.60678254234165" y="161.4536451009972" dy="0.32em" text-anchor="middle" class="clui-label" aria-hidden="true" style="fill:var(--clui-s3-ink);pointer-events:none">Data</text>
+<text x="222.41316169573733" y="186.81053316931627" dy="0.32em" text-anchor="middle" transform="rotate(83.0 222.41316169573733 186.81053316931627)" class="clui-label" aria-hidden="true" style="fill:var(--clui-ink);pointer-events:none">Data warehouse</text>
+<g aria-hidden="true" style="pointer-events:none">
+<text x="360" y="166" text-anchor="middle" class="clui-label-strong" style="font-size:19.189600000000002px">$323K</text>
+<text x="360" y="184" text-anchor="middle" class="clui-annot">Total</text>
+</g>
+</svg>
+</svg>

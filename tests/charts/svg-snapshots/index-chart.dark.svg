@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="280" data-mode="dark">
+<style>
+:root{--clui-surface:#191919;--clui-ink:#efefef;--clui-ink-2:#a6a6a6;--clui-grid:#2b2b2b;--clui-s1:#338ced;--clui-s2:#e76624;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+.clui-annot{font-size:11px;fill:var(--clui-ink-2)}
+.clui-label{font-size:11px;fill:var(--clui-ink);font-variant-numeric:tabular-nums}
+.clui-halo{paint-order:stroke;stroke:var(--clui-surface);stroke-width:3px;stroke-linejoin:round}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="280" role="group" aria-roledescription="chart" aria-label="Chart. Use arrow keys to read values." tabindex="0">
+<g class="clui-axis" aria-hidden="true">
+<g>
+<line x1="27" x2="648.63" y1="256.5" y2="256.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="256.5" dy="0.32em" text-anchor="end" class="clui-tick">100</text>
+</g>
+<g>
+<line x1="27" x2="648.63" y1="221.5" y2="221.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="221.5" dy="0.32em" text-anchor="end" class="clui-tick">110</text>
+</g>
+<g>
+<line x1="27" x2="648.63" y1="185.5" y2="185.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="185.5" dy="0.32em" text-anchor="end" class="clui-tick">120</text>
+</g>
+<g>
+<line x1="27" x2="648.63" y1="150.5" y2="150.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="150.5" dy="0.32em" text-anchor="end" class="clui-tick">130</text>
+</g>
+<g>
+<line x1="27" x2="648.63" y1="114.5" y2="114.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="114.5" dy="0.32em" text-anchor="end" class="clui-tick">140</text>
+</g>
+<g>
+<line x1="27" x2="648.63" y1="79.5" y2="79.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="79.5" dy="0.32em" text-anchor="end" class="clui-tick">150</text>
+</g>
+<g>
+<line x1="27" x2="648.63" y1="43.5" y2="43.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="43.5" dy="0.32em" text-anchor="end" class="clui-tick">160</text>
+</g>
+<g>
+<line x1="27" x2="648.63" y1="8.5" y2="8.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="8.5" dy="0.32em" text-anchor="end" class="clui-tick">170</text>
+</g>
+</g>
+<g class="clui-axis" aria-hidden="true">
+<g>
+<text x="51" y="273" text-anchor="middle" class="clui-tick">Jan ’25</text>
+</g>
+<g>
+<text x="155.29636363636365" y="273" text-anchor="middle" class="clui-tick">Mar ’25</text>
+</g>
+<g>
+<text x="259.5927272727273" y="273" text-anchor="middle" class="clui-tick">May ’25</text>
+</g>
+<g>
+<text x="363.8890909090909" y="273" text-anchor="middle" class="clui-tick">Jul ’25</text>
+</g>
+<g>
+<text x="468.18545454545455" y="273" text-anchor="middle" class="clui-tick">Sep ’25</text>
+</g>
+<g>
+<text x="624.63" y="273" text-anchor="middle" class="clui-tick">Dec ’25</text>
+</g>
+</g>
+<g aria-hidden="true">
+<line x1="27" x2="648.63" y1="256" y2="256" style="stroke:var(--clui-ink-2)" stroke-dasharray="4 3">
+</line>
+<text x="648.63" y="251" text-anchor="end" class="clui-annot clui-halo">Base = 100</text>
+</g>
+<g class="clui-mark">
+<path d="M51,256L103.1,238.5L155.3,221.6L207.4,201.1L259.6,181.4L311.7,161L363.9,140.7L416,118.2L468.2,97.7L520.3,76L572.5,54.8L624.6,30.8" style="stroke:var(--clui-s1)" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">
+</path>
+<circle cx="51" cy="256" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="103.14818181818183" cy="238.542792571416" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="155.29636363636365" cy="221.64641224492794" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="207.44454545454545" cy="201.06323349012132" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="259.5927272727273" cy="181.40132060140292" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="311.7409090909091" cy="161.02590378155685" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="363.8890909090909" cy="140.6955960248338" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="416.03727272727275" cy="118.22434273373656" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="468.18545454545455" cy="97.703188940724" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="520.3336363636363" cy="76.03869389394129" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="572.4818181818182" cy="54.789722717079485" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="624.63" cy="30.82466545102588" r="3.5" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+</g>
+<g class="clui-mark">
+<path d="M51,256L103.1,256L155.3,256L207.4,241L259.6,231.1L311.7,231.1L363.9,206.1L416,206.1L468.2,196.1L520.3,181.2L572.5,181.2L624.6,181.2" style="stroke:var(--clui-s2)" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">
+</path>
+<circle cx="51" cy="256" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="103.14818181818183" cy="256" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="155.29636363636365" cy="256" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="207.44454545454545" cy="241.03018108651915" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="259.5927272727273" cy="231.05030181086522" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="311.7409090909091" cy="231.05030181086522" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="363.8890909090909" cy="206.1006036217304" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="416.03727272727275" cy="206.1006036217304" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="468.18545454545455" cy="196.12072434607646" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="520.3336363636363" cy="181.1509054325956" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="572.4818181818182" cy="181.1509054325956" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="624.63" cy="181.1509054325956" r="3.5" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+</g>
+<g>
+<text x="632.63" y="30.82466545102588" dy="0.32em" class="clui-label clui-halo">MRR</text>
+</g>
+<g>
+<text x="632.63" y="181.1509054325956" dy="0.32em" class="clui-label clui-halo">Headcount</text>
+</g>
+<rect x="27" y="0" width="621.63" height="256" fill="transparent">
+</rect>
+</svg>
+</svg>

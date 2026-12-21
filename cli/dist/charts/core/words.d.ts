@@ -68,6 +68,7 @@ export interface ChartSelectEvent<T = Row> {
     index: number;
     label?: string;
     row?: T;
+    details?: Row;
 }
 export declare function ChartWordsProvider({ words, children }: {
     words: Partial<ChartWords>;

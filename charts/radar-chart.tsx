@@ -3,7 +3,7 @@
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, type FrameProps, type LegendItem } from "./core/frame";
@@ -41,7 +41,11 @@ export function RadarChart({ data, axis, series, format: formatIn, max: maxProp,
     const shown = series.slice(0, 3);
     const issues: Issue[] = [];
     if (!Array.isArray(data) || data.length < 3) return { axes: [] as string[], values: [] as (number | null)[][], issues: [{ level: "error", message: "A radar chart needs at least three axes (rows)." }] as Issue[] };
-    if (series.length > 3) issues.push({ level: "note", message: `Only the first three of ${series.length} series are drawn. Use small multiples for more.` });
+    if (series.length > 3) issues.push({ level: "note", ...localizedIssue(
+      `Only the first three of ${series.length} series are drawn. Use small multiples for more.`,
+      `Seules les trois premières séries sur ${series.length} sont tracées. Utilisez des petits multiples pour en montrer davantage.`,
+      `Nur die ersten drei von ${series.length} Reihen werden gezeichnet. Verwenden Sie für weitere Reihen kleine Mehrfachdiagramme.`,
+    ) });
     let missing = 0;
     const negAxes = new Set<string>();
     const values = shown.map((s) =>
@@ -54,8 +58,16 @@ export function RadarChart({ data, axis, series, format: formatIn, max: maxProp,
       }),
     );
     if (negAxes.size)
-      issues.push({ level: "warning", message: `Negative values are drawn at the centre (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).` });
-    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} drawn at the centre and marked with a hollow dot.` });
+      issues.push({ level: "warning", ...localizedIssue(
+        `Negative values are drawn at the centre (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).`,
+        `Les valeurs négatives sont tracées au centre (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).`,
+        `Negative Werte erscheinen in der Mitte (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).`,
+      ) });
+    if (missing) issues.push({ level: "note", ...localizedIssue(
+      `${plural(missing, "missing value")} ${agree(missing, "are")} drawn at the centre and marked with a hollow dot.`,
+      `Valeurs manquantes au centre, marquées d’un point creux : ${missing}.`,
+      `Fehlende Werte erscheinen als hohler Punkt in der Mitte. Anzahl: ${missing}.`,
+    ) });
     return { axes: data.map((r) => String(r?.[axis] ?? "")), values, issues };
   }, [data, axis, series]);
   const shown = series.slice(0, 3);
@@ -73,7 +85,7 @@ export function RadarChart({ data, axis, series, format: formatIn, max: maxProp,
   };
   const summary = `Radar chart with ${axes.length} axes: ${axes.join(", ")}. ${shown.map((s, i) => `${s.label ?? s.key}: ${axes.map((a, j) => `${a} ${formatValue(values[i]?.[j], format)}`).join(", ")}`).join(". ")}.`;
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary} legend={shown.length > 1 ? legend : undefined} legendHidden={hidden} onLegendToggle={toggle} onLegendHover={setFocus}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={issues} table={table} summary={summary} legend={shown.length > 1 ? legend : undefined} legendHidden={hidden} onLegendToggle={toggle} onLegendHover={setFocus}>
       {({ width }) => <Inner {...{ width, height, data, axes, values, shown, hidden, focus, max, ticks: ticks.filter((t) => t <= max), format }} />}
     </ChartFrame>
   );
@@ -81,7 +93,7 @@ export function RadarChart({ data, axis, series, format: formatIn, max: maxProp,
 
 function Inner(p: { width: number; height: number; data: Row[]; axes: string[]; values: (number | null)[][]; shown: RadarSeries[]; hidden: Set<string>; focus: string | null; max: number; ticks: number[]; format?: FormatInput }) {
   const { width, height, axes } = p;
-  const { active, setActive, keyProps } = useActiveIndex(axes.length, { describe: (i) => ({ label: String(axes[i]) }) });
+  const { active, setActive, keyProps } = useActiveIndex(axes.length, { describe: (i) => ({ label: String(axes[i]), row: p.data[i] }) });
   const cx = width / 2;
   const cy = height / 2;
   const r = Math.max(30, Math.min(width / 2 - 70, height / 2 - 28));

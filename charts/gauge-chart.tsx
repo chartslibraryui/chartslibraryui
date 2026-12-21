@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { color as tokens, toneOf, toneText, type Favorable } from "./core/color";
-import { isNum, type Issue } from "./core/data";
+import { localizedIssue, isNum, type Issue } from "./core/data";
 import { formatDelta, formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, type FrameProps } from "./core/frame";
@@ -11,6 +11,8 @@ import { arcPath } from "./core/path";
 import { useWords } from "./core/words";
 
 export interface GaugeChartProps extends FrameProps {
+  /** Reports index 0 and the caption, if set. A gauge takes a value and has no row. */
+  onSelect?: FrameProps["onSelect"];
   /** The current value. */
   value: number | null;
   /** Start of the scale. Default 0. */
@@ -32,6 +34,8 @@ export interface GaugeChartProps extends FrameProps {
  * (quota, budget used, capacity). For trends or several numbers, use KPI tiles or bars.
  */
 export function GaugeChart({ value, min = 0, max: maxProp, target, caption, format: formatIn, favorable = "up", height: hProp, ...frame }: GaugeChartProps) {
+  const onSelect = frame.onSelect;
+  const select = onSelect ? () => onSelect({ index: 0, label: caption }) : undefined;
   const custom = typeof frame.renderTooltip === "function";
   const [active, setActive] = useState(false);
   const format = useFormat(formatIn);
@@ -41,7 +45,11 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
   const issues: Issue[] = [];
   if (!isNum(value)) issues.push({ level: "error", message: "No value to display." });
   else if (max <= min) issues.push({ level: "error", message: "max must be greater than min." });
-  else if (value < min || value > max) issues.push({ level: "note", message: `The value ${formatValue(value, format)} is outside the scale and is drawn at the end.` });
+  else if (value < min || value > max) issues.push({ level: "note", ...localizedIssue(
+    `The value ${formatValue(value, format)} is outside the scale and is drawn at the end.`,
+    `La valeur ${formatValue(value, format)} est hors de l’échelle et apparaît à son extrémité.`,
+    `Der Wert ${formatValue(value, format)} liegt außerhalb der Skala und erscheint an ihrem Ende.`,
+  ) });
   const height = hProp ?? 210;
   const share = isNum(value) && max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
   const gap = isNum(value) && isNum(target) ? value - target : null;
@@ -55,7 +63,7 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
   };
   const summary = `Gauge: ${formatValue(value, format)} on a scale from ${formatValue(min, format)} to ${formatValue(max, format)}${isNum(target) ? `, target ${formatValue(target, format)}` : ""}.`;
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={issues} table={table} summary={summary}>
       {({ width }) => {
         const r = Math.max(40, Math.min(width / 2 - 12, height - 50));
         const inner = r * 0.74;
@@ -70,7 +78,9 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
         return (
           <>
           <svg width={width} height={height} role="img" aria-label={summary}
-            tabIndex={custom ? 0 : undefined}
+            tabIndex={custom || select ? 0 : undefined}
+            data-selectable={select ? "" : undefined}
+            onClick={select}
             onFocus={custom ? () => setActive(true) : undefined}
             onBlur={custom ? (e) => {
               if (!e.relatedTarget?.matches("[data-clui-image-export]")) setActive(false);
@@ -78,9 +88,12 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
             onPointerEnter={custom ? () => setActive(true) : undefined}
             onPointerLeave={custom ? () => setActive(false) : undefined}
             onPointerDown={custom ? () => setActive(true) : undefined}
-            onKeyDown={custom ? (e) => {
-              if (e.key === "Escape") setActive(false);
-              else if (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End") {
+            onKeyDown={custom || select ? (e) => {
+              if (select && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                select();
+              } else if (e.key === "Escape") setActive(false);
+              else if (custom && (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End")) {
                 e.preventDefault();
                 setActive(true);
               }

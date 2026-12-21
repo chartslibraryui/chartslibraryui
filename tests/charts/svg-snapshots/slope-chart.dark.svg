@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" data-mode="dark">
+<style>
+:root{--clui-surface:#191919;--clui-ink:#efefef;--clui-axis:#4a4a4a;--clui-good:#19b032;--clui-bad:#eb6263;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-label{font-size:11px;fill:var(--clui-ink);font-variant-numeric:tabular-nums}
+.clui-label-strong{font-size:11.5px;font-weight:600;fill:var(--clui-ink)}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="320" role="group" aria-roledescription="chart" aria-label="Slope chart. Use arrow keys to read items." tabindex="0">
+<line x1="117.97000000000001" x2="117.97000000000001" y1="22" y2="310" style="stroke:var(--clui-axis)">
+</line>
+<line x1="602.03" x2="602.03" y1="22" y2="310" style="stroke:var(--clui-axis)">
+</line>
+<text x="117.97000000000001" y="12" text-anchor="middle" class="clui-label-strong">2024</text>
+<text x="602.03" y="12" text-anchor="middle" class="clui-label-strong">2026</text>
+<g class="clui-mark">
+<line x1="117.97000000000001" x2="602.03" y1="223.52" y2="181.22" style="stroke:var(--clui-good)" stroke-width="2" stroke-linecap="round">
+</line>
+<circle cx="117.97000000000001" cy="223.52" r="4" style="fill:var(--clui-good);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="602.03" cy="181.22" r="4" style="fill:var(--clui-good);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<text x="107.97000000000001" y="223.52" dy="0.32em" text-anchor="end" class="clui-label">14.2%  Our product</text>
+<text x="612.03" y="181.22" dy="0.32em" class="clui-label">18.7%  Our product</text>
+<line x1="117.97000000000001" x2="602.03" y1="223.52" y2="181.22" stroke="transparent" stroke-width="14">
+</line>
+</g>
+<g class="clui-mark">
+<line x1="117.97000000000001" x2="602.03" y1="64.65999999999997" y2="97.55999999999995" style="stroke:var(--clui-bad)" stroke-width="2" stroke-linecap="round">
+</line>
+<circle cx="117.97000000000001" cy="64.65999999999997" r="4" style="fill:var(--clui-bad);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="602.03" cy="97.55999999999995" r="4" style="fill:var(--clui-bad);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<text x="107.97000000000001" y="64.65999999999997" dy="0.32em" text-anchor="end" class="clui-label">31.1%  Competitor A</text>
+<text x="612.03" y="97.55999999999995" dy="0.32em" class="clui-label">27.6%  Competitor A</text>
+<line x1="117.97000000000001" x2="602.03" y1="64.65999999999997" y2="97.55999999999995" stroke="transparent" stroke-width="14">
+</line>
+</g>
+<g class="clui-mark">
+<line x1="117.97000000000001" x2="602.03" y1="165.24" y2="151.14" style="stroke:var(--clui-good)" stroke-width="2" stroke-linecap="round">
+</line>
+<circle cx="117.97000000000001" cy="165.24" r="4" style="fill:var(--clui-good);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="602.03" cy="151.14" r="4" style="fill:var(--clui-good);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<text x="107.97000000000001" y="165.24" dy="0.32em" text-anchor="end" class="clui-label">20.4%  Competitor B</text>
+<text x="612.03" y="151.14" dy="0.32em" class="clui-label">21.9%  Competitor B</text>
+<line x1="117.97000000000001" x2="602.03" y1="165.24" y2="151.14" stroke="transparent" stroke-width="14">
+</line>
+</g>
+<g class="clui-mark">
+<line x1="117.97000000000001" x2="602.03" y1="246.08" y2="268.64" style="stroke:var(--clui-bad)" stroke-width="2" stroke-linecap="round">
+</line>
+<circle cx="117.97000000000001" cy="246.08" r="4" style="fill:var(--clui-bad);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="602.03" cy="268.64" r="4" style="fill:var(--clui-bad);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<text x="107.97000000000001" y="249.52" dy="0.32em" text-anchor="end" class="clui-label">11.8%  Competitor C</text>
+<text x="612.03" y="275.06" dy="0.32em" class="clui-label">9.4%  Competitor C</text>
+<line x1="117.97000000000001" x2="602.03" y1="246.08" y2="268.64" stroke="transparent" stroke-width="14">
+</line>
+</g>
+<g class="clui-mark">
+<line x1="117.97000000000001" x2="602.03" y1="275.22" y2="262.06" style="stroke:var(--clui-good)" stroke-width="2" stroke-linecap="round">
+</line>
+<circle cx="117.97000000000001" cy="275.22" r="4" style="fill:var(--clui-good);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="602.03" cy="262.06" r="4" style="fill:var(--clui-good);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<text x="107.97000000000001" y="275.22" dy="0.32em" text-anchor="end" class="clui-label">8.7%  Competitor D</text>
+<text x="612.03" y="262.06" dy="0.32em" class="clui-label">10.1%  Competitor D</text>
+<line x1="117.97000000000001" x2="602.03" y1="275.22" y2="262.06" stroke="transparent" stroke-width="14">
+</line>
+</g>
+<g class="clui-mark">
+<line x1="117.97000000000001" x2="602.03" y1="227.27999999999997" y2="241.38" style="stroke:var(--clui-bad)" stroke-width="2" stroke-linecap="round">
+</line>
+<circle cx="117.97000000000001" cy="227.27999999999997" r="4" style="fill:var(--clui-bad);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="602.03" cy="241.38" r="4" style="fill:var(--clui-bad);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<text x="107.97000000000001" y="236.52" dy="0.32em" text-anchor="end" class="clui-label">13.8%  Long tail</text>
+<text x="612.03" y="241.38" dy="0.32em" class="clui-label">12.3%  Long tail</text>
+<line x1="117.97000000000001" x2="602.03" y1="227.27999999999997" y2="241.38" stroke="transparent" stroke-width="14">
+</line>
+</g>
+</svg>
+</svg>

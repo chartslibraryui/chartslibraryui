@@ -4,7 +4,7 @@
 import { useMemo, type ReactNode, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
@@ -13,6 +13,8 @@ import { textWidth, thinLabels, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
 export interface HeatmapProps<T extends object = Row> extends FrameProps<T> {
+  /** Reports the original row for a cell. An empty cell has no row. For duplicate cells, the last row is used. */
+  onSelect?: FrameProps<T>["onSelect"];
   /** Long-format rows: one row per cell. */
   data: T[];
   /** Key of the row label (y). */
@@ -83,10 +85,18 @@ export function Heatmap({
       cellRows.set(k, d);
     }
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "cell value")} ${agree(invalid, "are")} not numbers.` });
-    if (dups) issues.push({ level: "warning", message: `${plural(dups, "duplicate cell")}; the last value is shown. Aggregate first.` });
+    if (dups) issues.push({ level: "warning", ...localizedIssue(
+      `${plural(dups, "duplicate cell")}; the last value is shown. Aggregate first.`,
+      `Cellules en double : ${dups}. La dernière valeur est affichée. Regroupez les données au préalable si nécessaire.`,
+      `Doppelte Zellen: ${dups}. Der letzte Wert wird angezeigt. Fassen Sie die Daten bei Bedarf vorher zusammen.`,
+    ) });
     const vals = [...cells.values()].filter((v): v is number => v !== null);
     const missing = rowsL.length * colsL.length - vals.length;
-    if (missing > 0) issues.push({ level: "note", message: `${plural(missing, "cell")} ${agree(missing, "have")} no data and ${agree(missing, "are")} hatched.` });
+    if (missing > 0) issues.push({ level: "note", ...localizedIssue(
+      `${plural(missing, "cell")} ${agree(missing, "have")} no data and ${agree(missing, "are")} hatched.`,
+      `Cellules sans données hachurées : ${missing}.`,
+      `Zellen ohne Daten sind schraffiert. Anzahl: ${missing}.`,
+    ) });
     let lo = domain?.[0] ?? Math.min(...vals);
     let hi = domain?.[1] ?? Math.max(...vals);
     if (!vals.length) {
@@ -94,7 +104,11 @@ export function Heatmap({
       hi = 1;
     }
     if (domain && vals.some((v) => v < domain[0] || v > domain[1]))
-      issues.push({ level: "note", message: "Some values fall outside the colour range and take the end colour." });
+      issues.push({ level: "note", ...localizedIssue(
+        "Some values fall outside the colour range and take the end colour.",
+        "Certaines valeurs sont hors de l’échelle de couleurs et prennent la couleur de son extrémité.",
+        "Einige Werte liegen außerhalb der Farbskala und erhalten die Randfarbe.",
+      ) });
     return { rowsL, colsL, cells, issues, lo, hi, cellRows };
   }, [data, row, column, value, domain, columnOrder, rowOrder]);
 
@@ -111,7 +125,7 @@ export function Heatmap({
   const summary = `Heatmap of ${rowsL.length} rows by ${colsL.length} columns, values from ${formatValue(lo, format)} to ${formatValue(hi, format)}.`;
 
   return (
-    <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={prep.issues} table={table} summary={summary}>
       {({ width }) => (
         <HeatGrid
           width={width}
@@ -167,7 +181,14 @@ export function HeatGrid({
   const format = useFormat(formatIn);
   const L = useWords();
   const n = rows.length * cols.length;
-  const { active, setActive, keyProps } = useActiveIndex(n, { columns: cols.length });
+  const { active, setActive, keyProps } = useActiveIndex(n, {
+    columns: cols.length,
+    describe: (i) => {
+      const rowIndex = Math.floor(i / cols.length);
+      const colIndex = i % cols.length;
+      return { row: getRow?.(rows[rowIndex], cols[colIndex], rowIndex, colIndex) };
+    },
+  });
   const labelW = Math.min(
     Math.max(...rows.map((r) => textWidth(r, AXIS_FONT)), footerRow ? textWidth(footerRow.label, AXIS_FONT) * 1.08 : 0, 24) + 18,
     width * 0.28,

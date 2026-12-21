@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-s1:#257de0;--clui-s2:#e0600f;--clui-s3:#009b7d;--clui-s4:#c08400;--clui-s5:#db4f8c;--clui-s1-ink:#0b0b0b;--clui-s2-ink:#191919;--clui-s3-ink:#0b0b0b;--clui-s4-ink:#0b0b0b;--clui-s5-ink:#0b0b0b;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="320" role="group" aria-roledescription="chart" aria-label="Treemap. Use arrow keys to read items." tabindex="0">
+<g>
+<path d="M6,3H303.8A3,3 0 0 1 306.8,6V216.2A3,3 0 0 1 303.8,219.2H6A3,3 0 0 1 3,216.2V6A3,3 0 0 1 6,3Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<text x="10" y="18" style="fill:var(--clui-s1-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Cloud hosting</text>
+<text x="10" y="33" style="fill:var(--clui-s1-ink);font-size:11px" aria-hidden="true">$96.0K</text>
+</g>
+<g>
+<path d="M6,221.2H218.5A3,3 0 0 1 221.5,224.2V314A3,3 0 0 1 218.5,317H6A3,3 0 0 1 3,314V224.2A3,3 0 0 1 6,221.2Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<text x="10" y="236.24460431654677" style="fill:var(--clui-s1-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Monitoring</text>
+<text x="10" y="251.24460431654677" style="fill:var(--clui-s1-ink);font-size:11px" aria-hidden="true">$31.0K</text>
+</g>
+<g>
+<path d="M226.5,221.2H303.8A3,3 0 0 1 306.8,224.2V314A3,3 0 0 1 303.8,317H226.5A3,3 0 0 1 223.5,314V224.2A3,3 0 0 1 226.5,221.2Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<text x="230.49305205558358" y="236.24460431654677" style="fill:var(--clui-s1-ink);font-size:11.5px;font-weight:600" aria-hidden="true">CDN &amp; secu…</text>
+<text x="230.49305205558358" y="251.24460431654677" style="fill:var(--clui-s1-ink);font-size:11px" aria-hidden="true">$12.0K</text>
+</g>
+<g>
+<path d="M483,3H632A3,3 0 0 1 635,6V190.7A3,3 0 0 1 632,193.7H483A3,3 0 0 1 480,190.7V6A3,3 0 0 1 483,3Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+<text x="487.0278637770898" y="18" style="fill:var(--clui-s2-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Data warehouse</text>
+<text x="487.0278637770898" y="33" style="fill:var(--clui-s2-ink);font-size:11px" aria-hidden="true">$44.0K</text>
+</g>
+<g>
+<path d="M640,120.3H714A3,3 0 0 1 717,123.3V190.7A3,3 0 0 1 714,193.7H640A3,3 0 0 1 637,190.7V123.3A3,3 0 0 1 640,120.3Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+<text x="643.9647890578069" y="135.29397686477867" style="fill:var(--clui-s2-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Transformat…</text>
+<text x="643.9647890578069" y="150.29397686477867" style="fill:var(--clui-s2-ink);font-size:11px" aria-hidden="true">$9.0K</text>
+</g>
+<g>
+<path d="M640,3H714A3,3 0 0 1 717,6V115.3A3,3 0 0 1 714,118.3H640A3,3 0 0 1 637,115.3V6A3,3 0 0 1 640,3Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+<text x="643.9647890578069" y="18" style="fill:var(--clui-s2-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Data pipelin…</text>
+<text x="643.9647890578069" y="33" style="fill:var(--clui-s2-ink);font-size:11px" aria-hidden="true">$14.0K</text>
+</g>
+<g>
+<path d="M315.8,3H471A3,3 0 0 1 474,6V158.1A3,3 0 0 1 471,161.1H315.8A3,3 0 0 1 312.8,158.1V6A3,3 0 0 1 315.8,3Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+<text x="319.84520123839013" y="18" style="fill:var(--clui-s3-ink);font-size:11.5px;font-weight:600" aria-hidden="true">CRM</text>
+<text x="319.84520123839013" y="33" style="fill:var(--clui-s3-ink);font-size:11px" aria-hidden="true">$38.0K</text>
+</g>
+<g>
+<path d="M315.8,163.1H400.5A3,3 0 0 1 403.5,166.1V314A3,3 0 0 1 400.5,317H315.8A3,3 0 0 1 312.8,314V166.1A3,3 0 0 1 315.8,163.1Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+<text x="319.84520123839013" y="178.10666666666668" style="fill:var(--clui-s3-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Marketing aut…</text>
+<text x="319.84520123839013" y="193.10666666666668" style="fill:var(--clui-s3-ink);font-size:11px" aria-hidden="true">$21.0K</text>
+</g>
+<g>
+<path d="M408.5,163.1H471A3,3 0 0 1 474,166.1V314A3,3 0 0 1 471,317H408.5A3,3 0 0 1 405.5,314V166.1A3,3 0 0 1 408.5,163.1Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+<text x="412.46238808467916" y="178.10666666666668" style="fill:var(--clui-s3-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Call recor…</text>
+<text x="412.46238808467916" y="193.10666666666668" style="fill:var(--clui-s3-ink);font-size:11px" aria-hidden="true">$16.0K</text>
+</g>
+<g>
+<path d="M621.9,199.7H714A3,3 0 0 1 717,202.7V247.7A3,3 0 0 1 714,250.7H621.9A3,3 0 0 1 618.9,247.7V202.7A3,3 0 0 1 621.9,199.7Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+<text x="625.8690844758958" y="214.69724770642208" style="fill:var(--clui-s4-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Design tools</text>
+<text x="625.8690844758958" y="229.69724770642208" style="fill:var(--clui-s4-ink);font-size:11px" aria-hidden="true">$8.0K</text>
+</g>
+<g>
+<path d="M681.9,252.7H714A3,3 0 0 1 717,255.7V314A3,3 0 0 1 714,317H681.9A3,3 0 0 1 678.9,314V255.7A3,3 0 0 1 681.9,252.7Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M621.9,252.7H673.9A3,3 0 0 1 676.9,255.7V314A3,3 0 0 1 673.9,317H621.9A3,3 0 0 1 618.9,314V255.7A3,3 0 0 1 621.9,252.7Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+<text x="625.8690844758958" y="267.72069317023454" style="fill:var(--clui-s4-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Docs &amp;…</text>
+<text x="625.8690844758958" y="282.72069317023454" style="fill:var(--clui-s4-ink);font-size:11px" aria-hidden="true">$6.0K</text>
+</g>
+<g>
+<path d="M556.1,199.7H609.9A3,3 0 0 1 612.9,202.7V314A3,3 0 0 1 609.9,317H556.1A3,3 0 0 1 553.1,314V202.7A3,3 0 0 1 556.1,199.7Z" style="fill:var(--clui-s5)" class="clui-mark">
+</path>
+<text x="560.0668583222763" y="214.69724770642208" style="fill:var(--clui-s5-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Team c…</text>
+<text x="560.0668583222763" y="229.69724770642208" style="fill:var(--clui-s5-ink);font-size:11px" aria-hidden="true">$11.0K</text>
+</g>
+<g>
+<path d="M483,199.7H548.1A3,3 0 0 1 551.1,202.7V314A3,3 0 0 1 548.1,317H483A3,3 0 0 1 480,314V202.7A3,3 0 0 1 483,199.7Z" style="fill:var(--clui-s5)" class="clui-mark">
+</path>
+<text x="487.0278637770898" y="214.69724770642208" style="fill:var(--clui-s5-ink);font-size:11.5px;font-weight:600" aria-hidden="true">Email &amp;…</text>
+<text x="487.0278637770898" y="229.69724770642208" style="fill:var(--clui-s5-ink);font-size:11px" aria-hidden="true">$13.0K</text>
+</g>
+</svg>
+</svg>

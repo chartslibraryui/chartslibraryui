@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-s1:#257de0;--clui-s2:#e0600f;--clui-s3:#009b7d;--clui-s4:#c08400;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="240" height="240" role="group" aria-roledescription="chart" aria-label="Use arrow keys to read each part." tabindex="0">
+<path d="M120.7,4A116,116 0 1 1 113.8,235.8L120,120Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M112.4,235.8A116,116 0 0 1 24.2,54.6L120,120Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+<path d="M25,53.4A116,116 0 0 1 100.2,5.7L120,120Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+<path d="M101.6,5.5A116,116 0 0 1 119.3,4L120,120Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</svg>
+</svg>

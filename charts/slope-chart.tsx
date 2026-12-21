@@ -4,7 +4,7 @@
 import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT, placeEndLabels } from "./core/axis";
 import { color as tokens, toneOf, toneColor, type Favorable } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatDelta, formatValue, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
@@ -69,7 +69,11 @@ export function SlopeChart({
       else items.push({ row, name: String(row?.[label] ?? ""), a: a.value, b: b.value });
     }
     if (incomplete) issues.push({ level: items.length ? "note" : "error", message: items.length ? `${plural(incomplete, "item")} missing a start or end value ${agree(incomplete, "are")} not drawn.` : "Every item is missing a start or end value, so there is nothing to draw." });
-    if (items.length > 12) issues.push({ level: "warning", message: `${items.length} items make a slope chart hard to read. Consider a dot plot.` });
+    if (items.length > 12) issues.push({ level: "warning", ...localizedIssue(
+      `${items.length} items make a slope chart hard to read. Consider a dot plot.`,
+      `Avec ${items.length} éléments, le graphique est difficile à lire. Envisagez un diagramme à points.`,
+      `Mit ${items.length} Elementen ist das Diagramm schwer lesbar. Verwenden Sie bei Bedarf ein Punktdiagramm.`,
+    ) });
     return { items, issues };
   }, [data, label, from, to]);
 
@@ -88,7 +92,7 @@ export function SlopeChart({
     .join("; ")}.`;
 
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={issues} table={table} summary={summary}>
       {({ width }) => <SlopeInner {...{ width, height, items, format, highlight, favorable, zero, fromLabel, toLabel }} />}
     </ChartFrame>
   );
@@ -107,7 +111,7 @@ function SlopeInner(p: {
 }) {
   const L = useWords();
   const { width, height, items } = p;
-  const { active, setActive, keyProps } = useActiveIndex(items.length, { describe: (i) => ({ label: String(items[i].name) }) });
+  const { active, setActive, keyProps } = useActiveIndex(items.length, { describe: (i) => ({ label: String(items[i].name), row: items[i].row }) });
   const top = 28;
   const bottom = height - 10;
   const { domain } = valueDomain(items.flatMap((d) => [d.a, d.b]), { includeZero: p.zero, ticks: 4 });

@@ -3,6 +3,7 @@ import { type Row } from "./core/data.js";
 import { type FormatInput } from "./core/format.js";
 import { type FrameProps } from "./core/frame.js";
 export interface HistogramProps<T extends object = Row> extends FrameProps {
+    onSelect?: FrameProps["onSelect"];
     data: (number | null)[] | T[];
     value?: string;
     bins?: number;

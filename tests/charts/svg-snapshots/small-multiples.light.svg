@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="226.66666666666666" height="540" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-2:#5e5e5e;--clui-grid:#ececec;--clui-axis:#c2c2c2;--clui-s1:#257de0;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+</style>
+<svg y="0" width="226.66666666666666" height="90" aria-hidden="true">
+<line x1="0" x2="226.66666666666666" y1="4.5" y2="4.5" style="stroke:var(--clui-grid)">
+</line>
+<text x="226.66666666666666" y="1" text-anchor="end" class="clui-tick" style="font-size:10px">1,500</text>
+<line x1="0" x2="226.66666666666666" y1="74.5" y2="74.5" style="stroke:var(--clui-axis)">
+</line>
+<path d="M2,16.7L22.2,18.2L42.5,16.3L62.7,16.1L83,14.6L103.2,11L123.5,12.1L143.7,9.1L163.9,10.6L184.2,7.1L204.4,6.6L224.7,6L224.7,74L204.4,74L184.2,74L163.9,74L143.7,74L123.5,74L103.2,74L83,74L62.7,74L42.5,74L22.2,74L2,74Z" style="fill:var(--clui-s1);opacity:0.12">
+</path>
+<path d="M2,16.7L22.2,18.2L42.5,16.3L62.7,16.1L83,14.6L103.2,11L123.5,12.1L143.7,9.1L163.9,10.6L184.2,7.1L204.4,6.6L224.7,6" fill="none" style="stroke:var(--clui-s1)" stroke-width="1.75" stroke-linejoin="round">
+</path>
+<text x="0" y="88" class="clui-tick" style="font-size:10px">Jan ’25</text>
+<text x="226.66666666666666" y="88" text-anchor="end" class="clui-tick" style="font-size:10px">Dec ’25</text>
+</svg>
+<svg y="90" width="226.66666666666666" height="90" aria-hidden="true">
+<line x1="0" x2="226.66666666666666" y1="4.5" y2="4.5" style="stroke:var(--clui-grid)">
+</line>
+<text x="226.66666666666666" y="1" text-anchor="end" class="clui-tick" style="font-size:10px">1,500</text>
+<line x1="0" x2="226.66666666666666" y1="74.5" y2="74.5" style="stroke:var(--clui-axis)">
+</line>
+<path d="M2,40.4L22.2,38L42.5,39.7L62.7,39.3L83,37.4L103.2,37.2L123.5,36.1L143.7,35.4L163.9,38.2L184.2,36.8L204.4,37.1L224.7,34.4L224.7,74L204.4,74L184.2,74L163.9,74L143.7,74L123.5,74L103.2,74L83,74L62.7,74L42.5,74L22.2,74L2,74Z" style="fill:var(--clui-s1);opacity:0.12">
+</path>
+<path d="M2,40.4L22.2,38L42.5,39.7L62.7,39.3L83,37.4L103.2,37.2L123.5,36.1L143.7,35.4L163.9,38.2L184.2,36.8L204.4,37.1L224.7,34.4" fill="none" style="stroke:var(--clui-s1)" stroke-width="1.75" stroke-linejoin="round">
+</path>
+<text x="0" y="88" class="clui-tick" style="font-size:10px">Jan ’25</text>
+<text x="226.66666666666666" y="88" text-anchor="end" class="clui-tick" style="font-size:10px">Dec ’25</text>
+</svg>
+<svg y="180" width="226.66666666666666" height="90" aria-hidden="true">
+<line x1="0" x2="226.66666666666666" y1="4.5" y2="4.5" style="stroke:var(--clui-grid)">
+</line>
+<text x="226.66666666666666" y="1" text-anchor="end" class="clui-tick" style="font-size:10px">1,500</text>
+<line x1="0" x2="226.66666666666666" y1="74.5" y2="74.5" style="stroke:var(--clui-axis)">
+</line>
+<path d="M2,53.1L22.2,53.9L42.5,54.2L62.7,53.1L83,50L103.2,50.8L123.5,49.4L143.7,49.6L163.9,49.6L184.2,48.8L204.4,46.5L224.7,46.7L224.7,74L204.4,74L184.2,74L163.9,74L143.7,74L123.5,74L103.2,74L83,74L62.7,74L42.5,74L22.2,74L2,74Z" style="fill:var(--clui-s1);opacity:0.12">
+</path>
+<path d="M2,53.1L22.2,53.9L42.5,54.2L62.7,53.1L83,50L103.2,50.8L123.5,49.4L143.7,49.6L163.9,49.6L184.2,48.8L204.4,46.5L224.7,46.7" fill="none" style="stroke:var(--clui-s1)" stroke-width="1.75" stroke-linejoin="round">
+</path>
+<text x="0" y="88" class="clui-tick" style="font-size:10px">Jan ’25</text>
+<text x="226.66666666666666" y="88" text-anchor="end" class="clui-tick" style="font-size:10px">Dec ’25</text>
+</svg>
+<svg y="270" width="226.66666666666666" height="90" aria-hidden="true">
+<line x1="0" x2="226.66666666666666" y1="4.5" y2="4.5" style="stroke:var(--clui-grid)">
+</line>
+<text x="226.66666666666666" y="1" text-anchor="end" class="clui-tick" style="font-size:10px">1,500</text>
+<line x1="0" x2="226.66666666666666" y1="74.5" y2="74.5" style="stroke:var(--clui-axis)">
+</line>
+<path d="M2,62.6L22.2,62.8L42.5,65.2L62.7,63.9L83,62.8L103.2,63.7L123.5,62.6L143.7,65.4L163.9,64.9L184.2,65L204.4,66.3L224.7,64.3L224.7,74L204.4,74L184.2,74L163.9,74L143.7,74L123.5,74L103.2,74L83,74L62.7,74L42.5,74L22.2,74L2,74Z" style="fill:var(--clui-s1);opacity:0.12">
+</path>
+<path d="M2,62.6L22.2,62.8L42.5,65.2L62.7,63.9L83,62.8L103.2,63.7L123.5,62.6L143.7,65.4L163.9,64.9L184.2,65L204.4,66.3L224.7,64.3" fill="none" style="stroke:var(--clui-s1)" stroke-width="1.75" stroke-linejoin="round">
+</path>
+<text x="0" y="88" class="clui-tick" style="font-size:10px">Jan ’25</text>
+<text x="226.66666666666666" y="88" text-anchor="end" class="clui-tick" style="font-size:10px">Dec ’25</text>
+</svg>
+<svg y="360" width="226.66666666666666" height="90" aria-hidden="true">
+<line x1="0" x2="226.66666666666666" y1="4.5" y2="4.5" style="stroke:var(--clui-grid)">
+</line>
+<text x="226.66666666666666" y="1" text-anchor="end" class="clui-tick" style="font-size:10px">1,500</text>
+<line x1="0" x2="226.66666666666666" y1="74.5" y2="74.5" style="stroke:var(--clui-axis)">
+</line>
+<path d="M2,65.7L22.2,64.8L42.5,64.6L62.7,65.1L83,67.3L103.2,66.7L123.5,66L143.7,67L163.9,64.5L184.2,65.3L204.4,64.7L224.7,65.9L224.7,74L204.4,74L184.2,74L163.9,74L143.7,74L123.5,74L103.2,74L83,74L62.7,74L42.5,74L22.2,74L2,74Z" style="fill:var(--clui-s1);opacity:0.12">
+</path>
+<path d="M2,65.7L22.2,64.8L42.5,64.6L62.7,65.1L83,67.3L103.2,66.7L123.5,66L143.7,67L163.9,64.5L184.2,65.3L204.4,64.7L224.7,65.9" fill="none" style="stroke:var(--clui-s1)" stroke-width="1.75" stroke-linejoin="round">
+</path>
+<text x="0" y="88" class="clui-tick" style="font-size:10px">Jan ’25</text>
+<text x="226.66666666666666" y="88" text-anchor="end" class="clui-tick" style="font-size:10px">Dec ’25</text>
+</svg>
+<svg y="450" width="226.66666666666666" height="90" aria-hidden="true">
+<line x1="0" x2="226.66666666666666" y1="4.5" y2="4.5" style="stroke:var(--clui-grid)">
+</line>
+<text x="226.66666666666666" y="1" text-anchor="end" class="clui-tick" style="font-size:10px">1,500</text>
+<line x1="0" x2="226.66666666666666" y1="74.5" y2="74.5" style="stroke:var(--clui-axis)">
+</line>
+<path d="M2,68.3L22.2,68.5L42.5,69.1L62.7,67.8L83,68L103.2,68.8L123.5,70.8L143.7,68.4L163.9,68.5L184.2,70.5L204.4,71L224.7,69.8L224.7,74L204.4,74L184.2,74L163.9,74L143.7,74L123.5,74L103.2,74L83,74L62.7,74L42.5,74L22.2,74L2,74Z" style="fill:var(--clui-s1);opacity:0.12">
+</path>
+<path d="M2,68.3L22.2,68.5L42.5,69.1L62.7,67.8L83,68L103.2,68.8L123.5,70.8L143.7,68.4L163.9,68.5L184.2,70.5L204.4,71L224.7,69.8" fill="none" style="stroke:var(--clui-s1)" stroke-width="1.75" stroke-linejoin="round">
+</path>
+<text x="0" y="88" class="clui-tick" style="font-size:10px">Jan ’25</text>
+<text x="226.66666666666666" y="88" text-anchor="end" class="clui-tick" style="font-size:10px">Dec ’25</text>
+</svg>
+</svg>

@@ -3,7 +3,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT, placeEndLabels } from "./core/axis.js";
 import { color as tokens, toneOf, toneColor } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatDelta, formatValue } from "./core/format.js";
 import { useFormat } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
@@ -32,7 +32,7 @@ export function SlopeChart({ data, label, from, to, fromLabel = from, toLabel = 
         if (incomplete)
             issues.push({ level: items.length ? "note" : "error", message: items.length ? `${plural(incomplete, "item")} missing a start or end value ${agree(incomplete, "are")} not drawn.` : "Every item is missing a start or end value, so there is nothing to draw." });
         if (items.length > 12)
-            issues.push({ level: "warning", message: `${items.length} items make a slope chart hard to read. Consider a dot plot.` });
+            issues.push({ level: "warning", ...localizedIssue(`${items.length} items make a slope chart hard to read. Consider a dot plot.`, `Avec ${items.length} éléments, le graphique est difficile à lire. Envisagez un diagramme à points.`, `Mit ${items.length} Elementen ist das Diagramm schwer lesbar. Verwenden Sie bei Bedarf ein Punktdiagramm.`) });
         return { items, issues };
     }, [data, label, from, to]);
     const table = {
@@ -48,12 +48,12 @@ export function SlopeChart({ data, label, from, to, fromLabel = from, toLabel = 
         .slice(0, 6)
         .map((d) => `${d.name}: ${formatValue(d.a, format)} to ${formatValue(d.b, format)}`)
         .join("; ")}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(SlopeInner, { width, height, items, format, highlight, favorable, zero, fromLabel, toLabel }) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(SlopeInner, { width, height, items, format, highlight, favorable, zero, fromLabel, toLabel }) }));
 }
 function SlopeInner(p) {
     const L = useWords();
     const { width, height, items } = p;
-    const { active, setActive, keyProps } = useActiveIndex(items.length, { describe: (i) => ({ label: String(items[i].name) }) });
+    const { active, setActive, keyProps } = useActiveIndex(items.length, { describe: (i) => ({ label: String(items[i].name), row: items[i].row }) });
     const top = 28;
     const bottom = height - 10;
     const { domain } = valueDomain(items.flatMap((d) => [d.a, d.b]), { includeZero: p.zero, ticks: 4 });

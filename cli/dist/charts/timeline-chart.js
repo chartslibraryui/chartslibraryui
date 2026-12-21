@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT, axisWidth } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
-import { parseDate } from "./core/data.js";
+import { localizedIssue, parseDate } from "./core/data.js";
 import { formatDate } from "./core/format.js";
 import { useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/frame.js";
@@ -45,9 +45,9 @@ export function TimelineChart({ data, date, end, label, lane, today, grain, heig
         if (bad && !events.length)
             issues.push({ level: "error", message: `No row has a readable date in "${date}".` });
         else if (bad)
-            issues.push({ level: "note", message: `${plural(bad, "row")} without a readable date ${agree(bad, "are")} not drawn.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(bad, "row")} without a readable date ${agree(bad, "are")} not drawn.`, `Lignes ignorées faute de date lisible : ${bad}.`, `Zeilen ohne lesbares Datum wurden ausgelassen. Anzahl: ${bad}.`) });
         if (backwards)
-            issues.push({ level: "warning", message: `${plural(backwards, "event")} ${agree(backwards, "end")} before they start; drawn as single dates.` });
+            issues.push({ level: "warning", ...localizedIssue(`${plural(backwards, "event")} ${agree(backwards, "end")} before they start; drawn as single dates.`, `Événements terminés avant leur début : ${backwards}. Ils sont tracés à une seule date.`, `Ereignisse mit Ende vor dem Beginn: ${backwards}. Sie werden als einzelnes Datum dargestellt.`) });
         events.sort((a, b) => a.lane - b.lane || a.t0 - b.t0);
         return { events, lanes, issues };
     }, [data, date, end, label, lane]);

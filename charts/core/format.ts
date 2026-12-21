@@ -408,7 +408,28 @@ export type DateGrain = "day" | "week" | "month" | "quarter" | "year";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** A short month or weekday name at a UTC date. English keeps the historic labels. */
+export function datePart(ms: number, part: "month" | "weekday", locale?: string): string {
+  const date = new Date(ms);
+  if (!Number.isFinite(date.getTime())) return "–";
+  if (locale && !/^en\b/i.test(locale)) {
+    try {
+      const key = locale + "|" + part;
+      let formatter = dateFormats.get(key);
+      if (!formatter) {
+        formatter = new Intl.DateTimeFormat(locale, { [part]: "short", timeZone: "UTC" });
+        dateFormats.set(key, formatter);
+      }
+      return formatter.format(date);
+    } catch {
+      // Invalid locale: use the default labels.
+    }
+  }
+  return part === "month" ? MONTHS[date.getUTCMonth()] : WEEKDAYS[date.getUTCDay()];
+}
 
 function localDate(d: Date, locale: string, grain: DateGrain, style: "short" | "long"): string {
   const key = `${locale}|${grain}|${style}`;

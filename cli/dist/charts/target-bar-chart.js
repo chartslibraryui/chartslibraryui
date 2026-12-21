@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT } from "./core/axis.js";
 import { color as tokens, toneOf, toneText } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatValue } from "./core/format.js";
 import { useFormat, useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/frame.js";
@@ -32,7 +32,7 @@ export function TargetBarChart({ data, x, actual, target, format: formatIn, favo
             issues.push({ level: "error", message: "Target charts need values of zero or more. For signed variance use a diverging bar chart." });
         const noTarget = rows.filter((r) => r.t === null).length;
         if (noTarget)
-            issues.push({ level: "note", message: `${plural(noTarget, "item")} ${agree(noTarget, "have")} no target; attainment is not shown for them.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(noTarget, "item")} ${agree(noTarget, "have")} no target; attainment is not shown for them.`, `Éléments sans objectif : ${noTarget}. Leur taux d’atteinte n’est pas affiché.`, `Elemente ohne Ziel: ${noTarget}. Ihre Zielerreichung wird nicht angezeigt.`) });
         return { rows, issues };
     }, [data, x, actual, target]);
     const height = hProp ?? Math.max(120, rows.length * 44 + 10);
@@ -53,12 +53,12 @@ export function TargetBarChart({ data, x, actual, target, format: formatIn, favo
     const summary = `${rows.length} items against target. ${rows
         .map((r) => `${r.name} ${formatValue(att(r), { kind: "percent", decimals: 0, locale })} of target`)
         .join("; ")}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(TargetInner, { width, height, rows, format, favorable, actualLabel, targetLabel, att }) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(TargetInner, { width, height, rows, format, favorable, actualLabel, targetLabel, att }) }));
 }
 function TargetInner(p) {
     const locale = useLocale(p.format);
     const { width, height, rows } = p;
-    const { active, setActive, keyProps } = useActiveIndex(rows.length, { describe: (i) => ({ label: String(rows[i].name) }) });
+    const { active, setActive, keyProps } = useActiveIndex(rows.length, { describe: (i) => ({ label: String(rows[i].name), row: rows[i].row }) });
     const labelW = Math.min(Math.max(...rows.map((r) => textWidth(r.name, AXIS_FONT)), 20) + 14, width * 0.34);
     const right = width - 120;
     const max = Math.max(1e-9, ...rows.flatMap((r) => [r.a ?? 0, r.t ?? 0])) * 1.04;

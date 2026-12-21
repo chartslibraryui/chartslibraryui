@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="30" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-3:#707070;--clui-s1:#257de0;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+</style>
+<svg y="0" width="120" height="30" aria-hidden="true" style="display:block;overflow:visible">
+<path d="M3,27L13.4,25.1L23.7,23.3L34.1,21.1L44.5,19L54.8,16.9L65.2,14.7L75.5,12.3L85.9,10.1L96.3,7.8L106.6,5.6L117,3" fill="none" style="stroke:var(--clui-ink-3)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+</path>
+<circle cx="117" cy="3" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+</svg>
+</svg>

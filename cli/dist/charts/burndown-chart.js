@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { PeriodShade, XLabels, YGrid, axisWidth } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
-import { checkRows, column, parseDate } from "./core/data.js";
+import { localizedIssue, checkRows, column, parseDate } from "./core/data.js";
 import { formatDate, formatValue, tickFormatter } from "./core/format.js";
 import { useFormat, useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/frame.js";
@@ -32,7 +32,7 @@ export function BurndownChart({ data, x, remaining, completed, scope, format: fo
             issues.push({ level: "error", message: "A burnup needs `scope` (the total work) to measure against." });
         const negative = work.filter((v) => v !== null && v < 0).length;
         if (negative)
-            issues.push({ level: "warning", message: `${plural(negative, "negative value")} in "${workKey}"; work is usually counted from zero.` });
+            issues.push({ level: "warning", ...localizedIssue(`${plural(negative, "negative value")} in "${workKey}"; work is usually counted from zero.`, `Valeurs négatives dans « ${workKey} » : ${negative}. Le travail est généralement compté à partir de zéro.`, `Negative Werte in „${workKey}“: ${negative}. Arbeit wird üblicherweise ab null gezählt.`) });
         const startTotal = mode === "down" ? (scopeV[first] ?? work[first] ?? null) : null;
         const lastScope = scopeV.reduce((acc, v) => (v !== null ? v : acc), null);
         const idealV = rows.map((_, i) => {
@@ -101,7 +101,7 @@ export function BurndownChart({ data, x, remaining, completed, scope, format: fo
     const lastT = lastX instanceof Date || (typeof lastX === "string" && /^\d{4}-\d{2}-\d{2}/.test(lastX)) ? parseDate(lastX) : null;
     const at = lastT !== null ? formatDate(lastT, "day", "long", locale) : String(lastX ?? "");
     const summary = `${mode === "down" ? "Burndown" : "Burnup"} chart over ${rows.length} periods. ${last >= 0 ? `${label} ${formatValue(work[last], format)} ${unitFor(work[last])} at ${at}.` : "No progress recorded yet."} ${callout}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(Plot, { width, height, rows, x, work, scopeV, idealV: ideal ? idealV : rows.map(() => null), proj: projection ? proj : rows.map(() => null), last, format, label, callout: projection ? callout : "", good }) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(Plot, { width, height, rows, x, work, scopeV, idealV: ideal ? idealV : rows.map(() => null), proj: projection ? proj : rows.map(() => null), last, format, label, callout: projection ? callout : "", good }) }));
 }
 function Plot(p) {
     const { width, height, rows } = p;

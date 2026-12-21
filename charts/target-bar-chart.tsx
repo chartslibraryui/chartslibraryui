@@ -4,7 +4,7 @@
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens, toneOf, toneText, type Favorable } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, type FormatInput } from "./core/format";
 import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
@@ -66,7 +66,11 @@ export function TargetBarChart({
     if (rows.some((r) => (r.a ?? 0) < 0 || (r.t ?? 0) < 0))
       issues.push({ level: "error", message: "Target charts need values of zero or more. For signed variance use a diverging bar chart." });
     const noTarget = rows.filter((r) => r.t === null).length;
-    if (noTarget) issues.push({ level: "note", message: `${plural(noTarget, "item")} ${agree(noTarget, "have")} no target; attainment is not shown for them.` });
+    if (noTarget) issues.push({ level: "note", ...localizedIssue(
+      `${plural(noTarget, "item")} ${agree(noTarget, "have")} no target; attainment is not shown for them.`,
+      `Éléments sans objectif : ${noTarget}. Leur taux d’atteinte n’est pas affiché.`,
+      `Elemente ohne Ziel: ${noTarget}. Ihre Zielerreichung wird nicht angezeigt.`,
+    ) });
     return { rows, issues };
   }, [data, x, actual, target]);
   const height = hProp ?? Math.max(120, rows.length * 44 + 10);
@@ -88,7 +92,7 @@ export function TargetBarChart({
     .map((r) => `${r.name} ${formatValue(att(r), { kind: "percent", decimals: 0, locale })} of target`)
     .join("; ")}.`;
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary} legend={legend}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={issues} table={table} summary={summary} legend={legend}>
       {({ width }) => <TargetInner {...{ width, height, rows, format, favorable, actualLabel, targetLabel, att }} />}
     </ChartFrame>
   );
@@ -106,7 +110,7 @@ function TargetInner(p: {
 }) {
   const locale = useLocale(p.format);
   const { width, height, rows } = p;
-  const { active, setActive, keyProps } = useActiveIndex(rows.length, { describe: (i) => ({ label: String(rows[i].name) }) });
+  const { active, setActive, keyProps } = useActiveIndex(rows.length, { describe: (i) => ({ label: String(rows[i].name), row: rows[i].row }) });
   const labelW = Math.min(Math.max(...rows.map((r) => textWidth(r.name, AXIS_FONT)), 20) + 14, width * 0.34);
   const right = width - 120;
   const max = Math.max(1e-9, ...rows.flatMap((r) => [r.a ?? 0, r.t ?? 0])) * 1.04;

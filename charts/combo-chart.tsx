@@ -287,7 +287,7 @@ function ComboSeriesChart({ data, x, series, barLayout = "grouped", format: form
   }));
   const summary = `Combo chart over ${labels.length} categories, ${twoAxes ? "two value axes" : "one value axis"}. ${legend.map((m) => m.label).join(", ")}.`;
   return (
-    <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}
+    <ChartFrame {...frame} issueFormat={format} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}
       legendHidden={toggles.hidden} onLegendToggle={toggles.toggle}>
       {({ width }) => (
         <SharedComboPlot width={width} height={height} rows={prep.rows} labels={labels} measures={measures.filter((m) => !toggles.hidden.has(m.key))}

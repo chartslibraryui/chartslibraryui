@@ -2,7 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useMemo } from "react";
 import { color as tokens } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatShare, formatValue } from "./core/format.js";
 import { useFormat, useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
@@ -51,15 +51,15 @@ export function RadialBarChart({ data, label, value, target, max: maxProp, forma
             rings.push({ name: String(r?.[label] ?? ""), value: n.value, goal: g.value, share: Math.min(1, v / g.value), row: r });
         }
         if (skipped)
-            issues.push({ level: "note", message: `${plural(skipped, "row")} without a value ${agree(skipped, "are")} not drawn.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(skipped, "row")} without a value ${agree(skipped, "are")} not drawn.`, `Lignes ignorées faute de valeur : ${skipped}.`, `Zeilen ohne Wert wurden ausgelassen. Anzahl: ${skipped}.`) });
         if (badGoal)
-            issues.push({ level: "note", message: `${plural(badGoal, "row")} without a positive goal ${agree(badGoal, "are")} not drawn.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(badGoal, "row")} without a positive goal ${agree(badGoal, "are")} not drawn.`, `Lignes ignorées faute d’objectif positif : ${badGoal}.`, `Zeilen ohne positives Ziel wurden ausgelassen. Anzahl: ${badGoal}.`) });
         if (over)
-            issues.push({ level: "note", message: `${plural(over, "ring")} passed the goal and ${agree(over, "are")} drawn full; the label shows the real share.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(over, "ring")} passed the goal and ${agree(over, "are")} drawn full; the label shows the real share.`, `Anneaux au-dessus de l’objectif remplis en entier : ${over}. L’étiquette indique la part réelle.`, `Ringe über dem Ziel sind voll gefüllt. Anzahl: ${over}. Die Beschriftung zeigt den tatsächlichen Anteil.`) });
         if (negative)
-            issues.push({ level: "note", message: `${plural(negative, "negative value")} ${agree(negative, "are")} drawn as an empty ring.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(negative, "negative value")} ${agree(negative, "are")} drawn as an empty ring.`, `Valeurs négatives tracées comme des anneaux vides : ${negative}.`, `Negative Werte erscheinen als leere Ringe. Anzahl: ${negative}.`) });
         if (rings.length > 8)
-            issues.push({ level: "warning", message: `${rings.length} rings are hard to compare; consider a bar chart past 6.` });
+            issues.push({ level: "warning", ...localizedIssue(`${rings.length} rings are hard to compare; consider a bar chart past 6.`, `Il est difficile de comparer ${rings.length} anneaux. Au-delà de six, envisagez un graphique en barres.`, `${rings.length} Ringe lassen sich schwer vergleichen. Verwenden Sie bei mehr als sechs Ringen gegebenenfalls ein Balkendiagramm.`) });
         return { rings, issues };
     }, [data, label, value, target, max]);
     const height = hProp ?? Math.max(220, Math.min(420, rings.length * 40 + 90));
@@ -74,7 +74,7 @@ export function RadialBarChart({ data, label, value, target, max: maxProp, forma
         rows: rings.map((r) => ({ name: r.name, value: r.value, goal: r.goal, share: r.goal > 0 ? r.value / r.goal : null })),
     };
     const summary = `Radial bar chart of ${rings.length} goals. ${rings.map((r) => `${r.name} ${formatShare(r.value / r.goal, 0, locale)} of ${formatValue(r.goal, format)}`).join("; ")}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(Plot, { width, height, rings, format }) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(Plot, { width, height, rings, format }) }));
 }
 function Plot(p) {
     const locale = useLocale(p.format);

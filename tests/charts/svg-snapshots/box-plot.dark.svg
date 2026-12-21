@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="186" data-mode="dark">
+<style>
+:root{--clui-surface:#191919;--clui-ink:#efefef;--clui-ink-2:#a6a6a6;--clui-grid:#2b2b2b;--clui-axis:#4a4a4a;--clui-s1:#338ced;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="186" role="group" aria-roledescription="chart" aria-label="Box plot. Use arrow keys to read groups." tabindex="0">
+<g class="clui-axis" aria-hidden="true">
+<g>
+<line x1="70.5" x2="70.5" y1="6" y2="164" style="stroke:var(--clui-axis)" shape-rendering="crispEdges">
+</line>
+<text x="70.5" y="180" text-anchor="middle" class="clui-tick">0 h</text>
+</g>
+<g>
+<line x1="134.5" x2="134.5" y1="6" y2="164" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="134.5" y="180" text-anchor="middle" class="clui-tick">5 h</text>
+</g>
+<g>
+<line x1="197.5" x2="197.5" y1="6" y2="164" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="197.5" y="180" text-anchor="middle" class="clui-tick">10 h</text>
+</g>
+<g>
+<line x1="261.5" x2="261.5" y1="6" y2="164" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="261.5" y="180" text-anchor="middle" class="clui-tick">15 h</text>
+</g>
+<g>
+<line x1="324.5" x2="324.5" y1="6" y2="164" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="324.5" y="180" text-anchor="middle" class="clui-tick">20 h</text>
+</g>
+<g>
+<line x1="388.5" x2="388.5" y1="6" y2="164" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="388.5" y="180" text-anchor="middle" class="clui-tick">25 h</text>
+</g>
+<g>
+<line x1="452.5" x2="452.5" y1="6" y2="164" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="452.5" y="180" text-anchor="middle" class="clui-tick">30 h</text>
+</g>
+<g>
+<line x1="515.5" x2="515.5" y1="6" y2="164" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="515.5" y="180" text-anchor="middle" class="clui-tick">35 h</text>
+</g>
+<g>
+<line x1="579.5" x2="579.5" y1="6" y2="164" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="579.5" y="180" text-anchor="middle" class="clui-tick">40 h</text>
+</g>
+<g>
+<line x1="642.5" x2="642.5" y1="6" y2="164" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="642.5" y="180" text-anchor="middle" class="clui-tick">45 h</text>
+</g>
+<g>
+<line x1="706.5" x2="706.5" y1="6" y2="164" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="706.5" y="180" text-anchor="middle" class="clui-tick">50 h</text>
+</g>
+</g>
+<g class="clui-mark">
+<text x="60.099999999999994" y="25.517241379310345" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Priority</text>
+<text x="60.099999999999994" y="39.51724137931035" dy="0.32em" text-anchor="end" class="clui-tick" style="font-size:10px">n = 60</text>
+<line x1="75.18719999999999" x2="82.818" y1="30.517241379310345" y2="30.517241379310345" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<line x1="98.0796" x2="118.42839999999998" y1="30.517241379310345" y2="30.517241379310345" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<line x1="75.18719999999999" x2="75.18719999999999" y1="25.017241379310345" y2="36.01724137931035" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<line x1="118.42839999999998" x2="118.42839999999998" y1="25.017241379310345" y2="36.01724137931035" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<rect x="82.818" y="19.517241379310345" width="15.261600000000001" height="22" rx="3" style="fill:var(--clui-s1);fill-opacity:0.22;stroke:var(--clui-s1)" stroke-width="1.5">
+</rect>
+<line x1="88.5411" x2="88.5411" y1="19.517241379310345" y2="41.51724137931035" style="stroke:var(--clui-ink)" stroke-width="2.5">
+</line>
+<circle cx="122.2438" cy="30.517241379310345" r="3" style="fill:var(--clui-surface);stroke:var(--clui-ink-2)" stroke-width="1.5">
+</circle>
+</g>
+<g class="clui-mark">
+<text x="60.099999999999994" y="80" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Standard</text>
+<text x="60.099999999999994" y="94" dy="0.32em" text-anchor="end" class="clui-tick" style="font-size:10px">n = 60</text>
+<line x1="86.6334" x2="114.29505" y1="85" y2="85" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<line x1="157.53625" x2="217.62879999999998" y1="85" y2="85" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<line x1="86.6334" x2="86.6334" y1="79.5" y2="90.5" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<line x1="217.62879999999998" x2="217.62879999999998" y1="79.5" y2="90.5" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<rect x="114.29505" y="74" width="43.24119999999999" height="22" rx="3" style="fill:var(--clui-s1);fill-opacity:0.22;stroke:var(--clui-s1)" stroke-width="1.5">
+</rect>
+<line x1="133.69" x2="133.69" y1="74" y2="96" style="stroke:var(--clui-ink)" stroke-width="2.5">
+</line>
+<circle cx="222.71599999999998" cy="85" r="3" style="fill:var(--clui-surface);stroke:var(--clui-ink-2)" stroke-width="1.5">
+</circle>
+<circle cx="237.9776" cy="85" r="3" style="fill:var(--clui-surface);stroke:var(--clui-ink-2)" stroke-width="1.5">
+</circle>
+</g>
+<g class="clui-mark">
+<text x="60.099999999999994" y="134.48275862068965" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Community</text>
+<text x="60.099999999999994" y="148.48275862068965" dy="0.32em" text-anchor="end" class="clui-tick" style="font-size:10px">n = 60</text>
+<line x1="138.7772" x2="202.3672" y1="139.48275862068965" y2="139.48275862068965" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<line x1="361.66015000000004" x2="557.1994" y1="139.48275862068965" y2="139.48275862068965" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<line x1="138.7772" x2="138.7772" y1="133.98275862068965" y2="144.98275862068965" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<line x1="557.1994" x2="557.1994" y1="133.98275862068965" y2="144.98275862068965" style="stroke:var(--clui-ink-2)" stroke-width="1.5">
+</line>
+<rect x="202.3672" y="128.48275862068965" width="159.29295000000005" height="22" rx="3" style="fill:var(--clui-s1);fill-opacity:0.22;stroke:var(--clui-s1)" stroke-width="1.5">
+</rect>
+<line x1="265.3213" x2="265.3213" y1="128.48275862068965" y2="150.48275862068965" style="stroke:var(--clui-ink)" stroke-width="2.5">
+</line>
+<circle cx="630.9638" cy="139.48275862068965" r="3" style="fill:var(--clui-surface);stroke:var(--clui-ink-2)" stroke-width="1.5">
+</circle>
+<circle cx="637.3228" cy="139.48275862068965" r="3" style="fill:var(--clui-surface);stroke:var(--clui-ink-2)" stroke-width="1.5">
+</circle>
+<circle cx="648.769" cy="139.48275862068965" r="3" style="fill:var(--clui-surface);stroke:var(--clui-ink-2)" stroke-width="1.5">
+</circle>
+</g>
+<rect x="0" y="6" width="720" height="158" fill="transparent">
+</rect>
+</svg>
+</svg>

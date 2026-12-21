@@ -4,7 +4,7 @@
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, labelFormatter, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
@@ -82,10 +82,22 @@ export function PopulationPyramid({ data, label, left, right, leftLabel, rightLa
       return { name: String(r?.[label] ?? ""), l: read(left), r: read(right), row: r };
     });
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} in "${left}" or "${right}" are not numbers. Convert to numbers before charting.` });
-    if (negative) issues.push({ level: "note", message: `${plural(negative, "negative value")} ${agree(negative, "are")} not drawn; a pyramid shows counts or shares.` });
-    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} left empty, not drawn as zero.` });
+    if (negative) issues.push({ level: "note", ...localizedIssue(
+      `${plural(negative, "negative value")} ${agree(negative, "are")} not drawn; a pyramid shows counts or shares.`,
+      `Valeurs négatives ignorées : ${negative}. Une pyramide montre des nombres ou des parts.`,
+      `Negative Werte wurden ausgelassen. Anzahl: ${negative}. Eine Pyramide zeigt Anzahlen oder Anteile.`,
+    ) });
+    if (missing) issues.push({ level: "note", ...localizedIssue(
+      `${plural(missing, "missing value")} ${agree(missing, "are")} left empty, not drawn as zero.`,
+      `Valeurs manquantes laissées vides : ${missing}. Elles ne sont pas traitées comme des zéros.`,
+      `Fehlende Werte bleiben leer. Anzahl: ${missing}. Sie werden nicht als null behandelt.`,
+    ) });
     const total = bands.reduce((s, b) => s + (b.l ?? 0) + (b.r ?? 0), 0);
-    if (mirrored) issues.push({ level: "note", message: `"${left}" holds negative numbers (the mirrored convention); they are drawn as their size.` });
+    if (mirrored) issues.push({ level: "note", ...localizedIssue(
+      `"${left}" holds negative numbers (the mirrored convention); they are drawn as their size.`,
+      `« ${left} » contient des valeurs négatives suivant la convention miroir. Leur valeur absolue est affichée.`,
+      `„${left}“ enthält negative Werte nach der Spiegelkonvention. Ihr Betrag wird dargestellt.`,
+    ) });
     if (!invalid && total <= 0) issues.push({ level: "error", message: "Nothing to draw: every value is zero, missing or negative." });
     return { bands: order === "bottom-up" ? [...bands].reverse() : bands, total, issues };
   }, [data, label, left, right, order]);
@@ -115,7 +127,7 @@ export function PopulationPyramid({ data, label, left, right, leftLabel, rightLa
     format,
   )} (${formatShare(total > 0 ? (total - sumL) / total : 0, 0, locale)}).`;
   return (
-    <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
       {({ width }) => <Plot {...{ width, height, bands, shown, fmt, format, lLabel, rLabel, total, showValues: showValues ?? bands.length <= 12 }} />}
     </ChartFrame>
   );

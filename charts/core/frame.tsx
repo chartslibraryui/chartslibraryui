@@ -18,8 +18,10 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { hasError, toCSV, type Issue, type Row } from "./data";
+import { hasError, issueMessage, issuePrefix, toCSV, type Issue, type Row } from "./data";
 import { downloadChart } from "./export";
+import type { FormatInput } from "./format";
+import { useLocale } from "./provider";
 import { ChartScope, DEFAULT_WORDS, useWords, useSelectHandler, useSyncId, type ChartWords, type ChartSelectEvent } from "./words";
 
 export { ChartWordsProvider, DEFAULT_WORDS, useWords, type ChartWords, type ChartSelectEvent } from "./words";
@@ -338,7 +340,7 @@ export function useActiveIndex(
   opts: {
     columns?: number;
     /** What a click on mark i reports to the chart's onSelect (label and data row). */
-    describe?: (i: number) => Omit<ChartSelectEvent, "index"> & { index?: number };
+    describe?: (i: number) => Omit<ChartSelectEvent<object>, "index"> & { index?: number };
     /** Text a screen reader hears when the keyboard moves to item i, for charts that show no ChartTooltip. */
     announce?: (i: number) => string;
     /** Preserve active points by their category or timestamp as earlier rows drop out. */
@@ -396,7 +398,7 @@ export function useActiveIndex(
   }, [syncId, me, choose]);
   const select = (i: number | null) => {
     if (!onSelect || i === null || i < 0 || i >= count || opts.canSelect?.(i) === false) return;
-    onSelect({ index: i, ...opts.describe?.(i) });
+    onSelect({ index: i, ...opts.describe?.(i) } as ChartSelectEvent);
   };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Escape" && opts.onEscape?.()) {
@@ -643,7 +645,7 @@ export interface FrameProps<T = Row> {
   titleAs?: "h2" | "h3" | "h4" | "div";
   /** Translate the words the chart draws itself ("Total", "Forecast", "Table"…). See ChartWordsProvider. */
   words?: Partial<ChartWords>;
-  /** Called when someone clicks a mark (or presses Enter on it): its index, label and data row (typed like `data`). */
+  /** Called when someone clicks a mark (or presses Enter on it): its index, label and original data row when the mark has one (typed like `data`). */
   onSelect?: (e: ChartSelectEvent<T>) => void;
   /**
    * Charts with the same syncId share their hover: point at March in one, every chart in the group shows March
@@ -661,6 +663,8 @@ export interface Crumb {
 }
 
 export interface ChartFrameProps extends FrameProps {
+  /** Format supplied by the plot so notes use the same locale as its labels. */
+  issueFormat?: FormatInput;
   legend?: LegendItem[];
   legendHidden?: Set<string>;
   onLegendToggle?: (key: string) => void;
@@ -695,6 +699,7 @@ export function ChartFrame(props: ChartFrameProps) {
 
 function FrameBody(props: ChartFrameProps) {
   const L = useWords();
+  const locale = useLocale(props.issueFormat);
   const {
     title,
     subtitle,
@@ -865,8 +870,8 @@ function FrameBody(props: ChartFrameProps) {
         <figcaption className="clui-foot">
           {notes.map((n, i) => (
             <span key={i} className="clui-note" data-level={n.level}>
-              {`${n.level === "warning" ? L.check : L.note}: `}
-              {n.message}
+              {`${issuePrefix(n.level, n.level === "warning" ? L.check : L.note, locale)}: `}
+              {issueMessage(n, locale)}
             </span>
           ))}
           {footnote && <span className="clui-note">{footnote}</span>}

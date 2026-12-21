@@ -2,13 +2,15 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useState } from "react";
 import { color as tokens, toneOf, toneText } from "./core/color.js";
-import { isNum } from "./core/data.js";
+import { localizedIssue, isNum } from "./core/data.js";
 import { formatDelta, formatValue, tickFormatter } from "./core/format.js";
 import { useFormat } from "./core/provider.js";
 import { ChartFrame, ChartTooltip } from "./core/frame.js";
 import { arcPath } from "./core/path.js";
 import { useWords } from "./core/words.js";
 export function GaugeChart({ value, min = 0, max: maxProp, target, caption, format: formatIn, favorable = "up", height: hProp, ...frame }) {
+    const onSelect = frame.onSelect;
+    const select = onSelect ? () => onSelect({ index: 0, label: caption }) : undefined;
     const custom = typeof frame.renderTooltip === "function";
     const [active, setActive] = useState(false);
     const format = useFormat(formatIn);
@@ -21,7 +23,7 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
     else if (max <= min)
         issues.push({ level: "error", message: "max must be greater than min." });
     else if (value < min || value > max)
-        issues.push({ level: "note", message: `The value ${formatValue(value, format)} is outside the scale and is drawn at the end.` });
+        issues.push({ level: "note", ...localizedIssue(`The value ${formatValue(value, format)} is outside the scale and is drawn at the end.`, `La valeur ${formatValue(value, format)} est hors de l’échelle et apparaît à son extrémité.`, `Der Wert ${formatValue(value, format)} liegt außerhalb der Skala und erscheint an ihrem Ende.`) });
     const height = hProp ?? 210;
     const share = isNum(value) && max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
     const gap = isNum(value) && isNum(target) ? value - target : null;
@@ -34,7 +36,7 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
         rows: [{ k: L.value, v: value }, { k: L.min, v: min }, { k: L.max, v: max }, ...(isNum(target) ? [{ k: L.target, v: target }] : [])],
     };
     const summary = `Gauge: ${formatValue(value, format)} on a scale from ${formatValue(min, format)} to ${formatValue(max, format)}${isNum(target) ? `, target ${formatValue(target, format)}` : ""}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => {
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => {
             const r = Math.max(40, Math.min(width / 2 - 12, height - 50));
             const inner = r * 0.74;
             const cx = width / 2;
@@ -45,13 +47,17 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
                 const ang = a(s);
                 return { x1: cx + r0 * Math.sin(ang), y1: cy - r0 * Math.cos(ang), x2: cx + r1 * Math.sin(ang), y2: cy - r1 * Math.cos(ang) };
             };
-            return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "img", "aria-label": summary, tabIndex: custom ? 0 : undefined, onFocus: custom ? () => setActive(true) : undefined, onBlur: custom ? (e) => {
+            return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "img", "aria-label": summary, tabIndex: custom || select ? 0 : undefined, "data-selectable": select ? "" : undefined, onClick: select, onFocus: custom ? () => setActive(true) : undefined, onBlur: custom ? (e) => {
                             if (!e.relatedTarget?.matches("[data-clui-image-export]"))
                                 setActive(false);
-                        } : undefined, onPointerEnter: custom ? () => setActive(true) : undefined, onPointerLeave: custom ? () => setActive(false) : undefined, onPointerDown: custom ? () => setActive(true) : undefined, onKeyDown: custom ? (e) => {
-                            if (e.key === "Escape")
+                        } : undefined, onPointerEnter: custom ? () => setActive(true) : undefined, onPointerLeave: custom ? () => setActive(false) : undefined, onPointerDown: custom ? () => setActive(true) : undefined, onKeyDown: custom || select ? (e) => {
+                            if (select && (e.key === "Enter" || e.key === " ")) {
+                                e.preventDefault();
+                                select();
+                            }
+                            else if (e.key === "Escape")
                                 setActive(false);
-                            else if (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End") {
+                            else if (custom && (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End")) {
                                 e.preventDefault();
                                 setActive(true);
                             }

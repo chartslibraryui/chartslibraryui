@@ -1,4 +1,4 @@
-import { type Issue, type Row } from "./data";
+import { localizedIssue, type Issue, type Row } from "./data";
 // core/point-ranges.tsx · ChartslibraryUI 1.12.3 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 import { formatValue, type FormatInput } from "./format";
 import type { TableColumn, TooltipRow } from "./frame";
@@ -32,7 +32,11 @@ export function preparePointRanges(
   for (const [key, spec] of Object.entries(input)) {
     const s = series.find((item) => item.key === key);
     if (!s || typeof spec?.low !== "string" || typeof spec.high !== "string") {
-      issues.push({ level: "warning", message: 'Point range for "' + key + '" needs a plotted series and two row keys.' });
+      issues.push({ level: "warning", ...localizedIssue(
+        'Point range for "' + key + '" needs a plotted series and two row keys.',
+        "L’intervalle de « " + key + " » nécessite une série tracée et deux clés de ligne.",
+        "Der Bereich für „" + key + "“ benötigt eine dargestellte Reihe und zwei Zeilenschlüssel.",
+      ) });
       continue;
     }
     const label = s.label ?? key;
@@ -48,8 +52,12 @@ export function preparePointRanges(
     if (invalid) {
       issues.push({
         level: "warning",
-        message: label + ": " + invalid + (invalid === 1 ? " range is" : " ranges are") +
+        ...localizedIssue(
+          label + ": " + invalid + (invalid === 1 ? " range is" : " ranges are") +
           " missing, non-numeric or reversed" + (positiveOnly ? " (log limits must also be positive)" : "") + ". Left out of the plot.",
+          label + " : " + invalid + " intervalle(s) manquant(s), non numérique(s) ou inversé(s), ignoré(s)." + (positiveOnly ? " Sur un axe logarithmique, les bornes doivent aussi être positives." : ""),
+          label + ": " + invalid + " fehlende, nicht numerische oder vertauschte Bereiche wurden ausgelassen." + (positiveOnly ? " Bei einer Log-Skala müssen die Grenzen auch positiv sein." : ""),
+        ),
       });
     }
     bySeries.set(key, { key, label, lowKey: tableKey(), highKey: tableKey(), points });

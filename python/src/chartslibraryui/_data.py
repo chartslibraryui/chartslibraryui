@@ -22,7 +22,8 @@ class _UnsupportedValue(TypeError):
 def callable_error(location: str = "chart data") -> TypeError:
     return TypeError(
         f'Functions cannot be passed to the browser in {location}. Use plain values or an object '
-        'such as {"kind": "currency", "currency": "EUR"} for formatting.'
+        'such as {"kind": "currency", "currency": "EUR"} for formatting. '
+        'Callbacks need JavaScript. See https://chartslibraryui.com/docs/python.'
     )
 
 

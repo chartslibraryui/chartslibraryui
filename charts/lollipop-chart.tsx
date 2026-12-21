@@ -4,7 +4,7 @@
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, labelFormatter, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
@@ -51,7 +51,11 @@ export function LollipopChart({ data, label, value, format: formatIn, sort = "de
       else if (n.value === null) skipped++;
       else items.push({ row: r, name: String(r?.[label] ?? ""), value: n.value });
     }
-    if (skipped) issues.push({ level: "note", message: `${plural(skipped, "item")} without a value ${agree(skipped, "are")} not drawn.` });
+    if (skipped) issues.push({ level: "note", ...localizedIssue(
+      `${plural(skipped, "item")} without a value ${agree(skipped, "are")} not drawn.`,
+      `Éléments ignorés faute de valeur : ${skipped}.`,
+      `Elemente ohne Wert wurden ausgelassen. Anzahl: ${skipped}.`,
+    ) });
     if (sort !== "none") items = [...items].sort((a, b) => (sort === "desc" ? b.value - a.value : a.value - b.value));
     return { items, issues };
   }, [data, label, value, sort]);
@@ -61,7 +65,7 @@ export function LollipopChart({ data, label, value, format: formatIn, sort = "de
   const table = { columns: [{ key: "name", label }, { key: "value", label: value, align: "right" as const, format: f }], rows: items };
   const summary = `Lollipop chart of ${items.length} items. ${items.map((i) => `${i.name} ${formatValue(i.value, format)}`).join("; ")}.`;
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={issues} table={table} summary={summary}>
       {({ width }) => <Inner {...{ width, height, items, format, hl, reference, showValues }} />}
     </ChartFrame>
   );
@@ -70,7 +74,7 @@ export function LollipopChart({ data, label, value, format: formatIn, sort = "de
 function Inner(p: { width: number; height: number; items: Item[]; format?: FormatInput; hl: Set<string> | null; reference?: { value: number; label: string }; showValues: boolean }) {
   const L = useWords();
   const { width, height, items } = p;
-  const { active, setActive, keyProps } = useActiveIndex(items.length, { describe: (i) => ({ label: String(items[i].name) }) });
+  const { active, setActive, keyProps } = useActiveIndex(items.length, { describe: (i) => ({ label: String(items[i].name), row: items[i].row }) });
   const labelW = Math.min(Math.max(...items.map((i) => textWidth(i.name, AXIS_FONT)), 20) + 18, width * 0.32);
   const lf = labelFormatter(p.format, items.map((i) => i.value));
   const valueW = p.showValues ? Math.max(...items.map((i) => textWidth(lf(i.value), AXIS_FONT)), 0) + 10 : 8;

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="110" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-3:#707070;--clui-s1:#257de0;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+</style>
+<svg y="0" width="120" height="22" aria-hidden="true" style="display:block;overflow:visible">
+<path d="M3,19L22,16.8L41,13.4L60,11.2L79,7.9L98,5.7L117,3" fill="none" style="stroke:var(--clui-ink-3)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+</path>
+<circle cx="117" cy="3" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+</svg>
+<svg y="22" width="120" height="22" aria-hidden="true" style="display:block;overflow:visible">
+<path d="M3,19L22,16.1L41,13.3L60,10.4L79,7.6L98,4.7L117,3" fill="none" style="stroke:var(--clui-ink-3)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+</path>
+<circle cx="117" cy="3" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+</svg>
+<svg y="44" width="120" height="22" aria-hidden="true" style="display:block;overflow:visible">
+<path d="M3,19L22,16.1L41,13.3L60,10.4L79,7.6L98,4.7L117,3" fill="none" style="stroke:var(--clui-ink-3)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+</path>
+<circle cx="117" cy="3" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+</svg>
+<svg y="66" width="120" height="22" aria-hidden="true" style="display:block;overflow:visible">
+<path d="M3,3L22,5.3L41,9.9L60,12.1L79,14.4L98,16.7L117,19" fill="none" style="stroke:var(--clui-ink-3)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+</path>
+<circle cx="117" cy="19" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+</svg>
+<svg y="88" width="120" height="22" aria-hidden="true" style="display:block;overflow:visible">
+<path d="M3,11L22,19L41,7L60,15L79,3L98,7L117,3" fill="none" style="stroke:var(--clui-ink-3)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+</path>
+<circle cx="117" cy="3" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+</svg>
+</svg>

@@ -3,10 +3,12 @@
 
 import { useMemo, type ReactElement } from "react";
 import { SeriesChart, normalizeSeries, type SeriesChartProps } from "./core/series";
-import type { Issue, Row } from "./core/data";
+import { localizedIssue, type Issue, type Row } from "./core/data";
 import { ChartMessage } from "./core/frame";
 
 export interface IndexChartProps<T extends object = Row> extends Omit<SeriesChartProps<T>, "format" | "zero"> {
+  /** Reports the original row in row and the rebased values in details. */
+  onSelect?: SeriesChartProps<T>["onSelect"];
   /** x value of the base period. Default: the first row. Every series equals 100 there. */
   base?: string | number;
 }
@@ -37,7 +39,11 @@ export function IndexChart({ base, data, series, x, references = [], ...props }:
       else
         issues.push({
           level: "warning",
-          message: `"${s.label}" is left out: its base-period value (${String(baseRow?.[x])}) is ${typeof b === "number" && Number.isFinite(b) ? (b === 0 ? "zero" : "negative") : "missing"}, so it can't be indexed to 100.`,
+          ...localizedIssue(
+            `"${s.label}" is left out: its base-period value (${String(baseRow?.[x])}) is ${typeof b === "number" && Number.isFinite(b) ? (b === 0 ? "zero" : "negative") : "missing"}, so it can't be indexed to 100.`,
+            `« ${s.label} » est ignorée. La valeur de référence (${String(baseRow?.[x])}) est absente, nulle ou négative. L’indexation à 100 exige une valeur positive.`,
+            `„${s.label}“ wurde ausgelassen. Der Basiswert (${String(baseRow?.[x])}) fehlt, ist null oder negativ. Für den Index 100 ist ein positiver Basiswert nötig.`,
+          ),
         });
     }
     if (!usable.size) {
@@ -57,6 +63,8 @@ export function IndexChart({ base, data, series, x, references = [], ...props }:
     return { rows, issues, usable };
   }, [data, base, x, keyList]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const sourceRows = useMemo(() => new Map(rows.map((row, i) => [row, data[i]])), [rows, data]);
+  const onSelect = props.onSelect;
   if (issues.some((i) => i.level === "error"))
     return (
       <figure className="clui">
@@ -71,6 +79,11 @@ export function IndexChart({ base, data, series, x, references = [], ...props }:
       summaryName="index"
       {...props}
       data={rows}
+      onSelect={onSelect ? (event) => onSelect({
+        ...event,
+        row: event.row && sourceRows.get(event.row),
+        details: event.row,
+      }) : undefined}
       x={x}
       series={defs.filter((d) => usable.has(d.key))}
       extraIssues={issues}

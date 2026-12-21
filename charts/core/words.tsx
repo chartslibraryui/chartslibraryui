@@ -166,6 +166,8 @@ export interface ChartSelectEvent<T = Row> {
   /** The mark's label as shown in the tooltip, when there is one. */
   label?: string;
   row?: T;
+  /** Additional computed values for charts that transform rows before drawing. */
+  details?: Row;
 }
 
 interface ChartContextValue {

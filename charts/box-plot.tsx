@@ -4,7 +4,7 @@
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { quantile, readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, quantile, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
@@ -13,6 +13,8 @@ import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
 export interface BoxPlotProps<T extends object = Row> extends FrameProps<T> {
+  /** Reports the group index and label. A box summarizes a group and has no single row. */
+  onSelect?: FrameProps<T>["onSelect"];
   /** Raw observations in long format. */
   data: T[];
   /** Key of the group (one box per group) in each row. */
@@ -78,10 +80,18 @@ export function BoxPlot({ data, group, value, format: formatIn, whisker = 1.5, p
       }
     }
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers.` });
-    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} not counted.` });
+    if (missing) issues.push({ level: "note", ...localizedIssue(
+      `${plural(missing, "missing value")} ${agree(missing, "are")} not counted.`,
+      `Valeurs manquantes exclues : ${missing}.`,
+      `Fehlende Werte ausgeschlossen: ${missing}.`,
+    ) });
     const stats = [...map.entries()].map(([g, v]) => boxStats(g, v, whisker));
     const small = stats.filter((s) => s.n < 5);
-    if (small.length) issues.push({ level: "warning", message: `${small.map((s) => s.name).join(", ")} ha${small.length === 1 ? "s" : "ve"} fewer than 5 values; show the points instead of a box.` });
+    if (small.length) issues.push({ level: "warning", ...localizedIssue(
+      `${small.map((s) => s.name).join(", ")} ha${small.length === 1 ? "s" : "ve"} fewer than 5 values; show the points instead of a box.`,
+      `Moins de cinq valeurs pour ${small.map((s) => s.name).join(", ")}. Les points remplacent la boîte.`,
+      `Weniger als fünf Werte für ${small.map((s) => s.name).join(", ")}. Statt einer Box erscheinen die Punkte.`,
+    ) });
     return { stats, issues };
   }, [data, group, value, whisker]);
   const height = hProp ?? Math.max(140, stats.length * 52 + 30);
@@ -101,7 +111,7 @@ export function BoxPlot({ data, group, value, format: formatIn, whisker = 1.5, p
   };
   const summary = `Box plot of ${stats.length} groups. ${stats.map((s) => `${s.name}: median ${formatValue(s.med, format)}, middle half ${formatValue(s.q1, format)} to ${formatValue(s.q3, format)}, n = ${s.n}`).join("; ")}.`;
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={issues} table={table} summary={summary}>
       {({ width }) => <BoxInner {...{ width, height, stats, format, points, zero }} />}
     </ChartFrame>
   );

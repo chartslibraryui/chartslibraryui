@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
-import { quantile, readNum } from "./core/data.js";
+import { localizedIssue, quantile, readNum } from "./core/data.js";
 import { formatValue, tickFormatter } from "./core/format.js";
 import { useFormat } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/frame.js";
@@ -29,15 +29,17 @@ export function StripPlot({ data, group, value, format: formatIn, median = true,
             else {
                 const g = String(row?.[group] ?? "");
                 if (!map.has(g))
-                    map.set(g, []);
-                map.get(g).push(r.value);
+                    map.set(g, { values: [], rows: [] });
+                const points = map.get(g);
+                points.values.push(r.value);
+                points.rows.push(row);
             }
         }
         if (invalid)
             issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers.` });
         if (missing)
-            issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} not drawn.` });
-        return { groups: [...map.entries()].map(([name, values]) => ({ name, values })), issues };
+            issues.push({ level: "note", ...localizedIssue(`${plural(missing, "missing value")} ${agree(missing, "are")} not drawn.`, `Valeurs manquantes ignorées : ${missing}.`, `Fehlende Werte wurden ausgelassen. Anzahl: ${missing}.`) });
+        return { groups: [...map.entries()].map(([name, group]) => ({ name, ...group })), issues };
     }, [data, group, value]);
     const rowH = 44;
     const height = hProp ?? Math.max(120, groups.length * rowH + 34);
@@ -58,13 +60,18 @@ export function StripPlot({ data, group, value, format: formatIn, median = true,
     const summary = `Strip plot of ${all.length} values in ${groups.length} groups. ${table.rows
         .map((r) => `${r.group}: median ${formatValue(r.median, format)}`)
         .join("; ")}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(StripInner, { width: width, height: height, groups: groups, format: format, median: median, zero: zero }) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(StripInner, { width: width, height: height, groups: groups, format: format, median: median, zero: zero }) }));
 }
 function StripInner({ width, height, groups, format, median, zero }) {
     const L = useWords();
     const pts = useMemo(() => groups.flatMap((g, gi) => g.values.map((v, k) => ({ gi, v, k, j: (((k * 2654435761) >>> 0) % 1000) / 1000 - 0.5 }))), [groups]);
     const order = useMemo(() => pts.map((_p, i) => i).sort((a, b) => pts[a].gi - pts[b].gi || pts[a].v - pts[b].v), [pts]);
-    const { active, setActive, keyProps } = useActiveIndex(pts.length);
+    const { active, setActive, keyProps } = useActiveIndex(pts.length, {
+        describe: (i) => {
+            const point = pts[order[i]];
+            return { row: groups[point.gi].rows[point.k] };
+        },
+    });
     const labelW = Math.min(Math.max(...groups.map((g) => textWidth(g.name, AXIS_FONT)), 30) + 18, width * 0.3);
     const left = labelW;
     const right = width - 12;

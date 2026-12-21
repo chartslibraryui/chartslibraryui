@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatShare } from "./core/format.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
 import { useLocale } from "./core/provider.js";
@@ -74,11 +74,11 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
         if (invalid)
             issues.push({ level: "error", message: `"${value}" has ${plural(invalid, "non-numeric value")}.` });
         if (percentScale)
-            issues.push({ level: "note", message: `"${value}" looks like percentages (0 to 100), so it is read as percent.` });
+            issues.push({ level: "note", ...localizedIssue(`"${value}" looks like percentages (0 to 100), so it is read as percent.`, `« ${value} » ressemble à des pourcentages de 0 à 100. Les valeurs sont lues en pourcentage.`, `„${value}“ sieht nach Prozentwerten von 0 bis 100 aus. Die Werte werden als Prozente behandelt.`) });
         if (unknownStatus)
-            issues.push({ level: "note", message: `${plural(unknownStatus, "status value")} ${agree(unknownStatus, "weren't")} recognised and are drawn from the uptime value, or as no data.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(unknownStatus, "status value")} ${agree(unknownStatus, "weren't")} recognised and are drawn from the uptime value, or as no data.`, `États non reconnus : ${unknownStatus}. La disponibilité est utilisée si elle existe. Sinon, les données restent manquantes.`, `Unbekannte Statuswerte: ${unknownStatus}. Wenn vorhanden, wird die Verfügbarkeit verwendet. Sonst fehlen die Daten.`) });
         if (dupes)
-            issues.push({ level: "warning", message: `${plural(dupes, "duplicate service/period row")}; the last one is shown.` });
+            issues.push({ level: "warning", ...localizedIssue(`${plural(dupes, "duplicate service/period row")}; the last one is shown.`, `Lignes service-période en double : ${dupes}. La dernière ligne est affichée.`, `Doppelte Zeilen je Dienst und Zeitraum: ${dupes}. Die letzte wird angezeigt.`) });
         const classify = (v, st) => {
             if (st)
                 return st;
@@ -103,9 +103,9 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
             return { name, cells, uptime, counts };
         });
         if (gaps)
-            issues.push({ level: "note", message: `${plural(gaps, "service-period")} ${agree(gaps, "have")} no data and are drawn grey.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(gaps, "service-period")} ${agree(gaps, "have")} no data and are drawn grey.`, `Cellules service-période sans données affichées en gris : ${gaps}.`, `Zellen je Dienst und Zeitraum ohne Daten sind grau. Anzahl: ${gaps}.`) });
         if (!value && status)
-            issues.push({ level: "note", message: "Uptime is the share of periods marked up (no uptime values were given)." });
+            issues.push({ level: "note", ...localizedIssue("Uptime is the share of periods marked up (no uptime values were given).", "La disponibilité est la part des périodes marquées comme disponibles. Aucune valeur de disponibilité n’a été fournie.", "Die Verfügbarkeit ist der Anteil der als verfügbar markierten Zeiträume. Es wurden keine Verfügbarkeitswerte angegeben.") });
         return { services, periods, issues };
     }, [data, label, x, value, status, degradedBelow, downBelow]);
     const { services, periods } = prep;
@@ -137,7 +137,7 @@ function Rows({ width, height, services, periods, rowH, target }) {
     const n = periods.length;
     const { active, setActive, keyProps } = useActiveIndex(services.length * n, {
         columns: n,
-        describe: (i) => ({ label: `${services[Math.floor(i / n)]?.name}, ${periods[i % n]}` }),
+        describe: (i) => ({ label: `${services[Math.floor(i / n)]?.name}, ${periods[i % n]}`, row: services[Math.floor(i / n)]?.cells[i % n]?.row }),
     });
     const left = 0;
     const right = width;

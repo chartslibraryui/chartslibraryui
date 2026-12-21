@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatValue, labelFormatter, tickFormatter } from "./core/format.js";
 import { useFormat } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/frame.js";
@@ -28,7 +28,7 @@ export function LollipopChart({ data, label, value, format: formatIn, sort = "de
                 items.push({ row: r, name: String(r?.[label] ?? ""), value: n.value });
         }
         if (skipped)
-            issues.push({ level: "note", message: `${plural(skipped, "item")} without a value ${agree(skipped, "are")} not drawn.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(skipped, "item")} without a value ${agree(skipped, "are")} not drawn.`, `Éléments ignorés faute de valeur : ${skipped}.`, `Elemente ohne Wert wurden ausgelassen. Anzahl: ${skipped}.`) });
         if (sort !== "none")
             items = [...items].sort((a, b) => (sort === "desc" ? b.value - a.value : a.value - b.value));
         return { items, issues };
@@ -38,12 +38,12 @@ export function LollipopChart({ data, label, value, format: formatIn, sort = "de
     const f = (v) => formatValue(v, format, { context: "table" });
     const table = { columns: [{ key: "name", label }, { key: "value", label: value, align: "right", format: f }], rows: items };
     const summary = `Lollipop chart of ${items.length} items. ${items.map((i) => `${i.name} ${formatValue(i.value, format)}`).join("; ")}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(Inner, { width, height, items, format, hl, reference, showValues }) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(Inner, { width, height, items, format, hl, reference, showValues }) }));
 }
 function Inner(p) {
     const L = useWords();
     const { width, height, items } = p;
-    const { active, setActive, keyProps } = useActiveIndex(items.length, { describe: (i) => ({ label: String(items[i].name) }) });
+    const { active, setActive, keyProps } = useActiveIndex(items.length, { describe: (i) => ({ label: String(items[i].name), row: items[i].row }) });
     const labelW = Math.min(Math.max(...items.map((i) => textWidth(i.name, AXIS_FONT)), 20) + 18, width * 0.32);
     const lf = labelFormatter(p.format, items.map((i) => i.value));
     const valueW = p.showValues ? Math.max(...items.map((i) => textWidth(lf(i.value), AXIS_FONT)), 0) + 10 : 8;

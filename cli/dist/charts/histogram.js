@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { XLabels, YGrid, axisWidth } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
-import { quantile, readNum } from "./core/data.js";
+import { localizedIssue, quantile, readNum } from "./core/data.js";
 import { formatValue, tickFormatter } from "./core/format.js";
 import { useFormat, useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/frame.js";
@@ -77,11 +77,11 @@ export function Histogram({ data, value, bins: binCount, binWidth, format: forma
         if (invalid)
             issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers.` });
         if (missing)
-            issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} not counted.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(missing, "missing value")} ${agree(missing, "are")} not counted.`, `Valeurs manquantes exclues : ${missing}.`, `Fehlende Werte ausgeschlossen: ${missing}.`) });
         if (!values.length && !invalid)
             issues.push({ level: "error", message: "No values to bin." });
         else if (values.length < 20)
-            issues.push({ level: "warning", message: `Only ${values.length} observations; a histogram's shape is unreliable this small.` });
+            issues.push({ level: "warning", ...localizedIssue(`Only ${values.length} observations; a histogram's shape is unreliable this small.`, `L’histogramme repose sur seulement ${values.length} observations. Sa forme est peu fiable.`, `Das Histogramm enthält nur ${values.length} Beobachtungen. Seine Form ist wenig verlässlich.`) });
         return { values, issues };
     }, [data, value]);
     const bins = useMemo(() => binValues(values, { bins: binCount, binWidth }), [values, binCount, binWidth]);
@@ -106,7 +106,7 @@ export function Histogram({ data, value, bins: binCount, binWidth, format: forma
     };
     const peak = bins.reduce((a, b) => (b.count > a.count ? b : a), bins[0] ?? { x0: 0, x1: 0, count: 0 });
     const summary = `Histogram of ${values.length} values in ${bins.length} bins. Most common range ${formatValue(peak.x0, format)} to ${formatValue(peak.x1, format)} (${peak.count}).${mark !== null ? ` ${marker} ${formatValue(mark, format)}.` : ""}`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: binError ? [...issues, binError] : issues, table: table, summary: summary, children: ({ width }) => _jsx(HistPlot, { width: width, height: height, bins: bins, format: format, mark: mark, markLabel: marker, countLabel: countLabel }) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: binError ? [...issues, binError] : issues, table: table, summary: summary, children: ({ width }) => _jsx(HistPlot, { width: width, height: height, bins: bins, format: format, mark: mark, markLabel: marker, countLabel: countLabel }) }));
 }
 function HistPlot({ width, height, bins, format, mark, markLabel, countLabel }) {
     const locale = useLocale(format);

@@ -1,8 +1,9 @@
 "use client";
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 import { Component, createContext, useContext, useCallback, useId, useLayoutEffect, useEffect, useRef, useState, } from "react";
-import { hasError, toCSV } from "./data.js";
+import { hasError, issueMessage, issuePrefix, toCSV } from "./data.js";
 import { downloadChart } from "./export.js";
+import { useLocale } from "./provider.js";
 import { ChartScope, DEFAULT_WORDS, useWords, useSelectHandler, useSyncId } from "./words.js";
 export { ChartWordsProvider, DEFAULT_WORDS, useWords } from "./words.js";
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -331,6 +332,7 @@ export function ChartFrame(props) {
 }
 function FrameBody(props) {
     const L = useWords();
+    const locale = useLocale(props.issueFormat);
     const { title, subtitle, source, footnote, height = 280, width: fixedWidth, mode, toolbar = true, showNotes = true, loading = false, empty, className, style, titleAs: TitleTag = "h3", legend, legendHidden, onLegendToggle, onLegendHover, issues = [], table, summary, description, csvName, minWidth = 0, defaultView = "chart", crumbs, drillBack, children, } = props;
     const figRef = useRef(null);
     const [busy, setBusy] = useState(false);
@@ -373,7 +375,7 @@ function FrameBody(props) {
                                         figRef.current?.querySelector('svg[tabindex="0"]')?.focus();
                                 }, children: c.label })) : (_jsx("span", { "aria-current": i === crumbs.length - 1 ? "location" : undefined, children: c.label }))] }, i)))] })), legend && legend.length > 0 && !failed && !loading && view === "chart" && (_jsx(Legend, { items: legend, hidden: legendHidden, onToggle: onLegendToggle, onHover: onLegendHover })), _jsx("p", { className: "clui-sr", id: `${id}-s`, children: failed
                     ? issues.filter((i) => i.level === "error").map((i) => i.message).join(" ")
-                    : (description ?? summary.replace(DEFAULT_WORDS.useArrowKeys, L.useArrowKeys)) }), _jsx("div", { ref: ref, className: "clui-plot", style: { minHeight: height || 120, overflowX: minWidth && measured < minWidth ? "auto" : undefined }, children: loading ? (_jsx(ChartSkeleton, { height: height, label: L.loading })) : failed ? (_jsx(ChartMessage, { issues: issues, height: height, empty: empty ?? (L.noData === "No data" ? "No data to display" : L.noData) })) : view === "table" && table ? (_jsx(DataTable, { table: table, maxHeight: Math.max(height, 200) })) : measured > 0 ? (_jsx(ChartBoundary, { height: height, failedLabel: L.renderingFailed, children: _jsx("div", { style: { position: "relative", width: plotWidth, minHeight: height || undefined }, children: children({ width: plotWidth, height }) }) })) : (_jsx("div", { style: { height: height || 120 }, "aria-hidden": true })) }), (notes.length > 0 || source || footnote) && (_jsxs("figcaption", { className: "clui-foot", children: [notes.map((n, i) => (_jsxs("span", { className: "clui-note", "data-level": n.level, children: [`${n.level === "warning" ? L.check : L.note}: `, n.message] }, i))), footnote && _jsx("span", { className: "clui-note", children: footnote }), source && _jsxs("span", { className: "clui-source", children: [L.source, ": ", source] })] }))] }));
+                    : (description ?? summary.replace(DEFAULT_WORDS.useArrowKeys, L.useArrowKeys)) }), _jsx("div", { ref: ref, className: "clui-plot", style: { minHeight: height || 120, overflowX: minWidth && measured < minWidth ? "auto" : undefined }, children: loading ? (_jsx(ChartSkeleton, { height: height, label: L.loading })) : failed ? (_jsx(ChartMessage, { issues: issues, height: height, empty: empty ?? (L.noData === "No data" ? "No data to display" : L.noData) })) : view === "table" && table ? (_jsx(DataTable, { table: table, maxHeight: Math.max(height, 200) })) : measured > 0 ? (_jsx(ChartBoundary, { height: height, failedLabel: L.renderingFailed, children: _jsx("div", { style: { position: "relative", width: plotWidth, minHeight: height || undefined }, children: children({ width: plotWidth, height }) }) })) : (_jsx("div", { style: { height: height || 120 }, "aria-hidden": true })) }), (notes.length > 0 || source || footnote) && (_jsxs("figcaption", { className: "clui-foot", children: [notes.map((n, i) => (_jsxs("span", { className: "clui-note", "data-level": n.level, children: [`${issuePrefix(n.level, n.level === "warning" ? L.check : L.note, locale)}: `, issueMessage(n, locale)] }, i))), footnote && _jsx("span", { className: "clui-note", children: footnote }), source && _jsxs("span", { className: "clui-source", children: [L.source, ": ", source] })] }))] }));
 }
 function slug(s) {
     return (s

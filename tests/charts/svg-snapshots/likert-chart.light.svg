@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="238" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-2:#5e5e5e;--clui-grid:#ececec;--clui-axis:#c2c2c2;--clui-good-text:#006c10;--clui-div-n2:#e3615f;--clui-div-n1:#f5b9b5;--clui-div-0:#efefef;--clui-div-p1:#b3d3f7;--clui-div-p2:#519ced;--clui-div-ink-n2:#191919;--clui-div-ink-n1:#191919;--clui-div-ink-0:#191919;--clui-div-ink-p1:#191919;--clui-div-ink-p2:#191919;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+.clui-label{font-size:11px;fill:var(--clui-ink);font-variant-numeric:tabular-nums}
+.clui-label-strong{font-size:11.5px;font-weight:600;fill:var(--clui-ink)}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="238" role="group" aria-roledescription="chart" aria-label="Diverging stacked bar chart. Use arrow keys to read rows." tabindex="0">
+<g aria-hidden="true">
+<line x1="137.97000000000003" x2="137.97000000000003" y1="14" y2="220" style="stroke:var(--clui-grid)">
+</line>
+<text x="137.97000000000003" y="234" text-anchor="middle" class="clui-tick">100%</text>
+</g>
+<g aria-hidden="true">
+<line x1="272.4775" x2="272.4775" y1="14" y2="220" style="stroke:var(--clui-grid)">
+</line>
+<text x="272.4775" y="234" text-anchor="middle" class="clui-tick">50%</text>
+</g>
+<g aria-hidden="true">
+<line x1="406.985" x2="406.985" y1="14" y2="220" style="stroke:var(--clui-axis)">
+</line>
+<text x="406.985" y="234" text-anchor="middle" class="clui-tick">0%</text>
+</g>
+<g aria-hidden="true">
+<line x1="541.4925000000001" x2="541.4925000000001" y1="14" y2="220" style="stroke:var(--clui-grid)">
+</line>
+<text x="541.4925000000001" y="234" text-anchor="middle" class="clui-tick">50%</text>
+</g>
+<g aria-hidden="true">
+<line x1="676" x2="676" y1="14" y2="220" style="stroke:var(--clui-grid)">
+</line>
+<text x="676" y="234" text-anchor="middle" class="clui-tick">100%</text>
+</g>
+<text x="716" y="12" text-anchor="end" class="clui-tick" aria-hidden="true">Net</text>
+<g class="clui-mark">
+<text x="127.97000000000003" y="33.695945945945944" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">I understand our goals</text>
+<g>
+<rect x="370.947141509434" y="21.41216216216216" width="6.090905660377302" height="24.567567567567565" style="fill:var(--clui-div-n2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+</g>
+<g>
+<rect x="377.0380471698113" y="21.41216216216216" width="14.21211320754719" height="24.567567567567565" style="fill:var(--clui-div-n1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+</g>
+<g>
+<rect x="391.2501603773585" y="21.41216216216216" width="31.469679245283032" height="24.567567567567565" style="fill:var(--clui-div-0);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="406.985" y="33.695945945945944" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-0);pointer-events:none">12%</text>
+</g>
+<g>
+<rect x="422.71983962264153" y="21.41216216216216" width="119.78781132075471" height="24.567567567567565" style="fill:var(--clui-div-p1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="482.6137452830189" y="33.695945945945944" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p1);pointer-events:none">45%</text>
+</g>
+<g>
+<rect x="542.5076509433962" y="21.41216216216216" width="97.45449056603763" height="24.567567567567565" style="fill:var(--clui-div-p2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="591.234896226415" y="33.695945945945944" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p2);pointer-events:none">36%</text>
+</g>
+<text x="716" y="33.695945945945944" dy="0.32em" text-anchor="end" class="clui-label-strong" style="fill:var(--clui-good-text)">+73</text>
+</g>
+<g class="clui-mark">
+<text x="127.97000000000003" y="67.81756756756756" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">My manager supports me</text>
+<g>
+<rect x="357.24260377358496" y="55.53378378378378" width="9.13635849056601" height="24.567567567567565" style="fill:var(--clui-div-n2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+</g>
+<g>
+<rect x="366.37896226415097" y="55.53378378378378" width="21.31816981132073" height="24.567567567567565" style="fill:var(--clui-div-n1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+</g>
+<g>
+<rect x="387.6971320754717" y="55.53378378378378" width="38.57573584905663" height="24.567567567567565" style="fill:var(--clui-div-0);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="406.985" y="67.81756756756756" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-0);pointer-events:none">14%</text>
+</g>
+<g>
+<rect x="426.2728679245283" y="55.53378378378378" width="103.54539622641505" height="24.567567567567565" style="fill:var(--clui-div-p1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="478.04556603773585" y="67.81756756756756" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p1);pointer-events:none">38%</text>
+</g>
+<g>
+<rect x="529.8182641509434" y="55.53378378378378" width="96.43933962264157" height="24.567567567567565" style="fill:var(--clui-div-p2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="578.0379339622641" y="67.81756756756756" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p2);pointer-events:none">36%</text>
+</g>
+<text x="716" y="67.81756756756756" dy="0.32em" text-anchor="end" class="clui-label-strong" style="fill:var(--clui-good-text)">+63</text>
+</g>
+<g class="clui-mark">
+<text x="127.97000000000003" y="101.9391891891892" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">I have the tools I need</text>
+<g>
+<rect x="312.5759622641509" y="89.6554054054054" width="18.272716981132135" height="24.567567567567565" style="fill:var(--clui-div-n2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+</g>
+<g>
+<rect x="330.84867924528305" y="89.6554054054054" width="47.71209433962258" height="24.567567567567565" style="fill:var(--clui-div-n1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="354.70472641509434" y="101.9391891891892" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-n1);pointer-events:none">18%</text>
+</g>
+<g>
+<rect x="378.56077358490563" y="89.6554054054054" width="56.848452830188705" height="24.567567567567565" style="fill:var(--clui-div-0);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="406.985" y="101.9391891891892" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-0);pointer-events:none">21%</text>
+</g>
+<g>
+<rect x="435.40922641509434" y="89.6554054054054" width="92.37873584905657" height="24.567567567567565" style="fill:var(--clui-div-p1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="481.59859433962265" y="101.9391891891892" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p1);pointer-events:none">34%</text>
+</g>
+<g>
+<rect x="527.7879622641509" y="89.6554054054054" width="53.803" height="24.567567567567565" style="fill:var(--clui-div-p2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="554.689462264151" y="101.9391891891892" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p2);pointer-events:none">20%</text>
+</g>
+<text x="716" y="101.9391891891892" dy="0.32em" text-anchor="end" class="clui-label-strong" style="fill:var(--clui-good-text)">+30</text>
+</g>
+<g class="clui-mark">
+<text x="127.97000000000003" y="136.0608108108108" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Workload is manageable</text>
+<g>
+<rect x="279.0759811320755" y="123.77702702702703" width="31.469679245282975" height="24.567567567567565" style="fill:var(--clui-div-n2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="294.81082075471704" y="136.0608108108108" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-n2);pointer-events:none">12%</text>
+</g>
+<g>
+<rect x="310.5456603773585" y="123.77702702702703" width="64.96966037735848" height="24.567567567567565" style="fill:var(--clui-div-n1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="343.03049056603777" y="136.0608108108108" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-n1);pointer-events:none">24%</text>
+</g>
+<g>
+<rect x="375.515320754717" y="123.77702702702703" width="62.939358490566065" height="24.567567567567565" style="fill:var(--clui-div-0);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="406.985" y="136.0608108108108" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-0);pointer-events:none">23%</text>
+</g>
+<g>
+<rect x="438.45467924528305" y="123.77702702702703" width="71.06056603773578" height="24.567567567567565" style="fill:var(--clui-div-p1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="473.9849622641509" y="136.0608108108108" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p1);pointer-events:none">26%</text>
+</g>
+<g>
+<rect x="509.5152452830188" y="123.77702702702703" width="38.575735849056684" height="24.567567567567565" style="fill:var(--clui-div-p2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="528.8031132075472" y="136.0608108108108" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p2);pointer-events:none">14%</text>
+</g>
+<text x="716" y="136.0608108108108" dy="0.32em" text-anchor="end" class="clui-label-strong" style="fill:var(--clui-good-text)">+5</text>
+</g>
+<g class="clui-mark">
+<text x="127.97000000000003" y="170.18243243243242" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">I see a future here</text>
+<g>
+<rect x="323.2350471698113" y="157.89864864864865" width="14.21211320754719" height="24.567567567567565" style="fill:var(--clui-div-n2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+</g>
+<g>
+<rect x="337.4471603773585" y="157.89864864864865" width="33.49998113207545" height="24.567567567567565" style="fill:var(--clui-div-n1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="354.1971509433962" y="170.18243243243242" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-n1);pointer-events:none">12%</text>
+</g>
+<g>
+<rect x="370.94714150943395" y="157.89864864864865" width="72.07571698113208" height="24.567567567567565" style="fill:var(--clui-div-0);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="406.985" y="170.18243243243242" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-0);pointer-events:none">27%</text>
+</g>
+<g>
+<rect x="443.022858490566" y="157.89864864864865" width="90.34843396226415" height="24.567567567567565" style="fill:var(--clui-div-p1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="488.1970754716981" y="170.18243243243242" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p1);pointer-events:none">34%</text>
+</g>
+<g>
+<rect x="533.3712924528302" y="157.89864864864865" width="58.87875471698112" height="24.567567567567565" style="fill:var(--clui-div-p2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="562.8106698113207" y="170.18243243243242" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p2);pointer-events:none">22%</text>
+</g>
+<text x="716" y="170.18243243243242" dy="0.32em" text-anchor="end" class="clui-label-strong" style="fill:var(--clui-good-text)">+38</text>
+</g>
+<g class="clui-mark">
+<text x="127.97000000000003" y="204.30405405405403" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Decisions are explained</text>
+<g>
+<rect x="286.68961320754715" y="192.02027027027026" width="26.39392452830191" height="24.567567567567565" style="fill:var(--clui-div-n2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+</g>
+<g>
+<rect x="313.08353773584906" y="192.02027027027026" width="58.87875471698112" height="24.567567567567565" style="fill:var(--clui-div-n1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="342.5229150943396" y="204.30405405405403" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-n1);pointer-events:none">22%</text>
+</g>
+<g>
+<rect x="371.9622924528302" y="192.02027027027026" width="70.04541509433966" height="24.567567567567565" style="fill:var(--clui-div-0);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="406.985" y="204.30405405405403" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-0);pointer-events:none">26%</text>
+</g>
+<g>
+<rect x="442.00770754716984" y="192.02027027027026" width="75.12116981132078" height="24.567567567567565" style="fill:var(--clui-div-p1);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="479.56829245283024" y="204.30405405405403" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p1);pointer-events:none">28%</text>
+</g>
+<g>
+<rect x="517.1288773584906" y="192.02027027027026" width="38.57573584905663" height="24.567567567567565" style="fill:var(--clui-div-p2);stroke:var(--clui-surface)" stroke-width="1">
+</rect>
+<text x="536.4167452830189" y="204.30405405405403" dy="0.32em" text-anchor="middle" class="clui-label" style="fill:var(--clui-div-ink-p2);pointer-events:none">14%</text>
+</g>
+<text x="716" y="204.30405405405403" dy="0.32em" text-anchor="end" class="clui-label-strong" style="fill:var(--clui-good-text)">+11</text>
+</g>
+<rect x="0" y="18" width="720" height="202" fill="transparent">
+</rect>
+</svg>
+</svg>

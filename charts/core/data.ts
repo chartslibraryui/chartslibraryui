@@ -10,6 +10,31 @@ export type IssueLevel = "error" | "warning" | "note";
 export interface Issue {
   level: IssueLevel;
   message: string;
+  translations?: { fr: string; de: string };
+}
+
+/** Keep the original issue for callers while carrying the translated display text. */
+export function localizedIssue(message: string, fr: string, de: string) {
+  return { message, translations: { fr, de } };
+}
+
+function noteLanguage(locale?: string): "fr" | "de" | undefined {
+  const language = locale?.split("-")[0].toLowerCase();
+  return language === "fr" || language === "de" ? language : undefined;
+}
+
+export function issueMessage(issue: Pick<Issue, "message" | "translations">, locale?: string): string {
+  const language = noteLanguage(locale);
+  return (language && issue.translations?.[language]) || issue.message;
+}
+
+export function issuePrefix(level: IssueLevel, label: string, locale?: string): string {
+  const warning = level === "warning";
+  if (label !== (warning ? "Check" : "Note")) return label;
+  const language = noteLanguage(locale);
+  if (language === "fr") return warning ? "À vérifier" : "Note";
+  if (language === "de") return warning ? "Prüfen" : "Hinweis";
+  return label;
 }
 
 export type Row = Record<string, unknown>;
@@ -42,11 +67,19 @@ export function costConvention(values: Iterable<number | null | undefined>): { m
     return { multiplier: 1, issue: { level: "error", message: "Mixed cost signs: as many costs are negative as positive. Write costs with one sign, and credits with the other." } };
   }
   if (negative < positive) {
-    return { multiplier: 1, issue: { level: "note", message: "Costs are positive here, so negative cost values are read as credits." } };
+    return { multiplier: 1, issue: { level: "note", ...localizedIssue(
+      "Costs are positive here, so negative cost values are read as credits.",
+      "Les coûts sont positifs. Les valeurs négatives sont traitées comme des avoirs.",
+      "Kosten sind positiv. Negative Werte werden als Gutschriften behandelt.",
+    ) } };
   }
   return {
     multiplier: -1,
-    issue: { level: "note", message: `Negative cost values are shown as positive expenses for comparison.${positive ? " Positive ones are read as credits." : ""}` },
+    issue: { level: "note", ...localizedIssue(
+      `Negative cost values are shown as positive expenses for comparison.${positive ? " Positive ones are read as credits." : ""}`,
+      positive ? "Les coûts négatifs sont affichés comme des charges positives pour la comparaison. Les coûts positifs sont traités comme des avoirs." : "Les coûts négatifs sont affichés comme des charges positives pour la comparaison.",
+      positive ? "Negative Kosten werden zum Vergleich als positive Ausgaben gezeigt. Positive Kosten gelten als Gutschriften." : "Negative Kosten werden zum Vergleich als positive Ausgaben gezeigt.",
+    ) },
   };
 }
 
@@ -66,7 +99,11 @@ export function unmatchedNames(prop: string, key: string, wanted: unknown, ids: 
   return [
     {
       level: "warning",
-      message: `${prop}: ${names} ${one ? "is not a" : "are not"} "${key}" value${one ? "" : "s"}, so nothing is marked${near ? `. Did you mean "${near}"?` : "."}`,
+      ...localizedIssue(
+        `${prop}: ${names} ${one ? "is not a" : "are not"} "${key}" value${one ? "" : "s"}, so nothing is marked${near ? `. Did you mean "${near}"?` : "."}`,
+        prop + ": aucune correspondance dans « " + key + " » pour " + names + ". Aucun repère affiché." + (near ? " Vouliez-vous dire « " + near + " » ?" : ""),
+        prop + ": kein Treffer in „" + key + "“ für " + names + ". Es wird nichts markiert." + (near ? " Meinten Sie „" + near + "“?" : ""),
+      ),
     },
   ];
 }
@@ -148,16 +185,28 @@ export function checkRows(
       });
     }
     if (c.missing && c.missing === rows.length) {
-      issues.push({ level: "warning", message: `"${key}" has no values.` });
+      issues.push({ level: "warning", ...localizedIssue(
+        `"${key}" has no values.`,
+        `« ${key} » ne contient aucune valeur.`,
+        `„${key}“ enthält keine Werte.`,
+      ) });
     } else if (c.missing && opts.allowMissing !== false) {
       issues.push({
         level: "note",
-        message: `"${key}": ${plural(c.missing, "missing value")}, shown as gaps.`,
+        ...localizedIssue(
+          `"${key}": ${plural(c.missing, "missing value")}, shown as gaps.`,
+          `« ${key} » : valeurs manquantes affichées comme des trous dans la courbe : ${c.missing}.`,
+          `„${key}“: Fehlende Werte werden als Lücken angezeigt. Anzahl: ${c.missing}.`,
+        ),
       });
     } else if (c.missing) {
       issues.push({
         level: "warning",
-        message: `"${key}": ${plural(c.missing, "missing value")} not drawn.`,
+        ...localizedIssue(
+          `"${key}": ${plural(c.missing, "missing value")} not drawn.`,
+          `« ${key} » : valeurs manquantes ignorées : ${c.missing}.`,
+          `„${key}“: Fehlende Werte werden ausgelassen. Anzahl: ${c.missing}.`,
+        ),
       });
     }
   }
@@ -185,12 +234,26 @@ export function checkRows(
     if (dups.length) {
       issues.push({
         level: "warning",
-        message: `Duplicate ${opts.xKey} values: ${dups
+        ...localizedIssue(
+          `Duplicate ${opts.xKey} values: ${dups
           .slice(0, 3)
           .map(([k]) => `"${k}"`)
           .join(
             ", ",
           )}${dups.length > 3 ? "…" : ""}. Each row is drawn separately; aggregate first if that is not intended.`,
+          `Valeurs ${opts.xKey} en double : ${dups
+          .slice(0, 3)
+          .map(([k]) => `"${k}"`)
+          .join(
+            ", ",
+          )}${dups.length > 3 ? "…" : ""}. Chaque ligne est tracée séparément. Regroupez-les si nécessaire.`,
+          `Doppelte ${opts.xKey}-Werte: ${dups
+          .slice(0, 3)
+          .map(([k]) => `"${k}"`)
+          .join(
+            ", ",
+          )}${dups.length > 3 ? "…" : ""}. Jede Zeile wird einzeln gezeichnet. Fassen Sie sie bei Bedarf zusammen.`,
+        ),
       });
     }
   }
@@ -216,7 +279,11 @@ export function checkRows(
   if (opts.maxSeries && opts.valueKeys.length > opts.maxSeries) {
     issues.push({
       level: "warning",
-      message: `${opts.valueKeys.length} series exceeds the ${opts.maxSeries}-colour palette; series after ${opts.maxSeries} are grey. Consider small multiples or grouping into "Other".`,
+      ...localizedIssue(
+        `${opts.valueKeys.length} series exceeds the ${opts.maxSeries}-colour palette; series after ${opts.maxSeries} are grey. Consider small multiples or grouping into "Other".`,
+        `La palette a ${opts.maxSeries} couleurs pour ${opts.valueKeys.length} séries. Les séries après la ${opts.maxSeries}e sont grises. Envisagez des petits multiples ou un groupe « Autres ».`,
+        `Die Palette hat ${opts.maxSeries} Farben für ${opts.valueKeys.length} Reihen. Reihen nach Nummer ${opts.maxSeries} sind grau. Verwenden Sie bei Bedarf kleine Mehrfachdiagramme oder eine Gruppe „Andere“.`,
+      ),
     });
   }
   return issues;

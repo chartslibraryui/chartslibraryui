@@ -3,6 +3,7 @@ import { type Row } from "./core/data.js";
 import { type FormatInput } from "./core/format.js";
 import { type FrameProps } from "./core/frame.js";
 export interface SmallMultiplesProps<T extends object = Row> extends FrameProps<T> {
+    onSelect?: FrameProps<T>["onSelect"];
     data: T[];
     facet: string;
     x: string;

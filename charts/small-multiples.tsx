@@ -3,7 +3,7 @@
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import { ChartFrame, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
@@ -12,6 +12,8 @@ import { bandScale, linearScale, pointScale, valueDomain } from "./core/scale";
 import { truncate, plural } from "./core/text";
 
 export interface SmallMultiplesProps<T extends object = Row> extends FrameProps<T> {
+  /** Reports the period index and label. If one panel has a row for that period, row is the original and details holds the panel values. Otherwise row contains the computed values by panel. */
+  onSelect?: FrameProps<T>["onSelect"];
   /** Long-format rows: one row per (panel, x) pair. */
   data: T[];
   /** Key that splits rows into panels. */
@@ -40,6 +42,7 @@ interface Panel {
   name: string;
   xs: string[];
   ys: (number | null)[];
+  rows: (Row | undefined)[];
 }
 
 /**
@@ -65,7 +68,7 @@ export function SmallMultiples({
   const { panels, issues, xsAll } = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { panels: [] as Panel[], issues: [{ level: "error", message: "No data to display." }] as Issue[], xsAll: [] as string[] };
-    const map = new Map<string, Map<string, number | null>>();
+    const map = new Map<string, Map<string, { value: number | null; row: Row }>>();
     const xsAll: string[] = [];
     let invalid = 0;
     let missing = 0;
@@ -76,17 +79,25 @@ export function SmallMultiples({
       if (r.state === "invalid") invalid++;
       if (r.state === "missing") missing++;
       if (!map.has(f)) map.set(f, new Map());
-      map.get(f)!.set(xv, r.value);
+      map.get(f)!.set(xv, { value: r.value, row });
       if (!xsAll.includes(xv)) xsAll.push(xv);
     }
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} in "${y}" are not numbers.` });
-    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} shown as gaps.` });
-    let panels: Panel[] = [...map.entries()].map(([name, m]) => ({ name, xs: xsAll, ys: xsAll.map((xv) => (m.has(xv) ? m.get(xv)! : null)) }));
+    if (missing) issues.push({ level: "note", ...localizedIssue(
+      `${plural(missing, "missing value")} shown as gaps.`,
+      `Valeurs manquantes : ${missing}. La courbe est interrompue.`,
+      `Fehlende Werte: ${missing}. Die Linie ist dort unterbrochen.`,
+    ) });
+    let panels: Panel[] = [...map.entries()].map(([name, m]) => ({ name, xs: xsAll, ys: xsAll.map((xv) => m.get(xv)?.value ?? null), rows: xsAll.map((xv) => m.get(xv)?.row) }));
     if (order !== "data") {
       const last = (p: Panel) => [...p.ys].reverse().find((v) => v !== null) ?? -Infinity;
       panels = panels.sort((a, b) => (order === "last-desc" ? last(b) - last(a) : last(a) - last(b)));
     }
-    if (!sharedScale) issues.push({ level: "note", message: "Each panel has its own y scale; compare shapes, not levels." });
+    if (!sharedScale) issues.push({ level: "note", ...localizedIssue(
+      "Each panel has its own y scale; compare shapes, not levels.",
+      "Chaque panneau a sa propre échelle verticale. Comparez les formes plutôt que les niveaux.",
+      "Jedes Feld hat eine eigene Y-Skala. Vergleichen Sie die Formen statt der Niveaus.",
+    ) });
     return { panels, issues, xsAll };
   }, [data, facet, x, y, order, sharedScale]);
 
@@ -97,7 +108,7 @@ export function SmallMultiples({
   const summary = `Small multiples: ${panels.length} panels of ${y} by ${x}${sharedScale ? " on a shared scale" : ""}.`;
 
   return (
-    <ChartFrame {...frame} height={0} issues={issues} table={table} summary={summary}>
+    <ChartFrame issueFormat={format} {...frame} height={0} issues={issues} table={table} summary={summary}>
       {({ width }) => <Grid {...{ width, panels, kind, format, sharedScale, minPanelWidth, panelHeight, highlight }} />}
     </ChartFrame>
   );
@@ -116,7 +127,11 @@ function Grid(p: {
   const periods = p.panels[0]?.xs ?? [];
   const say = (v: number | null) => (v === null ? "no data" : formatValue(v, p.format, { context: "tooltip" }));
   const { active: hover, setActive: setHover, keyProps } = useActiveIndex(periods.length, {
-    describe: (i) => ({ label: periods[i], row: { x: periods[i], ...Object.fromEntries(p.panels.map((pn) => [pn.name, pn.ys[i]])) } }),
+    describe: (i) => {
+      const row = { x: periods[i], ...Object.fromEntries(p.panels.map((pn) => [pn.name, pn.ys[i]])) };
+      const source = p.panels.flatMap((panel) => panel.rows[i] ? [panel.rows[i]] : []);
+      return source.length === 1 ? { label: periods[i], row: source[0], details: row } : { label: periods[i], row };
+    },
     announce: (i) => `${periods[i]}: ${p.panels.map((pn) => `${pn.name} ${say(pn.ys[i])}`).join(", ")}`,
   });
   const gap = 20;

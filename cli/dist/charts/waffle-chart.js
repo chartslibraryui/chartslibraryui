@@ -2,7 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useMemo } from "react";
 import { color as tokens } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatShare, formatValue } from "./core/format.js";
 import { useFormat, useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, useActiveIndex, useCustomTooltip } from "./core/frame.js";
@@ -24,14 +24,14 @@ export function WaffleChart({ data, label, value, total: totalProp, format: form
                 issues.push({ level: "error", message: `"${name}" must be a number of zero or more.` });
             }
             else if (r.value === null)
-                issues.push({ level: "warning", message: `"${name}" has no value and is left out.` });
+                issues.push({ level: "warning", ...localizedIssue(`"${name}" has no value and is left out.`, `« ${name} » est ignoré faute de valeur.`, `„${name}“ wurde ausgelassen, da der Wert fehlt.`) });
             else
                 items.push({ row, name, value: r.value });
         }
         const names = items.map((d) => d.name);
         const dup = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
         if (dup.length)
-            issues.push({ level: "warning", message: `Duplicate names: ${dup.slice(0, 3).map((n) => `"${n}"`).join(", ")}. Each is drawn as its own part; add them up first if that is not intended.` });
+            issues.push({ level: "warning", ...localizedIssue(`Duplicate names: ${dup.slice(0, 3).map((n) => `"${n}"`).join(", ")}. Each is drawn as its own part; add them up first if that is not intended.`, `Noms en double : ${dup.slice(0, 3).map((n) => `"${n}"`).join(", ")}. Chaque élément est tracé séparément. Additionnez-les au préalable si nécessaire.`, `Doppelte Namen: ${dup.slice(0, 3).map((n) => `"${n}"`).join(", ")}. Jeder Anteil wird einzeln gezeichnet. Addieren Sie sie bei Bedarf vorher.`) });
         const sum = items.reduce((a, b) => a + b.value, 0);
         const total = totalProp ?? sum;
         if (totalProp !== undefined && sum > totalProp + 1e-9)
@@ -62,7 +62,7 @@ export function WaffleChart({ data, label, value, total: totalProp, format: form
         }));
         const tinyHidden = parts.filter((p) => p.value > 0 && p.squares === 0);
         if (tinyHidden.length)
-            issues.push({ level: "note", message: `${tinyHidden.map((p) => p.name).join(", ")} round to less than one square; see the table.` });
+            issues.push({ level: "note", ...localizedIssue(`${tinyHidden.map((p) => p.name).join(", ")} round to less than one square; see the table.`, `Moins d’un carré après arrondi pour ${tinyHidden.map((p) => p.name).join(", ")}. Consultez le tableau.`, `Nach der Rundung ergibt sich weniger als ein Feld für ${tinyHidden.map((p) => p.name).join(", ")}. Siehe Tabelle.`) });
         return { parts, issues };
     }, [data, label, value, totalProp, cells, remainderLabel, format]);
     const legend = parts.map((p, i) => ({ key: `${i}:${p.name}`, label: `${p.name} ${formatShare(p.share, 0, locale)}`, color: p.color }));
@@ -76,13 +76,14 @@ export function WaffleChart({ data, label, value, total: totalProp, format: form
     };
     const summary = `Waffle chart, ${cells} squares. ${parts.map((p) => `${p.name}: ${formatShare(p.share, 0, locale)}`).join(", ")}.`;
     const h = height ?? 220;
-    return (_jsx(ChartFrame, { ...frame, height: h, issues: issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(WafflePlot, { width: width, height: h, parts: parts, grid: grid }) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: h, issues: issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(WafflePlot, { width: width, height: h, parts: parts, grid: grid }) }));
 }
 function WafflePlot({ width, height, parts, grid, }) {
     const locale = useLocale();
     const custom = useCustomTooltip();
     const L = useWords();
     const { active, setActive, keyProps } = useActiveIndex(parts.length, {
+        describe: (i) => ({ row: parts[i].row }),
         announce: (i) => `${parts[i].name}: ${formatShare(parts[i].share, 0, locale)}`,
     });
     const size = Math.min(height, width);

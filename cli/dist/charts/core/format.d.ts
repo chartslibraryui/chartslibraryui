@@ -42,5 +42,6 @@ export declare function formatChange(current: number | null | undefined, base: n
 export declare function formatShare(share: number | null | undefined, decimals?: number, locale?: string): string;
 export declare function localeOf(input: FormatInput | undefined): string | undefined;
 export type DateGrain = "day" | "week" | "month" | "quarter" | "year";
+export declare function datePart(ms: number, part: "month" | "weekday", locale?: string): string;
 export declare function formatDate(ms: number, grain?: DateGrain, style?: "short" | "long", locale?: string): string;
 export {};

@@ -4,7 +4,7 @@
 import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatShare } from "./core/format";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { useLocale } from "./core/provider";
@@ -13,6 +13,8 @@ import { textWidth, truncate, plural, agree } from "./core/text";
 export type UptimeStatus = "up" | "degraded" | "down" | "none";
 
 export interface UptimeChartProps<T extends object = Row> extends FrameProps<T> {
+  /** Reports the original row for the service and period. Missing cells have no row. For duplicate cells, the last row is used. */
+  onSelect?: FrameProps<T>["onSelect"];
   /** One row per service per period (usually a day). See the Data section for the shape. */
   data: T[];
   /** Key of the service or system name. */
@@ -96,9 +98,21 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
       cell.set(key, { value: v, status: st, row: r });
     }
     if (invalid) issues.push({ level: "error", message: `"${value}" has ${plural(invalid, "non-numeric value")}.` });
-    if (percentScale) issues.push({ level: "note", message: `"${value}" looks like percentages (0 to 100), so it is read as percent.` });
-    if (unknownStatus) issues.push({ level: "note", message: `${plural(unknownStatus, "status value")} ${agree(unknownStatus, "weren't")} recognised and are drawn from the uptime value, or as no data.` });
-    if (dupes) issues.push({ level: "warning", message: `${plural(dupes, "duplicate service/period row")}; the last one is shown.` });
+    if (percentScale) issues.push({ level: "note", ...localizedIssue(
+      `"${value}" looks like percentages (0 to 100), so it is read as percent.`,
+      `« ${value} » ressemble à des pourcentages de 0 à 100. Les valeurs sont lues en pourcentage.`,
+      `„${value}“ sieht nach Prozentwerten von 0 bis 100 aus. Die Werte werden als Prozente behandelt.`,
+    ) });
+    if (unknownStatus) issues.push({ level: "note", ...localizedIssue(
+      `${plural(unknownStatus, "status value")} ${agree(unknownStatus, "weren't")} recognised and are drawn from the uptime value, or as no data.`,
+      `États non reconnus : ${unknownStatus}. La disponibilité est utilisée si elle existe. Sinon, les données restent manquantes.`,
+      `Unbekannte Statuswerte: ${unknownStatus}. Wenn vorhanden, wird die Verfügbarkeit verwendet. Sonst fehlen die Daten.`,
+    ) });
+    if (dupes) issues.push({ level: "warning", ...localizedIssue(
+      `${plural(dupes, "duplicate service/period row")}; the last one is shown.`,
+      `Lignes service-période en double : ${dupes}. La dernière ligne est affichée.`,
+      `Doppelte Zeilen je Dienst und Zeitraum: ${dupes}. Die letzte wird angezeigt.`,
+    ) });
     const classify = (v: number | null, st: UptimeStatus | null): UptimeStatus => {
       if (st) return st;
       if (v === null) return "none";
@@ -120,8 +134,16 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
       const uptime = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : known ? counts.up / known : null;
       return { name, cells, uptime, counts };
     });
-    if (gaps) issues.push({ level: "note", message: `${plural(gaps, "service-period")} ${agree(gaps, "have")} no data and are drawn grey.` });
-    if (!value && status) issues.push({ level: "note", message: "Uptime is the share of periods marked up (no uptime values were given)." });
+    if (gaps) issues.push({ level: "note", ...localizedIssue(
+      `${plural(gaps, "service-period")} ${agree(gaps, "have")} no data and are drawn grey.`,
+      `Cellules service-période sans données affichées en gris : ${gaps}.`,
+      `Zellen je Dienst und Zeitraum ohne Daten sind grau. Anzahl: ${gaps}.`,
+    ) });
+    if (!value && status) issues.push({ level: "note", ...localizedIssue(
+      "Uptime is the share of periods marked up (no uptime values were given).",
+      "La disponibilité est la part des périodes marquées comme disponibles. Aucune valeur de disponibilité n’a été fournie.",
+      "Die Verfügbarkeit ist der Anteil der als verfügbar markierten Zeiträume. Es wurden keine Verfügbarkeitswerte angegeben.",
+    ) });
     return { services, periods, issues };
   }, [data, label, x, value, status, degradedBelow, downBelow]);
 
@@ -160,7 +182,7 @@ function Rows({ width, height, services, periods, rowH, target }: { width: numbe
   const n = periods.length;
   const { active, setActive, keyProps } = useActiveIndex(services.length * n, {
     columns: n,
-    describe: (i) => ({ label: `${services[Math.floor(i / n)]?.name}, ${periods[i % n]}` }),
+    describe: (i) => ({ label: `${services[Math.floor(i / n)]?.name}, ${periods[i % n]}`, row: services[Math.floor(i / n)]?.cells[i % n]?.row }),
   });
   const left = 0;
   const right = width;

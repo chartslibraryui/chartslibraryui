@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="422" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-2:#5e5e5e;--clui-div-n1:#f5b9b5;--clui-div-0:#efefef;--clui-div-p1:#b3d3f7;--clui-div-p2:#519ced;--clui-div-p3:#1b64be;--clui-div-ink-n1:#191919;--clui-div-ink-0:#191919;--clui-div-ink-p1:#191919;--clui-div-ink-p2:#191919;--clui-div-ink-p3:#ffffff;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+</style>
+<svg y="0" width="720" height="422" role="group" aria-roledescription="chart" aria-label="Correlation matrix. Use arrow keys to move between pairs." tabindex="0">
+<text x="121.7" y="55.373446833897944" text-anchor="start" transform="rotate(-40 121.7 55.373446833897944)" class="clui-tick">Seats</text>
+<text x="185.7" y="55.373446833897944" text-anchor="start" transform="rotate(-40 185.7 55.373446833897944)" class="clui-tick">Logins / week</text>
+<text x="249.7" y="55.373446833897944" text-anchor="start" transform="rotate(-40 249.7 55.373446833897944)" class="clui-tick">Features used</text>
+<text x="313.7" y="55.373446833897944" text-anchor="start" transform="rotate(-40 313.7 55.373446833897944)" class="clui-tick">Support tickets</text>
+<text x="377.7" y="55.373446833897944" text-anchor="start" transform="rotate(-40 377.7 55.373446833897944)" class="clui-tick">NPS answer</text>
+<text x="79.7" y="93.37344683389794" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Logins / week</text>
+<text x="79.7" y="157.37344683389796" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Features used</text>
+<text x="79.7" y="221.37344683389796" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Support tickets</text>
+<text x="79.7" y="285.37344683389796" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">NPS answer</text>
+<text x="79.7" y="349.37344683389796" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Expansion $</text>
+<g>
+<rect x="90.7" y="62.373446833897944" width="62" height="62" rx="2" style="fill:var(--clui-div-0);stroke:none">
+</rect>
+<text x="121.7" y="93.37344683389794" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-0);font-variant-numeric:tabular-nums" aria-hidden="true">0.05</text>
+</g>
+<g>
+<rect x="90.7" y="126.37344683389794" width="62" height="62" rx="2" style="fill:var(--clui-div-p1);stroke:none">
+</rect>
+<text x="121.7" y="157.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-p1);font-variant-numeric:tabular-nums" aria-hidden="true">0.32</text>
+</g>
+<g>
+<rect x="154.7" y="126.37344683389794" width="62" height="62" rx="2" style="fill:var(--clui-div-p3);stroke:none">
+</rect>
+<text x="185.7" y="157.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-p3);font-variant-numeric:tabular-nums" aria-hidden="true">0.75</text>
+</g>
+<g>
+<rect x="90.7" y="190.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-p2);stroke:none">
+</rect>
+<text x="121.7" y="221.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-p2);font-variant-numeric:tabular-nums" aria-hidden="true">0.57</text>
+</g>
+<g>
+<rect x="154.7" y="190.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-n1);stroke:none">
+</rect>
+<text x="185.7" y="221.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-n1);font-variant-numeric:tabular-nums" aria-hidden="true">−0.33</text>
+</g>
+<g>
+<rect x="218.7" y="190.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-0);stroke:none">
+</rect>
+<text x="249.7" y="221.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-0);font-variant-numeric:tabular-nums" aria-hidden="true">−0.14</text>
+</g>
+<g>
+<rect x="90.7" y="254.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-0);stroke:none">
+</rect>
+<text x="121.7" y="285.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-0);font-variant-numeric:tabular-nums" aria-hidden="true">−0.09</text>
+</g>
+<g>
+<rect x="154.7" y="254.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-p2);stroke:none">
+</rect>
+<text x="185.7" y="285.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-p2);font-variant-numeric:tabular-nums" aria-hidden="true">0.56</text>
+</g>
+<g>
+<rect x="218.7" y="254.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-p2);stroke:none">
+</rect>
+<text x="249.7" y="285.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-p2);font-variant-numeric:tabular-nums" aria-hidden="true">0.50</text>
+</g>
+<g>
+<rect x="282.7" y="254.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-n1);stroke:none">
+</rect>
+<text x="313.7" y="285.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-n1);font-variant-numeric:tabular-nums" aria-hidden="true">−0.42</text>
+</g>
+<g>
+<rect x="90.7" y="318.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-p2);stroke:none">
+</rect>
+<text x="121.7" y="349.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-p2);font-variant-numeric:tabular-nums" aria-hidden="true">0.52</text>
+</g>
+<g>
+<rect x="154.7" y="318.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-p2);stroke:none">
+</rect>
+<text x="185.7" y="349.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-p2);font-variant-numeric:tabular-nums" aria-hidden="true">0.47</text>
+</g>
+<g>
+<rect x="218.7" y="318.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-p2);stroke:none">
+</rect>
+<text x="249.7" y="349.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-p2);font-variant-numeric:tabular-nums" aria-hidden="true">0.61</text>
+</g>
+<g>
+<rect x="282.7" y="318.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-0);stroke:none">
+</rect>
+<text x="313.7" y="349.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-0);font-variant-numeric:tabular-nums" aria-hidden="true">0.13</text>
+</g>
+<g>
+<rect x="346.7" y="318.37344683389796" width="62" height="62" rx="2" style="fill:var(--clui-div-p1);stroke:none">
+</rect>
+<text x="377.7" y="349.37344683389796" dy="0.32em" text-anchor="middle" style="font-size:10.5px;fill:var(--clui-div-ink-p1);font-variant-numeric:tabular-nums" aria-hidden="true">0.33</text>
+</g>
+</svg>
+</svg>

@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
-import { quantile, readNum } from "./core/data.js";
+import { localizedIssue, quantile, readNum } from "./core/data.js";
 import { formatValue, tickFormatter } from "./core/format.js";
 import { useFormat } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/frame.js";
@@ -62,7 +62,7 @@ export function ViolinPlot({ data, group, value, format: formatIn, box = true, p
         if (invalid)
             issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers.` });
         if (missing)
-            issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} not counted.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(missing, "missing value")} ${agree(missing, "are")} not counted.`, `Valeurs manquantes exclues : ${missing}.`, `Fehlende Werte ausgeschlossen: ${missing}.`) });
         const groups = [...map.entries()].map(([name, vals]) => {
             const s = [...vals].sort((a, b) => a - b);
             return {
@@ -81,10 +81,10 @@ export function ViolinPlot({ data, group, value, format: formatIn, box = true, p
         if (small.length)
             issues.push({
                 level: "note",
-                message: `${small.map((g) => g.name).join(", ")} ha${small.length === 1 ? "s" : "ve"} fewer than ${MIN_FOR_SHAPE} values, so ${small.length === 1 ? "it is" : "they are"} drawn as points, not a shape.`,
+                ...localizedIssue(`${small.map((g) => g.name).join(", ")} ha${small.length === 1 ? "s" : "ve"} fewer than ${MIN_FOR_SHAPE} values, so ${small.length === 1 ? "it is" : "they are"} drawn as points, not a shape.`, `Moins de ${MIN_FOR_SHAPE} valeurs pour ${small.map((g) => g.name).join(", ")}. Les points remplacent la forme.`, `Weniger als ${MIN_FOR_SHAPE} Werte für ${small.map((g) => g.name).join(", ")}. Statt einer Form erscheinen Punkte.`),
             });
         if (groups.length && !invalid)
-            issues.push({ level: "note", message: "Each violin is scaled to its own peak: compare shapes, not widths." });
+            issues.push({ level: "note", ...localizedIssue("Each violin is scaled to its own peak: compare shapes, not widths.", "Chaque violon est mis à l’échelle de son propre maximum. Comparez les formes plutôt que les largeurs.", "Jede Violine wird auf ihr eigenes Maximum skaliert. Vergleichen Sie die Formen statt der Breiten.") });
         return { groups, issues };
     }, [data, group, value]);
     const height = hProp ?? Math.max(160, groups.length * 64 + 30);
@@ -104,7 +104,7 @@ export function ViolinPlot({ data, group, value, format: formatIn, box = true, p
     const summary = `Violin plot of ${groups.length} groups. ${groups
         .map((g) => `${g.name}: median ${formatValue(g.med, format)}, middle half ${formatValue(g.q1, format)} to ${formatValue(g.q3, format)}, range ${formatValue(g.min, format)} to ${formatValue(g.max, format)}, n = ${g.n}`)
         .join("; ")}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(Violins, { width, height, groups, format, box, points, zero }) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: issues, table: table, summary: summary, children: ({ width }) => _jsx(Violins, { width, height, groups, format, box, points, zero }) }));
 }
 function Violins({ width, height, groups, format, box, points, zero }) {
     const L = useWords();

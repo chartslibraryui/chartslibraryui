@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="210" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-2:#5e5e5e;--clui-grid:#ececec;--clui-s1:#257de0;--clui-bad-text:#b3261e;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+.clui-label{font-size:11px;fill:var(--clui-ink);font-variant-numeric:tabular-nums}
+.clui-kpi-value{font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-0.02em;white-space:nowrap}
+</style>
+<svg y="0" width="720" height="210" role="img" aria-label="Gauge: 82% on a scale from 0% to 100%, target 90%.">
+<path d="M200,170A160,160 0 0 1 520,170L478.4,170A118.4,118.4 0 0 0 241.6,170Z" style="fill:var(--clui-grid)">
+</path>
+<path d="M200,170A160,160 0 0 1 495.1,84.3L460,106.6A118.4,118.4 0 0 0 241.6,170Z" style="fill:var(--clui-s1)">
+</path>
+<line x1="466.89875243157525" y1="135.2664898322559" x2="517.8753817049954" y2="118.70317893375872" style="stroke:var(--clui-ink)" stroke-width="2" stroke-linecap="round">
+</line>
+<text x="360" y="164" text-anchor="middle" class="clui-kpi-value" style="font-size:40px;font-weight:600;fill:var(--clui-ink)">82%</text>
+<text x="360" y="184" text-anchor="middle" class="clui-label" style="fill:var(--clui-ink-2)">of Q4 quota</text>
+<text x="220.8" y="186" text-anchor="middle" class="clui-tick">0%</text>
+<text x="499.2" y="186" text-anchor="middle" class="clui-tick">100%</text>
+<text x="360" y="204" text-anchor="middle" class="clui-label" style="fill:var(--clui-bad-text);font-weight:500">8.0 pp below target of 90%</text>
+</svg>
+</svg>

@@ -4,7 +4,7 @@
 import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatShare } from "./core/format";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps } from "./core/frame";
 import { sequentialStep } from "./core/scale";
@@ -12,6 +12,8 @@ import { useLocale } from "./core/provider";
 import { textWidth, truncate, plural, agree } from "./core/text";
 
 export interface ConfusionMatrixProps<T extends object = Row> extends FrameProps<T> {
+  /** Reports the cell index and the actual and predicted labels. Each cell counts observations and has no single row. */
+  onSelect?: FrameProps<T>["onSelect"];
   /** Rows, either one per prediction or one per (actual, predicted) pair with a count. */
   data: T[];
   /** Key of the true class. */
@@ -86,9 +88,17 @@ export function ConfusionMatrix({ data, actual, predicted, count, classes: order
     }
     if (invalid) issues.push({ level: "error", message: `"${count}" has ${plural(invalid, "non-numeric value")}.` });
     if (negative) issues.push({ level: "error", message: `${plural(negative, "negative count")}; counts must be zero or more.` });
-    if (blank) issues.push({ level: "note", message: `${plural(blank, "row")} without an actual or predicted class ${agree(blank, "are")} left out.` });
+    if (blank) issues.push({ level: "note", ...localizedIssue(
+      `${plural(blank, "row")} without an actual or predicted class ${agree(blank, "are")} left out.`,
+      `Lignes sans classe réelle ou prédite ignorées : ${blank}.`,
+      `Zeilen ohne Ist- oder Vorhersageklasse wurden ausgelassen. Anzahl: ${blank}.`,
+    ) });
     const classes = order?.length ? [...order, ...seen.filter((c) => !order.includes(c))] : seen;
-    if (order?.length && classes.length > order.length) issues.push({ level: "note", message: `Classes not in \`classes\` were added at the end: ${classes.slice(order.length).join(", ")}.` });
+    if (order?.length && classes.length > order.length) issues.push({ level: "note", ...localizedIssue(
+      `Classes not in \`classes\` were added at the end: ${classes.slice(order.length).join(", ")}.`,
+      `Classes absentes de « classes » ajoutées à la fin : ${classes.slice(order.length).join(", ")}.`,
+      `Klassen außerhalb von „classes“ wurden am Ende ergänzt: ${classes.slice(order.length).join(", ")}.`,
+    ) });
     const k = classes.length;
     const m = classes.map(() => new Array<number>(k).fill(0));
     for (const [a, p, n] of pairs) m[classes.indexOf(a)][classes.indexOf(p)] += n;
@@ -98,8 +108,16 @@ export function ConfusionMatrix({ data, actual, predicted, count, classes: order
     const correct = classes.reduce((s, _, i) => s + m[i][i], 0);
     if (!invalid && total <= 0) issues.push({ level: "error", message: "No predictions to display." });
     const never = classes.filter((_, i) => rowSum[i] === 0);
-    if (never.length && total > 0) issues.push({ level: "note", message: `${never.join(", ")} never appear${never.length === 1 ? "s" : ""} as the actual class, so there is no recall to show.` });
-    if (k > 12) issues.push({ level: "warning", message: `${k} classes make a dense grid; consider grouping the rare ones.` });
+    if (never.length && total > 0) issues.push({ level: "note", ...localizedIssue(
+      `${never.join(", ")} never appear${never.length === 1 ? "s" : ""} as the actual class, so there is no recall to show.`,
+      `Aucune occurrence réelle pour ${never.join(", ")}. Le rappel ne peut pas être affiché.`,
+      `Keine tatsächlichen Beispiele für ${never.join(", ")}. Daher kann die Trefferquote nicht angezeigt werden.`,
+    ) });
+    if (k > 12) issues.push({ level: "warning", ...localizedIssue(
+      `${k} classes make a dense grid; consider grouping the rare ones.`,
+      `Avec ${k} classes, la grille est dense. Pensez à regrouper les classes rares.`,
+      `Bei ${k} Klassen wird das Raster dicht. Fassen Sie bei Bedarf seltene Klassen zusammen.`,
+    ) });
     return { mx: { classes, m, rowSum, colSum, total, correct }, issues };
   }, [data, actual, predicted, count, orderSig]); // eslint-disable-line react-hooks/exhaustive-deps
 

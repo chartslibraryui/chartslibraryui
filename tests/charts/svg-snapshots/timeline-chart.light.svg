@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="152" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-2:#5e5e5e;--clui-grid:#ececec;--clui-s1:#257de0;--clui-s2:#e0600f;--clui-s3:#009b7d;--clui-s1-ink:#0b0b0b;--clui-s3-ink:#0b0b0b;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+.clui-label{font-size:11px;fill:var(--clui-ink);font-variant-numeric:tabular-nums}
+.clui-halo{paint-order:stroke;stroke:var(--clui-surface);stroke-width:3px;stroke-linejoin:round}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="152" role="group" aria-roledescription="chart" aria-label="Timeline. Use arrow keys to read events." tabindex="0">
+<g aria-hidden="true">
+<line x1="103.58276791523376" x2="103.58276791523376" y1="2" y2="126" style="stroke:var(--clui-grid)">
+</line>
+<text x="103.58276791523376" y="142" text-anchor="middle" class="clui-tick">Mar ’25</text>
+</g>
+<g aria-hidden="true">
+<line x1="195.7149363323729" x2="195.7149363323729" y1="2" y2="126" style="stroke:var(--clui-grid)">
+</line>
+<text x="195.7149363323729" y="142" text-anchor="middle" class="clui-tick">May ’25</text>
+</g>
+<g aria-hidden="true">
+<line x1="287.847104749512" x2="287.847104749512" y1="2" y2="126" style="stroke:var(--clui-grid)">
+</line>
+<text x="287.847104749512" y="142" text-anchor="middle" class="clui-tick">Jul ’25</text>
+</g>
+<g aria-hidden="true">
+<line x1="381.4896365833256" x2="381.4896365833256" y1="2" y2="126" style="stroke:var(--clui-grid)">
+</line>
+<text x="381.4896365833256" y="142" text-anchor="middle" class="clui-tick">Sep ’25</text>
+</g>
+<g aria-hidden="true">
+<line x1="473.62180500046475" x2="473.62180500046475" y1="2" y2="126" style="stroke:var(--clui-grid)">
+</line>
+<text x="473.62180500046475" y="142" text-anchor="middle" class="clui-tick">Nov ’25</text>
+</g>
+<g aria-hidden="true">
+<line x1="565.7539734176039" x2="565.7539734176039" y1="2" y2="126" style="stroke:var(--clui-grid)">
+</line>
+<text x="565.7539734176039" y="142" text-anchor="middle" class="clui-tick">Jan ’26</text>
+</g>
+<g aria-hidden="true">
+<line x1="654.8654150013942" x2="654.8654150013942" y1="2" y2="126" style="stroke:var(--clui-grid)">
+</line>
+<text x="654.8654150013942" y="142" text-anchor="middle" class="clui-tick">Mar ’26</text>
+</g>
+<g aria-hidden="true">
+<text x="46" y="18" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Web app</text>
+</g>
+<g aria-hidden="true">
+<line x1="0" x2="708" y1="34" y2="34" style="stroke:var(--clui-grid)">
+</line>
+<text x="46" y="50" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">API</text>
+</g>
+<g aria-hidden="true">
+<line x1="0" x2="708" y1="66" y2="66" style="stroke:var(--clui-grid)">
+</line>
+<text x="46" y="82" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Mobile</text>
+</g>
+<g class="clui-mark">
+<rect x="71.39622641509433" y="13" width="10" height="10" transform="rotate(45 76.39622641509433 18)" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="85.39622641509433" y="18" dy="0.32em" text-anchor="start" class="clui-label clui-halo" style="fill:var(--clui-ink)">Dashboards 2.0</text>
+</g>
+<g class="clui-mark">
+<rect x="219.41184124918675" y="13" width="10" height="10" transform="rotate(45 224.41184124918675 18)" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="233.41184124918675" y="18" dy="0.32em" text-anchor="start" class="clui-label clui-halo" style="fill:var(--clui-ink)">SSO</text>
+</g>
+<g class="clui-mark">
+<rect x="335.70982433311644" y="13" width="10" height="10" transform="rotate(45 340.70982433311644 18)" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="349.70982433311644" y="18" dy="0.32em" text-anchor="start" class="clui-label clui-halo" style="fill:var(--clui-ink)">Alerts</text>
+</g>
+<g class="clui-mark">
+<rect x="478.1528952504879" y="12" width="116.29798308392986" height="12" rx="2" style="fill:var(--clui-s1);fill-opacity:0.9">
+</rect>
+<text x="484.1528952504879" y="18" dy="0.32em" text-anchor="start" class="clui-label" style="fill:var(--clui-s1-ink)">AI assistant beta</text>
+</g>
+<g class="clui-mark">
+<rect x="684.6037735849056" y="13" width="10" height="10" transform="rotate(45 689.6037735849056 18)" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="680.6037735849056" y="18" dy="0.32em" text-anchor="end" class="clui-label clui-halo" style="fill:var(--clui-ink)">AI assistant</text>
+</g>
+<g class="clui-mark">
+<rect x="103.113858165257" y="45" width="10" height="10" transform="rotate(45 108.113858165257 50)" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="117.113858165257" y="50" dy="0.32em" text-anchor="start" class="clui-label clui-halo" style="fill:var(--clui-ink)">Public API v1</text>
+</g>
+<g class="clui-mark">
+<rect x="251.12947299934933" y="45" width="10" height="10" transform="rotate(45 256.12947299934933 50)" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="265.12947299934933" y="50" dy="0.32em" text-anchor="start" class="clui-label clui-halo" style="fill:var(--clui-ink)">Webhooks</text>
+</g>
+<g class="clui-mark">
+<rect x="430.8627195836044" y="45" width="10" height="10" transform="rotate(45 435.8627195836044 50)" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="444.8627195836044" y="50" dy="0.32em" text-anchor="start" class="clui-label clui-halo" style="fill:var(--clui-ink)">Rate limits raised</text>
+</g>
+<g class="clui-mark">
+<rect x="610.5959661678595" y="45" width="10" height="10" transform="rotate(45 615.5959661678595 50)" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="624.5959661678595" y="50" dy="0.32em" text-anchor="start" class="clui-label clui-halo" style="fill:var(--clui-ink)">Public API v2</text>
+</g>
+<g class="clui-mark">
+<rect x="150.40403383214056" y="76" width="113.27725625058088" height="12" rx="2" style="fill:var(--clui-s3);fill-opacity:0.9">
+</rect>
+<text x="156.40403383214056" y="82" dy="0.32em" text-anchor="start" class="clui-label" style="fill:var(--clui-s3-ink)">Mobile beta</text>
+</g>
+<g class="clui-mark">
+<rect x="272.27456083279117" y="101" width="10" height="10" transform="rotate(45 277.27456083279117 106)" style="fill:var(--clui-s3);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="286.27456083279117" y="106" dy="0.32em" text-anchor="start" class="clui-label clui-halo" style="fill:var(--clui-ink)">iOS 1.0</text>
+</g>
+<g class="clui-mark">
+<rect x="399.1450878334418" y="77" width="10" height="10" transform="rotate(45 404.1450878334418 82)" style="fill:var(--clui-s3);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="413.1450878334418" y="82" dy="0.32em" text-anchor="start" class="clui-label clui-halo" style="fill:var(--clui-ink)">Android 1.0</text>
+</g>
+<g class="clui-mark">
+<rect x="663.4586857514639" y="77" width="10" height="10" transform="rotate(45 668.4586857514639 82)" style="fill:var(--clui-s3);stroke:var(--clui-surface)" stroke-width="1.5">
+</rect>
+<text x="659.4586857514639" y="82" dy="0.32em" text-anchor="end" class="clui-label clui-halo" style="fill:var(--clui-ink)">Offline mode</text>
+</g>
+<rect x="0" y="0" width="720" height="126" fill="transparent">
+</rect>
+</svg>
+</svg>

@@ -2,7 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useMemo } from "react";
 import { color as tokens } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatShare, formatValue } from "./core/format.js";
 import { useFormat, useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
@@ -24,7 +24,7 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
         if (!lv.length)
             return { nodes: [], total: 0, depth: 0, issues: [{ level: "error", message: "Pass at least one key in `levels`." }] };
         if ((levels ?? []).length > 3)
-            issues.push({ level: "note", message: "Only the first 3 levels are drawn." });
+            issues.push({ level: "note", ...localizedIssue("Only the first 3 levels are drawn.", "Seuls les trois premiers niveaux sont tracés.", "Nur die ersten drei Ebenen werden dargestellt.") });
         const root = { name: "", value: 0, order: 0, children: new Map() };
         let invalid = 0;
         let missing = 0;
@@ -63,9 +63,9 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
         if (invalid)
             issues.push({ level: "error", message: `"${value}" has ${plural(invalid, "non-numeric value")}. Convert to numbers before charting.` });
         if (missing)
-            issues.push({ level: "note", message: `${plural(missing, "row")} without a value ${agree(missing, "are")} not drawn.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(missing, "row")} without a value ${agree(missing, "are")} not drawn.`, `Lignes ignorées faute de valeur : ${missing}.`, `Zeilen ohne Wert wurden ausgelassen. Anzahl: ${missing}.`) });
         if (nonPositive)
-            issues.push({ level: "note", message: `${plural(nonPositive, "row")} with zero or negative values ${agree(nonPositive, "are")} not drawn; a sunburst shows parts of a positive total.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(nonPositive, "row")} with zero or negative values ${agree(nonPositive, "are")} not drawn; a sunburst shows parts of a positive total.`, `Lignes de valeur nulle ou négative ignorées : ${nonPositive}. Le graphique montre les parts d’un total positif.`, `Zeilen mit Wert null oder negativem Wert wurden ausgelassen. Anzahl: ${nonPositive}. Das Diagramm zeigt Anteile an einer positiven Gesamtsumme.`) });
         if (!invalid && root.value <= 0)
             issues.push({ level: "error", message: "No positive values to display." });
         const nodes = [];
@@ -124,7 +124,7 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
         }));
         drill.open({ label: branch.name, data: children });
     };
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, crumbs: zoomed ? drill.crumbs : undefined, drillBack: zoomed ? drill.back : undefined, onSelect: canZoom ? (e) => {
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, crumbs: zoomed ? drill.crumbs : undefined, drillBack: zoomed ? drill.back : undefined, onSelect: canZoom ? (e) => {
             frame.onSelect?.(e);
             if (canZoom(e.index))
                 zoom(e.index);
@@ -136,7 +136,7 @@ function Rings(p) {
     const { width, height, nodes, total, depth } = p;
     const { active, setActive, selectIndex, keyProps } = useActiveIndex(nodes.length, {
         pointKeys: p.canSelect ? nodes.map((node) => node.path) : undefined,
-        describe: (i) => ({ label: nodes[i]?.path.join(" / "), ...(p.canSelect ? { row: nodes[i]?.row } : {}) }),
+        describe: (i) => ({ label: nodes[i]?.path.join(" / "), row: nodes[i]?.row }),
         canSelect: p.canSelect,
         onEscape: p.back,
     });

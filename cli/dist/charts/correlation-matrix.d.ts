@@ -2,6 +2,7 @@ import { type ReactElement } from "react";
 import { type Row } from "./core/data.js";
 import { type FrameProps } from "./core/frame.js";
 export interface CorrelationMatrixProps<T extends object = Row> extends FrameProps<T> {
+    onSelect?: FrameProps<T>["onSelect"];
     data: T[];
     columns: string[];
     labels?: Record<string, string>;

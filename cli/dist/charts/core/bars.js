@@ -4,7 +4,7 @@ import { useId, useMemo } from "react";
 import { PatternDefs, patternBackground, patternFill } from "./patterns.js";
 import { AXIS_FONT, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels } from "./axis.js";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf } from "./color.js";
-import { checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames } from "./data.js";
+import { localizedIssue, checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames } from "./data.js";
 import { formatDate, formatValue, labelFormatter, localeOf, tickFormatter } from "./format.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, } from "./frame.js";
 import { useDrilldown } from "./drilldown.js";
@@ -57,7 +57,7 @@ function BarsChartInner(props) {
         }
         const cols = Object.fromEntries(keys.map((k) => [k, column(rows, k).values]));
         if (rows.length > 300)
-            issues.push({ level: "warning", message: `${rows.length} bars are too many to read (each is a few pixels wide or less). Aggregate the categories, or use a line chart.` });
+            issues.push({ level: "warning", ...localizedIssue(`${rows.length} bars are too many to read (each is a few pixels wide or less). Aggregate the categories, or use a line chart.`, `Les ${rows.length} barres sont trop fines pour être lues. Regroupez les catégories ou utilisez une courbe.`, `Die ${rows.length} Balken sind zu schmal. Fassen Sie Kategorien zusammen oder verwenden Sie ein Liniendiagramm.`) });
         const parsed = rows.length >= 16
             ? rows.map((row) => {
                 const value = row?.[x];
@@ -95,11 +95,11 @@ function BarsChartInner(props) {
     const idsKey = ids.join("|");
     const shownIssues = useMemo(() => [
         ...issues,
-        ...(liveSize ? [{ level: "note", message: `Live window shows up to ${liveSize} latest rows.` }] : []),
+        ...(liveSize ? [{ level: "note", ...localizedIssue(`Live window shows up to ${liveSize} latest rows.`, `Fenêtre en direct : jusqu’aux ${liveSize} dernières lignes.`, `Live-Fenster: bis zu ${liveSize} aktuelle Zeilen.`) }] : []),
         ...rangeIssues,
         ...floatingSpec.issues,
-        ...(pointRanges && stacked ? [{ level: "warning", message: "Point ranges need single or grouped bars." }] : []),
-        ...(showNet && layout === "stacked100" ? [{ level: "warning", message: "Net markers need a value axis. Turn off 100% normalization to show them." }] : []),
+        ...(pointRanges && stacked ? [{ level: "warning", ...localizedIssue("Point ranges need single or grouped bars.", "Les intervalles nécessitent des barres simples ou groupées.", "Wertebereiche erfordern einzelne oder gruppierte Balken.") }] : []),
+        ...(showNet && layout === "stacked100" ? [{ level: "warning", ...localizedIssue("Net markers need a value axis. Turn off 100% normalization to show them.", "Les repères nets nécessitent un axe de valeurs. Désactivez la normalisation à 100 % pour les afficher.", "Nettomarken benötigen eine Werteachse. Deaktivieren Sie die 100-%-Normierung, um sie anzuzeigen.") }] : []),
         ...unmatchedNames("highlight", nameKey, highlight, ids),
         ...unmatchedNames("partialFrom", nameKey, partialFrom, ids),
         ...unmatchedNames("forecastFrom", nameKey, forecastFrom, ids),
@@ -154,13 +154,13 @@ function BarsChartInner(props) {
     const domainIssues = [];
     if (yDomain && !limits)
         domainIssues.push({
-            level: "warning", message: layout === "stacked100" ? "100% bars use a fixed 0% to 100% scale." : "Use increasing, finite bounds for the value axis.",
+            level: "warning", ...localizedIssue(layout === "stacked100" ? "100% bars use a fixed 0% to 100% scale." : "Use increasing, finite bounds for the value axis.", layout === "stacked100" ? "Les barres à 100 % utilisent une échelle fixe de 0 à 100 %." : "Utilisez des limites finies et croissantes pour l’axe des valeurs.", layout === "stacked100" ? "100-%-Balken verwenden eine feste Skala von 0 bis 100 %." : "Verwenden Sie endliche, aufsteigende Grenzen für die Werteachse."),
         });
     if (limits && outsideAxis(0, limits))
-        domainIssues.push({ level: "note", message: "The value axis was extended to include zero." });
+        domainIssues.push({ level: "note", ...localizedIssue("The value axis was extended to include zero.", "L’axe des valeurs a été étendu pour inclure zéro.", "Die Werteachse wurde bis null erweitert.") });
     const clipped = fixed ? segs.reduce((count, cat) => count + cat.filter((s) => s.v !== null && (outsideAxis(s.b, fixed) || (!!floating && outsideAxis(s.a, fixed)))).length, 0) : 0;
     if (clipped)
-        domainIssues.push({ level: "warning", message: `${plural(clipped, "bar value")} outside the fixed value axis ${clipped === 1 ? "is" : "are"} clipped.` });
+        domainIssues.push({ level: "warning", ...localizedIssue(`${plural(clipped, "bar value")} outside the fixed value axis ${clipped === 1 ? "is" : "are"} clipped.`, `Valeurs de barres tronquées hors de l’axe fixe : ${clipped}.`, `Balkenwerte außerhalb der festen Achse wurden abgeschnitten. Anzahl: ${clipped}.`) });
     const nets = netOn ? segs.map((cat) => netValue(cat.map((s) => s.raw))) : null;
     for (const r of references) {
         values.push(r.value);
@@ -222,7 +222,7 @@ function BarsChartInner(props) {
             : `${what} is highest for ${cats[maxI]} (${fmt(vals[maxI])}) and lowest for ${cats[minI]} (${fmt(vals[minI])}).`;
         return `${summaryName ?? "Bar chart"} of ${series.map((s) => s.label).join(", ")} across ${n} categories. ${extremes}${netOn ? " A marker shows the signed net of the visible series." : ""} Use arrow keys to read values.`;
     })();
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: domainIssues.length ? [...shownIssues, ...domainIssues] : shownIssues, table: table, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: series.length > 1 ? toggle.toggle : undefined, onLegendHover: (k) => toggle.setFocus(k && !k.startsWith("__") ? k : null), children: ({ width }) => {
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: domainIssues.length ? [...shownIssues, ...domainIssues] : shownIssues, table: table, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: series.length > 1 ? toggle.toggle : undefined, onLegendHover: (k) => toggle.setFocus(k && !k.startsWith("__") ? k : null), children: ({ width }) => {
             const p = {
                 width,
                 height,

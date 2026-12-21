@@ -3,7 +3,7 @@
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, labelFormatter, type FormatInput } from "./core/format";
 import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, KeySwatch, useActiveIndex, type FrameProps } from "./core/frame";
@@ -13,6 +13,8 @@ import { useWords } from "./core/words";
 import { plural, agree } from "./core/text";
 
 export interface DonutChartProps<T extends object = Row> extends FrameProps<T> {
+  /** Reports the original row for a slice. A combined Other slice has no single row. */
+  onSelect?: FrameProps<T>["onSelect"];
   /** Rows to draw, one object per row. See the Data section for the shape. */
   data: T[];
   /** Key of the slice name. */
@@ -103,12 +105,20 @@ export function DonutChart({
         level: "error",
         message: `Negative values can't be shown as shares of a whole (${negatives.slice(0, 3).join(", ")}). Use a bar chart.`,
       });
-    if (missing) issues.push({ level: "warning", message: `${plural(missing, "slice")} with no value ${agree(missing, "are")} left out.` });
+    if (missing) issues.push({ level: "warning", ...localizedIssue(
+      `${plural(missing, "slice")} with no value ${agree(missing, "are")} left out.`,
+      `Parts sans valeur ignorées : ${missing}.`,
+      `Anteile ohne Wert wurden ausgelassen. Anzahl: ${missing}.`,
+    ) });
     const total = items.reduce((a, b) => a + b.value, 0);
     if (!issues.some((i) => i.level === "error") && total === 0)
       issues.push({ level: "error", message: "All values are zero, so there is no whole to divide." });
     const zeros = items.filter((d) => d.value === 0).length;
-    if (zeros) issues.push({ level: "note", message: `${plural(zeros, "slice")} ${agree(zeros, "are")} zero and draw nothing.` });
+    if (zeros) issues.push({ level: "note", ...localizedIssue(
+      `${plural(zeros, "slice")} ${agree(zeros, "are")} zero and draw nothing.`,
+      `Parts de valeur zéro non dessinées : ${zeros}.`,
+      `Anteile mit Wert null werden nicht gezeichnet. Anzahl: ${zeros}.`,
+    ) });
 
     let kept = items;
     let folded: { name: string; value: number; members?: Row[] } | null = null;
@@ -121,7 +131,11 @@ export function DonutChart({
       folded = { name: otherLabel, value: rest.reduce((a, b) => a + b.value, 0), members: drilldown ? rest.map((item) => item.row) : undefined };
       issues.push({
         level: "note",
-        message: `${rest.length} smallest slices are combined into "${otherLabel}" (${formatShare(folded.value / (total || 1), 0, locale)}).`,
+        ...localizedIssue(
+          `${rest.length} smallest slices are combined into "${otherLabel}" (${formatShare(folded.value / (total || 1), 0, locale)}).`,
+          `Les ${rest.length} plus petites parts sont regroupées dans « ${otherLabel} » (${formatShare(folded.value / (total || 1), 0, locale)}).`,
+          `Die ${rest.length} kleinsten Anteile sind in „${otherLabel}“ zusammengefasst (${formatShare(folded.value / (total || 1), 0, locale)}).`,
+        ),
       });
     }
     const hl = highlight === undefined ? null : new Set(Array.isArray(highlight) ? highlight : [highlight]);
@@ -176,7 +190,7 @@ export function DonutChart({
     : slice.row ? drill.resolve(slice.row, slice.name) : undefined) : undefined;
 
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={issues} table={table} summary={summary}
       crumbs={drill.crumbs} drillBack={drill.depth ? drill.back : undefined}
       onSelect={branches ? (e) => {
         frame.onSelect?.(e);
@@ -229,7 +243,7 @@ function DonutPlot({
   const L = useWords();
   const { active, setActive, selectIndex, keyProps } = useActiveIndex(slices.length, {
     pointKeys: canSelect ? slices.map((s) => s.row ?? s.members) : undefined,
-    describe: (i) => ({ label: slices[i].name, ...(canSelect ? { row: slices[i].row } : {}) }),
+    describe: (i) => ({ label: slices[i].name, row: slices[i].row }),
     canSelect,
     onEscape: back,
   });

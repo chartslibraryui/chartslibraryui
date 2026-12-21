@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatShare } from "./core/format.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
 import { sequentialStep } from "./core/scale.js";
@@ -59,10 +59,10 @@ export function ConfusionMatrix({ data, actual, predicted, count, classes: order
         if (negative)
             issues.push({ level: "error", message: `${plural(negative, "negative count")}; counts must be zero or more.` });
         if (blank)
-            issues.push({ level: "note", message: `${plural(blank, "row")} without an actual or predicted class ${agree(blank, "are")} left out.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(blank, "row")} without an actual or predicted class ${agree(blank, "are")} left out.`, `Lignes sans classe réelle ou prédite ignorées : ${blank}.`, `Zeilen ohne Ist- oder Vorhersageklasse wurden ausgelassen. Anzahl: ${blank}.`) });
         const classes = order?.length ? [...order, ...seen.filter((c) => !order.includes(c))] : seen;
         if (order?.length && classes.length > order.length)
-            issues.push({ level: "note", message: `Classes not in \`classes\` were added at the end: ${classes.slice(order.length).join(", ")}.` });
+            issues.push({ level: "note", ...localizedIssue(`Classes not in \`classes\` were added at the end: ${classes.slice(order.length).join(", ")}.`, `Classes absentes de « classes » ajoutées à la fin : ${classes.slice(order.length).join(", ")}.`, `Klassen außerhalb von „classes“ wurden am Ende ergänzt: ${classes.slice(order.length).join(", ")}.`) });
         const k = classes.length;
         const m = classes.map(() => new Array(k).fill(0));
         for (const [a, p, n] of pairs)
@@ -75,9 +75,9 @@ export function ConfusionMatrix({ data, actual, predicted, count, classes: order
             issues.push({ level: "error", message: "No predictions to display." });
         const never = classes.filter((_, i) => rowSum[i] === 0);
         if (never.length && total > 0)
-            issues.push({ level: "note", message: `${never.join(", ")} never appear${never.length === 1 ? "s" : ""} as the actual class, so there is no recall to show.` });
+            issues.push({ level: "note", ...localizedIssue(`${never.join(", ")} never appear${never.length === 1 ? "s" : ""} as the actual class, so there is no recall to show.`, `Aucune occurrence réelle pour ${never.join(", ")}. Le rappel ne peut pas être affiché.`, `Keine tatsächlichen Beispiele für ${never.join(", ")}. Daher kann die Trefferquote nicht angezeigt werden.`) });
         if (k > 12)
-            issues.push({ level: "warning", message: `${k} classes make a dense grid; consider grouping the rare ones.` });
+            issues.push({ level: "warning", ...localizedIssue(`${k} classes make a dense grid; consider grouping the rare ones.`, `Avec ${k} classes, la grille est dense. Pensez à regrouper les classes rares.`, `Bei ${k} Klassen wird das Raster dicht. Fassen Sie bei Bedarf seltene Klassen zusammen.`) });
         return { mx: { classes, m, rowSum, colSum, total, correct }, issues };
     }, [data, actual, predicted, count, orderSig]);
     const { mx } = prep;

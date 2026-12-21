@@ -4,7 +4,7 @@
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { PeriodShade, XLabels, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { checkRows, column, parseDate, type Issue, type Row } from "./core/data";
+import { localizedIssue, checkRows, column, parseDate, type Issue, type Row } from "./core/data";
 import { formatDate, formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem, type TooltipRow } from "./core/frame";
@@ -59,7 +59,11 @@ export function BurndownChart({ data, x, remaining, completed, scope, format: fo
     const last = work.reduce<number>((acc, v, i) => (v !== null ? i : acc), -1);
     if (mode === "up" && !scope) issues.push({ level: "error", message: "A burnup needs `scope` (the total work) to measure against." });
     const negative = work.filter((v) => v !== null && v < 0).length;
-    if (negative) issues.push({ level: "warning", message: `${plural(negative, "negative value")} in "${workKey}"; work is usually counted from zero.` });
+    if (negative) issues.push({ level: "warning", ...localizedIssue(
+      `${plural(negative, "negative value")} in "${workKey}"; work is usually counted from zero.`,
+      `Valeurs négatives dans « ${workKey} » : ${negative}. Le travail est généralement compté à partir de zéro.`,
+      `Negative Werte in „${workKey}“: ${negative}. Arbeit wird üblicherweise ab null gezählt.`,
+    ) });
     // total work at the start (burndown) or at the latest period (burnup)
     const startTotal = mode === "down" ? (scopeV[first] ?? work[first] ?? null) : null;
     const lastScope = scopeV.reduce<number | null>((acc, v) => (v !== null ? v : acc), null);
@@ -126,7 +130,7 @@ export function BurndownChart({ data, x, remaining, completed, scope, format: fo
     last >= 0 ? `${label} ${formatValue(work[last], format)} ${unitFor(work[last])} at ${at}.` : "No progress recorded yet."
   } ${callout}.`;
   return (
-    <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
       {({ width }) => <Plot {...{ width, height, rows, x, work, scopeV, idealV: ideal ? idealV : rows.map(() => null), proj: projection ? proj : rows.map(() => null), last, format, label, callout: projection ? callout : "", good }} />}
     </ChartFrame>
   );

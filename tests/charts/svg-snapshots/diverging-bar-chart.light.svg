@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="234" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-2:#5e5e5e;--clui-axis:#c2c2c2;--clui-good:#0a9b20;--clui-bad:#dc3c3d;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+.clui-label{font-size:11px;fill:var(--clui-ink);font-variant-numeric:tabular-nums}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="234" role="group" aria-roledescription="chart" aria-label="Chart. Use arrow keys to read values." tabindex="0">
+<text x="119.07999999999998" y="21.237288135593218" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Cloud infrastructure<title>Cloud infrastructure</title>
+</text>
+<text x="119.07999999999998" y="59.54237288135593" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Contractors<title>Contractors</title>
+</text>
+<text x="119.07999999999998" y="97.84745762711864" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Legal &amp; accounting<title>Legal &amp; accounting</title>
+</text>
+<text x="119.07999999999998" y="136.15254237288136" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Office &amp; facilities<title>Office &amp; facilities</title>
+</text>
+<text x="119.07999999999998" y="174.45762711864407" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Software subscriptions<title>Software subscriptions</title>
+</text>
+<text x="119.07999999999998" y="212.76271186440678" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink)">Travel<title>Travel</title>
+</text>
+<g>
+<g>
+<path d="M277.7,9.2H617.5A4,4 0 0 1 621.5,13.2V29.2A4,4 0 0 1 617.5,33.2H277.7Z" style="fill:var(--clui-bad)" class="clui-mark">
+</path>
+</g>
+<text x="627.50304" y="21.237288135593218" dy="0.32em" text-anchor="start" class="clui-label">$17.8K</text>
+</g>
+<g>
+<g>
+<path d="M277.7,47.5H522.9A4,4 0 0 1 526.9,51.5V67.5A4,4 0 0 1 522.9,71.5H277.7Z" style="fill:var(--clui-bad)" class="clui-mark">
+</path>
+</g>
+<text x="532.8507199999999" y="59.54237288135593" dy="0.32em" text-anchor="start" class="clui-label">$12.9K</text>
+</g>
+<g>
+<g>
+<path d="M277.7,85.8H360.6A4,4 0 0 1 364.6,89.8V105.8A4,4 0 0 1 360.6,109.8H277.7Z" style="fill:var(--clui-bad)" class="clui-mark">
+</path>
+</g>
+<text x="370.5896" y="97.84745762711864" dy="0.32em" text-anchor="start" class="clui-label">$4.5K</text>
+</g>
+<g>
+<g>
+<path d="M277.7,148.2H268.1A4,4 0 0 1 264.1,144.2V128.2A4,4 0 0 1 268.1,124.2H277.7Z" style="fill:var(--clui-good)" class="clui-mark">
+</path>
+</g>
+<text x="258.14224" y="136.15254237288136" dy="0.32em" text-anchor="end" class="clui-label">−$0.7K</text>
+</g>
+<g>
+<g>
+<path d="M277.7,186.5H235.3A4,4 0 0 1 231.3,182.5V166.5A4,4 0 0 1 235.3,162.5H277.7Z" style="fill:var(--clui-good)" class="clui-mark">
+</path>
+</g>
+<text x="225.30367999999999" y="174.45762711864407" dy="0.32em" text-anchor="end" class="clui-label">−$2.4K</text>
+</g>
+<g>
+<g>
+<path d="M277.7,224.8H190.9A4,4 0 0 1 186.9,220.8V204.8A4,4 0 0 1 190.9,200.8H277.7Z" style="fill:var(--clui-good)" class="clui-mark">
+</path>
+</g>
+<text x="180.87503999999998" y="212.76271186440678" dy="0.32em" text-anchor="end" class="clui-label">−$4.7K</text>
+</g>
+<line x1="278.5" x2="278.5" y1="4" y2="230" style="stroke:var(--clui-axis)">
+</line>
+<rect x="0" y="4" width="720" height="226" fill="transparent">
+</rect>
+</svg>
+</svg>

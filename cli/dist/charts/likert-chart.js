@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT } from "./core/axis.js";
 import { color as tokens, toneOf, toneText } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatShare, formatValue } from "./core/format.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/frame.js";
 import { bandScale, linearScale } from "./core/scale.js";
@@ -33,7 +33,7 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
         if (keys.length < 2)
             return { items: [], issues: [{ level: "error", message: "Pass at least 2 answer keys in `responses`." }] };
         if ((responses ?? []).length > 7)
-            issues.push({ level: "note", message: "Only the first 7 answers are drawn." });
+            issues.push({ level: "note", ...localizedIssue("Only the first 7 answers are drawn.", "Seules les sept premières réponses sont tracées.", "Nur die ersten sieben Antworten werden dargestellt.") });
         const k = keys.length;
         const half = Math.floor(k / 2);
         let invalid = 0;
@@ -64,9 +64,9 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
         if (invalid)
             issues.push({ level: "error", message: `${plural(invalid, "answer value")} ${agree(invalid, "are")} not numbers. Convert to numbers before charting.` });
         if (negative)
-            issues.push({ level: "note", message: `${plural(negative, "negative value")} ${agree(negative, "are")} not drawn; answers are counts or shares.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(negative, "negative value")} ${agree(negative, "are")} not drawn; answers are counts or shares.`, `Valeurs négatives ignorées : ${negative}. Les réponses sont des nombres ou des parts.`, `Negative Werte wurden ausgelassen. Anzahl: ${negative}. Antworten sind Anzahlen oder Anteile.`) });
         if (empty)
-            issues.push({ level: "note", message: `${plural(empty, "row")} without any answers ${agree(empty, "are")} not drawn.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(empty, "row")} without any answers ${agree(empty, "are")} not drawn.`, `Lignes ignorées faute de réponse : ${empty}.`, `Zeilen ohne Antworten wurden ausgelassen. Anzahl: ${empty}.`) });
         if (!items.length && !invalid)
             issues.push({ level: "error", message: "Nothing to draw: no row has a positive answer count." });
         if (sort === "net")

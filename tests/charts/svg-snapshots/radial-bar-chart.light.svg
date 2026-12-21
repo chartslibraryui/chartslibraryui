@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="250" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-2:#5e5e5e;--clui-grid:#ececec;--clui-s1:#257de0;--clui-s2:#e0600f;--clui-s3:#009b7d;--clui-s4:#c08400;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-label{font-size:11px;fill:var(--clui-ink);font-variant-numeric:tabular-nums}
+.clui-label-strong{font-size:11.5px;font-weight:600;fill:var(--clui-ink)}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="250" role="group" aria-roledescription="chart" aria-label="Radial bar chart. Use arrow keys to read rings." tabindex="0">
+<g class="clui-mark">
+<path d="M360,6A119,119 0 1 1 241,125L256.4,125A103.6,103.6 0 1 0 360,21.4Z" style="fill:var(--clui-grid)">
+</path>
+<path d="M360,6A119,119 0 1 1 266,197.9L278.2,188.5A103.6,103.6 0 1 0 360,21.4Z" style="fill:var(--clui-s1)">
+</path>
+<text x="352" y="13.711199999999991" dy="0.32em" text-anchor="end" class="clui-label" aria-hidden="true">
+<tspan style="fill:var(--clui-ink-2)">Enterprise</tspan>
+<tspan class="clui-label-strong" dx="5">86%</tspan>
+</text>
+</g>
+<g class="clui-mark">
+<path d="M360,27.4A97.6,97.6 0 1 1 262.4,125L277.8,125A82.2,82.2 0 1 0 360,42.8Z" style="fill:var(--clui-grid)">
+</path>
+<path d="M360,27.4A97.6,97.6 0 1 1 273.1,169.3L286.8,162.3A82.2,82.2 0 1 0 360,42.8Z" style="fill:var(--clui-s2)">
+</path>
+<text x="352" y="35.13120000000001" dy="0.32em" text-anchor="end" class="clui-label" aria-hidden="true">
+<tspan style="fill:var(--clui-ink-2)">Mid-market</tspan>
+<tspan class="clui-label-strong" dx="5">90%</tspan>
+</text>
+</g>
+<g class="clui-mark">
+<path d="M360,48.8A76.2,76.2 0 1 1 283.8,125L299.3,125A60.7,60.7 0 1 0 360,64.3Z" style="fill:var(--clui-grid)">
+</path>
+<path d="M360,48.8A76.2,76.2 0 1 1 283.8,125L299.3,125A60.7,60.7 0 1 0 360,64.3Z" style="fill:var(--clui-s3)">
+</path>
+<text x="352" y="56.55120000000001" dy="0.32em" text-anchor="end" class="clui-label" aria-hidden="true">
+<tspan style="fill:var(--clui-ink-2)">SMB</tspan>
+<tspan class="clui-label-strong" dx="5">107%</tspan>
+</text>
+</g>
+<g class="clui-mark">
+<path d="M360,70.3A54.7,54.7 0 1 1 305.3,125L320.7,125A39.3,39.3 0 1 0 360,85.7Z" style="fill:var(--clui-grid)">
+</path>
+<path d="M360,70.3A54.7,54.7 0 0 1 371.9,178.4L368.6,163.4A39.3,39.3 0 0 0 360,85.7Z" style="fill:var(--clui-s4)">
+</path>
+<text x="352" y="77.97120000000001" dy="0.32em" text-anchor="end" class="clui-label" aria-hidden="true">
+<tspan style="fill:var(--clui-ink-2)">Partners</tspan>
+<tspan class="clui-label-strong" dx="5">62%</tspan>
+</text>
+</g>
+</svg>
+</svg>

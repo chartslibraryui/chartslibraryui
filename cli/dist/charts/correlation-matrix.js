@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatValue } from "./core/format.js";
 import { useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
@@ -76,13 +76,13 @@ export function CorrelationMatrix({ data, columns, labels = {}, method = "pearso
         if (invalid)
             issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers. Convert them before charting.` });
         if (missing)
-            issues.push({ level: "note", message: `${plural(missing, "missing value")}; each pair uses the rows where both values exist.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(missing, "missing value")}; each pair uses the rows where both values exist.`, `Valeurs manquantes : ${missing}. Chaque paire utilise les lignes contenant les deux valeurs.`, `Fehlende Werte: ${missing}. Jedes Paar verwendet Zeilen mit beiden Werten.`) });
         const flat = cols.map((c, j) => {
             const present = vals[j].filter((v) => v !== null);
             return present.length > 1 && present.every((v) => v === present[0]) ? c : null;
         }).filter(Boolean);
         if (flat.length)
-            issues.push({ level: "note", message: `${flat.map((c) => labels[c] ?? c).join(", ")} ha${flat.length === 1 ? "s" : "ve"} no variation, so ${flat.length === 1 ? "its" : "their"} correlations are blank.` });
+            issues.push({ level: "note", ...localizedIssue(`${flat.map((c) => labels[c] ?? c).join(", ")} ha${flat.length === 1 ? "s" : "ve"} no variation, so ${flat.length === 1 ? "its" : "their"} correlations are blank.`, `Aucune variation pour ${flat.map((c) => labels[c] ?? c).join(", ")}. Les corrélations correspondantes restent vides.`, `Keine Streuung für ${flat.map((c) => labels[c] ?? c).join(", ")}. Die zugehörigen Korrelationen bleiben leer.`) });
         const cells = [];
         let thin = 0;
         for (let a = 0; a < cols.length; a++)
@@ -103,10 +103,10 @@ export function CorrelationMatrix({ data, columns, labels = {}, method = "pearso
                 cells.push({ a, b, r, n: x.length });
             }
         if (thin)
-            issues.push({ level: "note", message: `${plural(thin, "pair")} ${agree(thin, "have")} fewer than ${MIN_PAIRS} rows with both values and are blank.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(thin, "pair")} ${agree(thin, "have")} fewer than ${MIN_PAIRS} rows with both values and are blank.`, `Paires avec moins de ${MIN_PAIRS} lignes complètes : ${thin}. Elles sont laissées vides.`, `Paare mit weniger als ${MIN_PAIRS} vollständigen Zeilen: ${thin}. Sie bleiben leer.`) });
         const minN = Math.min(...cells.map((c) => c.n));
         if (cells.length && minN >= MIN_PAIRS && minN < 10)
-            issues.push({ level: "warning", message: `Some correlations come from fewer than 10 rows (as few as ${minN}); treat them as rough.` });
+            issues.push({ level: "warning", ...localizedIssue(`Some correlations come from fewer than 10 rows (as few as ${minN}); treat them as rough.`, `Certaines corrélations reposent sur moins de dix lignes (minimum ${minN}). Prenez-les comme des estimations.`, `Einige Korrelationen beruhen auf weniger als zehn Zeilen (Minimum ${minN}). Betrachten Sie sie als Schätzung.`) });
         return { cells, cols, issues };
     }, [data, colSig, method]);
     const { cells, cols } = prep;

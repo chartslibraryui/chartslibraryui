@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis.js";
 import { color as tokens, toneOf, toneColor } from "./core/color.js";
-import { column } from "./core/data.js";
+import { localizedIssue, column } from "./core/data.js";
 import { formatDelta, formatValue, tickFormatter } from "./core/format.js";
 import { useFormat } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/frame.js";
@@ -25,7 +25,7 @@ export function DotPlot({ data, x, y, compare, label, compareLabel = "Comparison
         if (c1.invalid || c2?.invalid)
             issues.push({ level: "error", message: "Some values are not numbers." });
         if (c1.missing)
-            issues.push({ level: "note", message: `${plural(c1.missing, "item")} ${agree(c1.missing, "have")} no value.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(c1.missing, "item")} ${agree(c1.missing, "have")} no value.`, `Éléments sans valeur : ${c1.missing}.`, `Elemente ohne Wert: ${c1.missing}.`) });
         return { rows, issues, cur: c1.values, cmp: c2?.values ?? [] };
     }, [data, y, compare, sort]);
     const n = rows.length;
@@ -50,13 +50,13 @@ export function DotPlot({ data, x, y, compare, label, compareLabel = "Comparison
         rows: rows.map((r, i) => ({ x: r?.[x], v: cur[i], c: cmp[i], d: cur[i] !== null && cmp[i] != null ? cur[i] - cmp[i] : null })),
     };
     const summary = `Dot plot of ${label ?? y} for ${n} items${compare ? ` compared with ${compareLabel}` : ""}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, legend: legend, children: ({ width }) => (_jsx(DotInner, { width, height, rows, x, cur, cmp, format, favorable, zero, compare: !!compare, labels: labels ?? n <= 15, label: label ?? y, compareLabel })) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: issues, table: table, summary: summary, legend: legend, children: ({ width }) => (_jsx(DotInner, { width, height, rows, x, cur, cmp, format, favorable, zero, compare: !!compare, labels: labels ?? n <= 15, label: label ?? y, compareLabel })) }));
 }
 function DotInner(p) {
     const L = useWords();
     const { width, height, rows, cur, cmp } = p;
     const n = rows.length;
-    const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: String(names[i]) }) });
+    const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: String(names[i]), row: rows[i] }) });
     const names = rows.map((r) => String(r?.[p.x] ?? ""));
     const left = Math.min(Math.max(...names.map((s) => textWidth(s, AXIS_FONT)), 20) + 14, width * 0.36);
     const right = width - (p.labels ? 52 : 14);

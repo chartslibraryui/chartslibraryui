@@ -146,7 +146,7 @@ function ComboSeriesChart({ data, x, series, barLayout = "grouped", format: form
         color: m.color, shape: m.type === "bar" ? "square" : "line",
     }));
     const summary = `Combo chart over ${labels.length} categories, ${twoAxes ? "two value axes" : "one value axis"}. ${legend.map((m) => m.label).join(", ")}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, legendHidden: toggles.hidden, onLegendToggle: toggles.toggle, children: ({ width }) => (_jsx(SharedComboPlot, { width: width, height: height, rows: prep.rows, labels: labels, measures: measures.filter((m) => !toggles.hidden.has(m.key)), stacked: barLayout === "stacked", format: format, rightFormat: rightFormat, yLabel: yLabel, rightLabel: rightLabel })) }));
+    return (_jsx(ChartFrame, { ...frame, issueFormat: format, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, legendHidden: toggles.hidden, onLegendToggle: toggles.toggle, children: ({ width }) => (_jsx(SharedComboPlot, { width: width, height: height, rows: prep.rows, labels: labels, measures: measures.filter((m) => !toggles.hidden.has(m.key)), stacked: barLayout === "stacked", format: format, rightFormat: rightFormat, yLabel: yLabel, rightLabel: rightLabel })) }));
 }
 function comboBarRanges(measures, count, stacked) {
     const totals = new Map();

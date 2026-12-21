@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-2:#5e5e5e;--clui-grid:#ececec;--clui-s1:#257de0;--clui-s2:#e0600f;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="340" role="group" aria-roledescription="chart" aria-label="Radar chart. Use arrow keys to read each axis." tabindex="0">
+<g class="clui-axis" aria-hidden="true">
+<g>
+<polygon points="360,141.6 384.59512146747807,155.79999999999998 384.59512146747807,184.2 360,198.4 335.40487853252193,184.20000000000002 335.40487853252193,155.79999999999998" style="fill:none;stroke:var(--clui-grid)">
+</polygon>
+<text x="364" y="141.6" dy="-0.2em" class="clui-tick">2</text>
+</g>
+<g>
+<polygon points="360,113.19999999999999 409.19024293495613,141.6 409.19024293495613,198.39999999999998 360,226.8 310.80975706504387,198.40000000000003 310.80975706504387,141.6" style="fill:none;stroke:var(--clui-grid)">
+</polygon>
+<text x="364" y="113.19999999999999" dy="-0.2em" class="clui-tick">4</text>
+</g>
+<g>
+<polygon points="360,84.8 433.7853644024342,127.39999999999999 433.7853644024342,212.59999999999997 360,255.2 286.21463559756586,212.60000000000002 286.2146355975658,127.39999999999999" style="fill:none;stroke:var(--clui-grid)">
+</polygon>
+<text x="364" y="84.8" dy="-0.2em" class="clui-tick">6</text>
+</g>
+<g>
+<polygon points="360,56.39999999999999 458.38048586991226,113.19999999999999 458.38048586991226,226.79999999999998 360,283.6 261.6195141300878,226.80000000000007 261.61951413008774,113.19999999999999" style="fill:none;stroke:var(--clui-grid)">
+</polygon>
+<text x="364" y="56.39999999999999" dy="-0.2em" class="clui-tick">8</text>
+</g>
+<g>
+<polygon points="360,28 482.9756073373903,98.99999999999999 482.97560733739033,240.99999999999997 360,312 237.02439266260973,241.00000000000006 237.02439266260973,98.99999999999999" style="fill:none;stroke:var(--clui-grid)">
+</polygon>
+</g>
+<g>
+<line x1="360" y1="170" x2="360" y2="28" style="stroke:var(--clui-grid)">
+</line>
+<text x="360" y="18" dy="0.32em" text-anchor="middle" class="clui-tick">Price</text>
+</g>
+<g>
+<line x1="360" y1="170" x2="482.9756073373903" y2="98.99999999999999" style="stroke:var(--clui-grid)">
+</line>
+<text x="491.63586137523464" y="93.99999999999999" dy="0.32em" text-anchor="start" class="clui-tick">Seats</text>
+</g>
+<g>
+<line x1="360" y1="170" x2="482.97560733739033" y2="240.99999999999997" style="stroke:var(--clui-grid)">
+</line>
+<text x="491.6358613752347" y="245.99999999999997" dy="0.32em" text-anchor="start" class="clui-tick">Support</text>
+</g>
+<g>
+<line x1="360" y1="170" x2="360" y2="312" style="stroke:var(--clui-grid)">
+</line>
+<text x="360" y="322" dy="0.32em" text-anchor="middle" class="clui-tick">Integrations</text>
+</g>
+<g>
+<line x1="360" y1="170" x2="237.02439266260973" y2="241.00000000000006" style="stroke:var(--clui-grid)">
+</line>
+<text x="228.36413862476536" y="246.00000000000006" dy="0.32em" text-anchor="end" class="clui-tick">Reporting</text>
+</g>
+<g>
+<line x1="360" y1="170" x2="237.02439266260973" y2="98.99999999999999" style="stroke:var(--clui-grid)">
+</line>
+<text x="228.36413862476533" y="93.99999999999999" dy="0.32em" text-anchor="end" class="clui-tick">Ease of setup</text>
+</g>
+</g>
+<g class="clui-mark">
+<polygon points="360,42.2 396.8926822012171,148.7 409.19024293495613,198.39999999999998 360,241 310.80975706504387,198.40000000000003 249.32195339634876,106.1" style="fill:var(--clui-s1);fill-opacity:0.12;stroke:var(--clui-s1)" stroke-width="2" stroke-linejoin="round">
+</polygon>
+<circle cx="360" cy="42.2" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="396.8926822012171" cy="148.7" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="409.19024293495613" cy="198.39999999999998" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="360" cy="241" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="310.80975706504387" cy="198.40000000000003" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="249.32195339634876" cy="106.1" r="3" style="fill:var(--clui-s1);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+</g>
+<g class="clui-mark">
+<polygon points="360,99 470.67804660365124,106.1 458.38048586991226,226.79999999999998 360,297.8 261.6195141300878,226.80000000000007 286.2146355975658,127.39999999999999" style="fill:var(--clui-s2);fill-opacity:0.12;stroke:var(--clui-s2)" stroke-width="2" stroke-linejoin="round">
+</polygon>
+<circle cx="360" cy="99" r="3" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="470.67804660365124" cy="106.1" r="3" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="458.38048586991226" cy="226.79999999999998" r="3" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="360" cy="297.8" r="3" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="261.6195141300878" cy="226.80000000000007" r="3" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+<circle cx="286.2146355975658" cy="127.39999999999999" r="3" style="fill:var(--clui-s2);stroke:var(--clui-surface)" stroke-width="1.5">
+</circle>
+</g>
+<rect x="0" y="0" width="720" height="340" fill="transparent">
+</rect>
+</svg>
+</svg>

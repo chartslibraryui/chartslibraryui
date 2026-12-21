@@ -2,7 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useMemo } from "react";
 import { color as tokens } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatValue, tickFormatter } from "./core/format.js";
 import { useFormat } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle } from "./core/frame.js";
@@ -16,7 +16,7 @@ export function RadarChart({ data, axis, series, format: formatIn, max: maxProp,
         if (!Array.isArray(data) || data.length < 3)
             return { axes: [], values: [], issues: [{ level: "error", message: "A radar chart needs at least three axes (rows)." }] };
         if (series.length > 3)
-            issues.push({ level: "note", message: `Only the first three of ${series.length} series are drawn. Use small multiples for more.` });
+            issues.push({ level: "note", ...localizedIssue(`Only the first three of ${series.length} series are drawn. Use small multiples for more.`, `Seules les trois premières séries sur ${series.length} sont tracées. Utilisez des petits multiples pour en montrer davantage.`, `Nur die ersten drei von ${series.length} Reihen werden gezeichnet. Verwenden Sie für weitere Reihen kleine Mehrfachdiagramme.`) });
         let missing = 0;
         const negAxes = new Set();
         const values = shown.map((s) => data.map((r) => {
@@ -30,9 +30,9 @@ export function RadarChart({ data, axis, series, format: formatIn, max: maxProp,
             return n.value;
         }));
         if (negAxes.size)
-            issues.push({ level: "warning", message: `Negative values are drawn at the centre (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).` });
+            issues.push({ level: "warning", ...localizedIssue(`Negative values are drawn at the centre (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).`, `Les valeurs négatives sont tracées au centre (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).`, `Negative Werte erscheinen in der Mitte (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).`) });
         if (missing)
-            issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} drawn at the centre and marked with a hollow dot.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(missing, "missing value")} ${agree(missing, "are")} drawn at the centre and marked with a hollow dot.`, `Valeurs manquantes au centre, marquées d’un point creux : ${missing}.`, `Fehlende Werte erscheinen als hohler Punkt in der Mitte. Anzahl: ${missing}.`) });
         return { axes: data.map((r) => String(r?.[axis] ?? "")), values, issues };
     }, [data, axis, series]);
     const shown = series.slice(0, 3);
@@ -49,11 +49,11 @@ export function RadarChart({ data, axis, series, format: formatIn, max: maxProp,
         rows: axes.map((a, j) => ({ axis: a, ...Object.fromEntries(shown.map((s, i) => [s.key, values[i]?.[j] ?? null])) })),
     };
     const summary = `Radar chart with ${axes.length} axes: ${axes.join(", ")}. ${shown.map((s, i) => `${s.label ?? s.key}: ${axes.map((a, j) => `${a} ${formatValue(values[i]?.[j], format)}`).join(", ")}`).join(". ")}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, legend: shown.length > 1 ? legend : undefined, legendHidden: hidden, onLegendToggle: toggle, onLegendHover: setFocus, children: ({ width }) => _jsx(Inner, { width, height, data, axes, values, shown, hidden, focus, max, ticks: ticks.filter((t) => t <= max), format }) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: issues, table: table, summary: summary, legend: shown.length > 1 ? legend : undefined, legendHidden: hidden, onLegendToggle: toggle, onLegendHover: setFocus, children: ({ width }) => _jsx(Inner, { width, height, data, axes, values, shown, hidden, focus, max, ticks: ticks.filter((t) => t <= max), format }) }));
 }
 function Inner(p) {
     const { width, height, axes } = p;
-    const { active, setActive, keyProps } = useActiveIndex(axes.length, { describe: (i) => ({ label: String(axes[i]) }) });
+    const { active, setActive, keyProps } = useActiveIndex(axes.length, { describe: (i) => ({ label: String(axes[i]), row: p.data[i] }) });
     const cx = width / 2;
     const cy = height / 2;
     const r = Math.max(30, Math.min(width / 2 - 70, height / 2 - 28));

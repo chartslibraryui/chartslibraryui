@@ -4,6 +4,7 @@ import { type FormatInput } from "./core/format.js";
 import { type FrameProps } from "./core/frame.js";
 import { type Drilldown } from "./core/drilldown.js";
 export interface DonutChartProps<T extends object = Row> extends FrameProps<T> {
+    onSelect?: FrameProps<T>["onSelect"];
     data: T[];
     label: string;
     value: string;

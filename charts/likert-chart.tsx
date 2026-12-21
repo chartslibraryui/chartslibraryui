@@ -4,7 +4,7 @@
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens, toneOf, toneText } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue } from "./core/format";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem, type TooltipRow } from "./core/frame";
 import { bandScale, linearScale } from "./core/scale";
@@ -66,7 +66,11 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { items: [] as Item[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
     if (keys.length < 2) return { items: [] as Item[], issues: [{ level: "error", message: "Pass at least 2 answer keys in `responses`." }] as Issue[] };
-    if ((responses ?? []).length > 7) issues.push({ level: "note", message: "Only the first 7 answers are drawn." });
+    if ((responses ?? []).length > 7) issues.push({ level: "note", ...localizedIssue(
+      "Only the first 7 answers are drawn.",
+      "Seules les sept premières réponses sont tracées.",
+      "Nur die ersten sieben Antworten werden dargestellt.",
+    ) });
     const k = keys.length;
     const half = Math.floor(k / 2);
     let invalid = 0;
@@ -94,8 +98,16 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
       items.push({ name: String(r?.[label] ?? ""), counts, shares, total, net: pos - neg, row: r });
     }
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "answer value")} ${agree(invalid, "are")} not numbers. Convert to numbers before charting.` });
-    if (negative) issues.push({ level: "note", message: `${plural(negative, "negative value")} ${agree(negative, "are")} not drawn; answers are counts or shares.` });
-    if (empty) issues.push({ level: "note", message: `${plural(empty, "row")} without any answers ${agree(empty, "are")} not drawn.` });
+    if (negative) issues.push({ level: "note", ...localizedIssue(
+      `${plural(negative, "negative value")} ${agree(negative, "are")} not drawn; answers are counts or shares.`,
+      `Valeurs négatives ignorées : ${negative}. Les réponses sont des nombres ou des parts.`,
+      `Negative Werte wurden ausgelassen. Anzahl: ${negative}. Antworten sind Anzahlen oder Anteile.`,
+    ) });
+    if (empty) issues.push({ level: "note", ...localizedIssue(
+      `${plural(empty, "row")} without any answers ${agree(empty, "are")} not drawn.`,
+      `Lignes ignorées faute de réponse : ${empty}.`,
+      `Zeilen ohne Antworten wurden ausgelassen. Anzahl: ${empty}.`,
+    ) });
     if (!items.length && !invalid) issues.push({ level: "error", message: "Nothing to draw: no row has a positive answer count." });
     if (sort === "net") items = [...items].sort((a, b) => b.net - a.net);
     return { items, issues };

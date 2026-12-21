@@ -2,7 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useMemo } from "react";
 import { color as tokens } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatShare, formatValue, labelFormatter } from "./core/format.js";
 import { useFormat, useLocale } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
@@ -92,12 +92,12 @@ export function Treemap({ data: rootRows, drilldown, label, value, group, format
         if (bad.length)
             issues.push({ level: "error", message: `Treemap sizes must be positive numbers. Check: ${bad.slice(0, 3).join(", ")}.` });
         if (skipped)
-            issues.push({ level: "note", message: `${plural(skipped, "item")} with zero or no value ${agree(skipped, "are")} not drawn.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(skipped, "item")} with zero or no value ${agree(skipped, "are")} not drawn.`, `Éléments ignorés faute de valeur ou de valeur positive : ${skipped}.`, `Elemente ohne Wert oder mit Wert null wurden ausgelassen. Anzahl: ${skipped}.`) });
         if (!bad.length && !nodes.length)
             issues.push({ level: "error", message: "Nothing to draw: every value is zero or missing." });
         const groups = group ? [...new Set(nodes.map((n) => n.group))] : [];
         if (groups.length > 8)
-            issues.push({ level: "warning", message: `${groups.length} groups exceed the 8-colour palette; extra groups are grey.` });
+            issues.push({ level: "warning", ...localizedIssue(`${groups.length} groups exceed the 8-colour palette; extra groups are grey.`, `La palette de huit couleurs ne suffit pas pour ${groups.length} groupes. Les autres sont gris.`, `Die Palette mit acht Farben reicht für ${groups.length} Gruppen nicht aus. Weitere Gruppen sind grau.`) });
         return { nodes, issues, groups, total: nodes.reduce((a, n) => a + n.value, 0) };
     }, [data, label, value, group]);
     const rootGroups = drill.depth && group
@@ -123,7 +123,7 @@ export function Treemap({ data: rootRows, drilldown, label, value, group, format
         .map((n) => `${n.name} ${formatShare(n.value / (total || 1), 0, locale)}`)
         .join(", ")}.`;
     const branches = drilldown ? nodes.map((node) => drill.resolve(node.row, node.name)) : undefined;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: issues, table: table, summary: summary, legend: legend, crumbs: drill.crumbs, drillBack: drill.depth ? drill.back : undefined, onSelect: branches ? (e) => {
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: issues, table: table, summary: summary, legend: legend, crumbs: drill.crumbs, drillBack: drill.depth ? drill.back : undefined, onSelect: branches ? (e) => {
             frame.onSelect?.(e);
             const branch = branches[e.index];
             if (branch)
@@ -135,7 +135,7 @@ function TreemapPlot({ width, height, nodes, groups, total, format, groupColor, 
     const L = useWords();
     const { active, setActive, selectIndex, keyProps } = useActiveIndex(nodes.length, {
         pointKeys: canSelect ? nodes.map((node) => node.row) : undefined,
-        describe: (i) => ({ label: nodes[i].name, ...(canSelect ? { row: nodes[i].row } : {}) }),
+        describe: (i) => ({ label: nodes[i].name, row: nodes[i].row }),
         canSelect,
         onEscape: back,
     });

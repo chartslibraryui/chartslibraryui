@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import datetime
 from difflib import get_close_matches
+from inspect import Parameter, Signature, signature
 import json
 import keyword
 import re
@@ -13,8 +14,9 @@ from warnings import warn
 from ._data import callable_error, json_value, rows
 from ._html import Chart, META, Theme, options
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 _SCHEMAS = META["charts"]
+_JS_ONLY = META["js_only"]
 _PRO = frozenset(META["pro"])
 _MISSING = object()
 
@@ -98,6 +100,10 @@ def chart(
             raise callable_error(f"prop {name!a}")
     if not isinstance(slug, str):
         raise TypeError("Use a chart slug such as \"line-chart\".")
+    js_only = _JS_ONLY.get(slug, ())
+    for name in props:
+        if name in js_only:
+            raise TypeError(f"Prop {name!a} needs a JavaScript function. See https://chartslibraryui.com/docs/python.")
     pro = slug in _PRO
     bundle = options._pro_bundle if pro else None
     if pro and bundle is None:
@@ -203,8 +209,20 @@ def _chart_function(slug: str) -> Callable[..., Chart]:
         return chart(slug, *args, **props)
 
     draw.__name__ = draw.__qualname__ = slug.replace("-", "_")
+    schema = _SCHEMAS[slug]
+    parameters = []
+    if "data" in schema:
+        default = Parameter.empty if schema["data"]["required"] else ...
+        parameters.append(Parameter("data", Parameter.POSITIONAL_OR_KEYWORD, default=default))
+    parameters.extend(parameter for parameter in signature(chart).parameters.values()
+                      if parameter.kind == Parameter.KEYWORD_ONLY)
+    parameters.extend(
+        Parameter(name, Parameter.KEYWORD_ONLY, default=Parameter.empty if spec["required"] else ...)
+        for name, spec in schema.items() if name not in {"data", "width", "height"}
+    )
+    draw.__signature__ = Signature(parameters, return_annotation=Chart)
     lines = [f"Draw a {slug.replace('-', ' ')}.", "", "Keyword props:"]
-    for name, spec in _SCHEMAS[slug].items():
+    for name, spec in schema.items():
         required = " (required)" if spec["required"] else ""
         lines.append(f"  {name}{required}: {spec.get('description', spec['type'])}")
     lines.append("  width, height, theme: control the size and appearance of the output.")

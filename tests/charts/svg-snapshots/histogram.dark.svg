@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="260" data-mode="dark">
+<style>
+:root{--clui-surface:#191919;--clui-ink:#efefef;--clui-ink-2:#a6a6a6;--clui-grid:#2b2b2b;--clui-axis:#4a4a4a;--clui-s1:#338ced;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+.clui-annot{font-size:11px;fill:var(--clui-ink-2)}
+.clui-halo{paint-order:stroke;stroke:var(--clui-surface);stroke-width:3px;stroke-linejoin:round}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="260" role="group" aria-roledescription="chart" aria-label="Histogram. Use arrow keys to read bins." tabindex="0">
+<g class="clui-axis" aria-hidden="true">
+<g>
+<line x1="27" x2="712" y1="236.5" y2="236.5" style="stroke:var(--clui-axis)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="236.5" dy="0.32em" text-anchor="end" class="clui-tick">0</text>
+</g>
+<g>
+<line x1="27" x2="712" y1="200.5" y2="200.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="200.5" dy="0.32em" text-anchor="end" class="clui-tick">20</text>
+</g>
+<g>
+<line x1="27" x2="712" y1="163.5" y2="163.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="163.5" dy="0.32em" text-anchor="end" class="clui-tick">40</text>
+</g>
+<g>
+<line x1="27" x2="712" y1="127.5" y2="127.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="127.5" dy="0.32em" text-anchor="end" class="clui-tick">60</text>
+</g>
+<g>
+<line x1="27" x2="712" y1="91.5" y2="91.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="91.5" dy="0.32em" text-anchor="end" class="clui-tick">80</text>
+</g>
+<g>
+<line x1="27" x2="712" y1="54.5" y2="54.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="54.5" dy="0.32em" text-anchor="end" class="clui-tick">100</text>
+</g>
+<g>
+<line x1="27" x2="712" y1="18.5" y2="18.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="18.5" dy="0.32em" text-anchor="end" class="clui-tick">120</text>
+</g>
+</g>
+<g class="clui-axis" aria-hidden="true">
+<g>
+<text x="27" y="253" text-anchor="middle" class="clui-tick">$0</text>
+</g>
+<g>
+<text x="95.5" y="253" text-anchor="middle" class="clui-tick">$10K</text>
+</g>
+<g>
+<text x="164" y="253" text-anchor="middle" class="clui-tick">$20K</text>
+</g>
+<g>
+<text x="232.5" y="253" text-anchor="middle" class="clui-tick">$30K</text>
+</g>
+<g>
+<text x="301" y="253" text-anchor="middle" class="clui-tick">$40K</text>
+</g>
+<g>
+<text x="369.5" y="253" text-anchor="middle" class="clui-tick">$50K</text>
+</g>
+<g>
+<text x="438" y="253" text-anchor="middle" class="clui-tick">$60K</text>
+</g>
+<g>
+<text x="506.49999999999994" y="253" text-anchor="middle" class="clui-tick">$70K</text>
+</g>
+<g>
+<text x="575" y="253" text-anchor="middle" class="clui-tick">$80K</text>
+</g>
+<g>
+<text x="643.5" y="253" text-anchor="middle" class="clui-tick">$90K</text>
+</g>
+<g>
+<text x="716" y="253" text-anchor="end" class="clui-tick">$100K</text>
+</g>
+</g>
+<path d="M28,236V208.1A3,3 0 0 1 31,205.1H57.3A3,3 0 0 1 60.3,208.1V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M62.3,236V31.9A3,3 0 0 1 65.3,28.9H91.5A3,3 0 0 1 94.5,31.9V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M96.5,236V73.7A3,3 0 0 1 99.5,70.7H125.8A3,3 0 0 1 128.8,73.7V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M130.8,236V100.9A3,3 0 0 1 133.8,97.9H160A3,3 0 0 1 163,100.9V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M165,236V162.7A3,3 0 0 1 168,159.7H194.3A3,3 0 0 1 197.3,162.7V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M199.3,236V199A3,3 0 0 1 202.3,196H228.5A3,3 0 0 1 231.5,199V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M233.5,236V208.1A3,3 0 0 1 236.5,205.1H262.8A3,3 0 0 1 265.8,208.1V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M267.8,236V224.5A3,3 0 0 1 270.8,221.5H297A3,3 0 0 1 300,224.5V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M302,236V219A3,3 0 0 1 305,216H331.3A3,3 0 0 1 334.3,219V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M336.3,236V226.3A3,3 0 0 1 339.3,223.3H365.5A3,3 0 0 1 368.5,226.3V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M370.5,236V222.7A3,3 0 0 1 373.5,219.7H399.8A3,3 0 0 1 402.8,222.7V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M439,236V233.6A3,3 0 0 1 442,230.6H468.3A3,3 0 0 1 471.3,233.6V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M576,236V236A1.8,1.8 0 0 1 577.8,234.2H606.4A1.8,1.8 0 0 1 608.3,236V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M644.5,236V236A1.8,1.8 0 0 1 646.3,234.2H674.9A1.8,1.8 0 0 1 676.8,236V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<path d="M678.8,236V236A1.8,1.8 0 0 1 680.6,234.2H709.2A1.8,1.8 0 0 1 711,236V236Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+<g aria-hidden="true">
+<line x1="127.03054999999999" x2="127.03054999999999" y1="12" y2="236" style="stroke:var(--clui-ink)" stroke-width="1.25" stroke-dasharray="3 3">
+</line>
+<text x="132.03055" y="12" class="clui-annot clui-halo">Median $14.6K</text>
+</g>
+<rect x="27" y="0" width="685" height="236" fill="transparent">
+</rect>
+</svg>
+</svg>

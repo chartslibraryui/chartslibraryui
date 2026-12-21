@@ -4,7 +4,7 @@
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { quantile, readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, quantile, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
@@ -37,8 +37,8 @@ export function StripPlot({ data, group, value, format: formatIn, median = true,
   const L = useWords(frame.words);
   const { groups, issues } = useMemo(() => {
     const issues: Issue[] = [];
-    if (!Array.isArray(data) || !data.length) return { groups: [] as { name: string; values: number[] }[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
-    const map = new Map<string, number[]>();
+    if (!Array.isArray(data) || !data.length) return { groups: [] as { name: string; values: number[]; rows: Row[] }[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
+    const map = new Map<string, { values: number[]; rows: Row[] }>();
     let missing = 0;
     let invalid = 0;
     for (const row of data) {
@@ -47,13 +47,19 @@ export function StripPlot({ data, group, value, format: formatIn, median = true,
       else if (r.state === "invalid") invalid++;
       else {
         const g = String(row?.[group] ?? "");
-        if (!map.has(g)) map.set(g, []);
-        map.get(g)!.push(r.value!);
+        if (!map.has(g)) map.set(g, { values: [], rows: [] });
+        const points = map.get(g)!;
+        points.values.push(r.value!);
+        points.rows.push(row);
       }
     }
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers.` });
-    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} not drawn.` });
-    return { groups: [...map.entries()].map(([name, values]) => ({ name, values })), issues };
+    if (missing) issues.push({ level: "note", ...localizedIssue(
+      `${plural(missing, "missing value")} ${agree(missing, "are")} not drawn.`,
+      `Valeurs manquantes ignorées : ${missing}.`,
+      `Fehlende Werte wurden ausgelassen. Anzahl: ${missing}.`,
+    ) });
+    return { groups: [...map.entries()].map(([name, group]) => ({ name, ...group })), issues };
   }, [data, group, value]);
 
   const rowH = 44;
@@ -77,13 +83,13 @@ export function StripPlot({ data, group, value, format: formatIn, median = true,
     .join("; ")}.`;
 
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={issues} table={table} summary={summary}>
       {({ width }) => <StripInner width={width} height={height} groups={groups} format={format} median={median} zero={zero} />}
     </ChartFrame>
   );
 }
 
-function StripInner({ width, height, groups, format, median, zero }: { width: number; height: number; groups: { name: string; values: number[] }[]; format?: FormatInput; median: boolean; zero: boolean }) {
+function StripInner({ width, height, groups, format, median, zero }: { width: number; height: number; groups: { name: string; values: number[]; rows: Row[] }[]; format?: FormatInput; median: boolean; zero: boolean }) {
   const L = useWords();
   const pts = useMemo(
     () =>
@@ -93,7 +99,12 @@ function StripInner({ width, height, groups, format, median, zero }: { width: nu
     [groups],
   );
   const order = useMemo(() => pts.map((_p, i) => i).sort((a, b) => pts[a].gi - pts[b].gi || pts[a].v - pts[b].v), [pts]);
-  const { active, setActive, keyProps } = useActiveIndex(pts.length);
+  const { active, setActive, keyProps } = useActiveIndex(pts.length, {
+    describe: (i) => {
+      const point = pts[order[i]];
+      return { row: groups[point.gi].rows[point.k] };
+    },
+  });
   const labelW = Math.min(Math.max(...groups.map((g) => textWidth(g.name, AXIS_FONT)), 30) + 18, width * 0.3);
   const left = labelW;
   const right = width - 12;

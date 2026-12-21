@@ -2,7 +2,20 @@ export type IssueLevel = "error" | "warning" | "note";
 export interface Issue {
     level: IssueLevel;
     message: string;
+    translations?: {
+        fr: string;
+        de: string;
+    };
 }
+export declare function localizedIssue(message: string, fr: string, de: string): {
+    message: string;
+    translations: {
+        fr: string;
+        de: string;
+    };
+};
+export declare function issueMessage(issue: Pick<Issue, "message" | "translations">, locale?: string): string;
+export declare function issuePrefix(level: IssueLevel, label: string, locale?: string): string;
 export type Row = Record<string, unknown>;
 export declare function liveWindowSize(value: unknown): number | undefined;
 export declare function latestRows<T>(rows: T[], size: number | undefined): T[];

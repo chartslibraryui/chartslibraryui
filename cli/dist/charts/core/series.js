@@ -5,7 +5,7 @@ import { preparePointRanges, rangeTable, rangeTooltip } from "./point-ranges.js"
 import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis.js";
 import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, usePlotZoom } from "./brush.js";
 import { seriesColors, PALETTE_SIZE } from "./color.js";
-import { checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames } from "./data.js";
+import { issueMessage, issuePrefix, localizedIssue, checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames } from "./data.js";
 import { formatDate, formatValue, labelFormatter, logTickFormatter, tickFormatter } from "./format.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, } from "./frame.js";
 import { areaPath, isolatedPoints, linePath, reduceToPixels } from "./path.js";
@@ -221,9 +221,9 @@ export function SeriesChart(props) {
     const fmtOf = (key) => (rightKeys.has(key) ? rightFormat : format);
     const logIssues = [];
     if (wantsRight && kind !== "line")
-        logIssues.push({ level: "warning", message: `A second y axis needs lines: ${kind} charts stack or fill from one baseline, so every series shares the left axis.` });
+        logIssues.push({ level: "warning", ...localizedIssue(`A second y axis needs lines: ${kind} charts stack or fill from one baseline, so every series shares the left axis.`, "Le second axe vertical nécessite des courbes. Toutes les séries partagent l’axe de gauche.", "Eine zweite Y-Achse erfordert Linien. Alle Reihen verwenden die linke Achse.") });
     if (yScale === "log" && kind !== "line")
-        logIssues.push({ level: "warning", message: `A log scale needs lines: ${kind} charts are read from zero, so this one keeps a linear axis.` });
+        logIssues.push({ level: "warning", ...localizedIssue(`A log scale needs lines: ${kind} charts are read from zero, so this one keeps a linear axis.`, "L’échelle logarithmique nécessite des courbes. Ce graphique part de zéro et conserve une échelle linéaire.", "Eine logarithmische Skala erfordert Linien. Das Diagramm beginnt bei null und bleibt linear.") });
     if (log) {
         let bad = 0;
         for (const s of series)
@@ -233,7 +233,7 @@ export function SeriesChart(props) {
         if (bad)
             logIssues.push({
                 level: "warning",
-                message: `${plural(bad, "value")} of zero or below can't sit on a log scale: ${bad === 1 ? "it's" : "they're"} left as gaps.`,
+                ...localizedIssue(`${plural(bad, "value")} of zero or below can't sit on a log scale: ${bad === 1 ? "it's" : "they're"} left as gaps.`, `Valeurs nulles ou négatives sur l’échelle logarithmique : ${bad}. Elles sont affichées comme des trous dans la courbe.`, `Nullwerte oder negative Werte auf der Log-Skala: ${bad}. Sie erscheinen als Lücken.`),
             });
     }
     const { bySeries: bounds, issues: rangeIssues } = useMemo(() => preparePointRanges(allRows, series, kind === "line" ? pointRanges : undefined, log), [allRows, series, kind, pointRanges, log]);
@@ -292,7 +292,7 @@ export function SeriesChart(props) {
     };
     const outside = countOutside(allValues, leftDomain) + (dual ? countOutside(rightValues, rightPlotDomain) : 0);
     if (outside)
-        logIssues.push({ level: "warning", message: `${plural(outside, "value")} outside the fixed y axis ${outside === 1 ? "is" : "are"} clipped.` });
+        logIssues.push({ level: "warning", ...localizedIssue(`${plural(outside, "value")} outside the fixed y axis ${outside === 1 ? "is" : "are"} clipped.`, `Valeurs tronquées hors de l’axe vertical fixe : ${outside}.`, `Werte außerhalb der festen Y-Achse wurden abgeschnitten. Anzahl: ${outside}.`) });
     for (const r of references) {
         allValues.push(r.value);
         if (r.to !== undefined)
@@ -344,10 +344,10 @@ export function SeriesChart(props) {
         : [];
     const windowNote = liveSize ? [{
             level: "note",
-            message: win.zoomed ? "The live window is paused. Choose Latest data to resume."
-                : `Live window shows up to ${liveSize} latest rows.`,
+            ...localizedIssue(win.zoomed ? "The live window is paused. Choose Latest data to resume."
+                : `Live window shows up to ${liveSize} latest rows.`, win.zoomed ? "La fenêtre en direct est en pause. Choisissez les dernières données pour reprendre." : "Fenêtre en direct : jusqu’aux " + liveSize + " dernières lignes.", win.zoomed ? "Das Live-Fenster ist pausiert. Wählen Sie die neuesten Daten, um fortzufahren." : "Live-Fenster: bis zu " + liveSize + " aktuelle Zeilen."),
         }] : [];
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: logIssues.length || rangeIssues.length || windowNote.length ? [...shownIssues, ...logIssues, ...rangeIssues, ...windowNote] : shownIssues, table: tableData, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: (toggleable ?? series.length > 1) ? toggle.toggle : undefined, onLegendHover: toggle.setFocus, children: ({ width }) => (_jsx(SeriesPlot, { width: width, height: height, n: n, times: times, rows: rows, x: x, grain: grain, tickGrain: props.grain, series: series, visible: visible, cols: cols, bounds: bounds, stack: stack, kind: kind, colors: colors, curve: curve, yFormat: yFormat, format: format, allValues: allValues, zero: zero || kind !== "line", log: log, right: dual
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: logIssues.length || rangeIssues.length || windowNote.length ? [...shownIssues, ...logIssues, ...rangeIssues, ...windowNote] : shownIssues, table: tableData, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: (toggleable ?? series.length > 1) ? toggle.toggle : undefined, onLegendHover: toggle.setFocus, children: ({ width }) => (_jsx(SeriesPlot, { width: width, height: height, n: n, times: times, rows: rows, x: x, grain: grain, tickGrain: props.grain, series: series, visible: visible, cols: cols, bounds: bounds, stack: stack, kind: kind, colors: colors, curve: curve, yFormat: yFormat, format: format, allValues: allValues, zero: zero || kind !== "line", log: log, right: dual
                 ? {
                     keys: rightKeys,
                     values: rightValues,
@@ -577,7 +577,7 @@ function SeriesPlot(p) {
                             onMove(e); } : onMove, onPointerDown: zoom.enabled ? (e) => { if (!zoom.pointerDown(e))
                             onMove(e); } : onMove, onPointerUp: zoom.enabled ? (e) => { zoom.finish(e); if (zoom.selection)
                             setActive(null); } : undefined, onPointerCancel: zoom.enabled ? (e) => zoom.finish(e, true) : undefined, onPointerLeave: (e) => { if ((!p.plotZoom && !p.pointLabels) || e.pointerType !== "touch")
-                            setActive(null); } })] }), tip, p.showLabelNotes && !!values?.omitted && (_jsx("div", { className: "clui-foot", children: _jsxs("span", { className: "clui-note", "data-level": "note", children: [L.note, ": ", plural(values.omitted, "point label"), " ", agree(values.omitted, "are"), " hidden to avoid overlap."] }) })), p.plotZoom && !p.brush && p.plotZoom.zoomed && (_jsx("div", { className: "clui-brush-row", children: _jsx("button", { type: "button", className: "clui-tool clui-brush-reset", onClick: () => p.plotZoom.onChange(null), children: p.live ? L.latestData : L.resetZoom }) })), p.brush && (_jsxs("div", { className: "clui-brush-row", children: [_jsx(Brush, { n: p.brush.values.length, times: p.brush.times, values: p.brush.values, left: left, right: right, range: p.brush.range, onChange: p.brush.onChange, xLabel: p.brush.xLabel }), p.brush.presets.length > 0 ? (_jsx("div", { className: "clui-ranges", role: "group", "aria-label": L.zoomTo, children: p.brush.presets.map((pr) => {
+                            setActive(null); } })] }), tip, p.showLabelNotes && !!values?.omitted && (_jsx("div", { className: "clui-foot", children: _jsxs("span", { className: "clui-note", "data-level": "note", children: [issuePrefix("note", L.note, locale), ": ", issueMessage(localizedIssue(`${plural(values.omitted, "point label")} ${agree(values.omitted, "are")} hidden to avoid overlap.`, `Étiquettes masquées pour éviter les chevauchements : ${values.omitted}.`, `Beschriftungen wegen Überlappung ausgeblendet: ${values.omitted}.`), locale)] }) })), p.plotZoom && !p.brush && p.plotZoom.zoomed && (_jsx("div", { className: "clui-brush-row", children: _jsx("button", { type: "button", className: "clui-tool clui-brush-reset", onClick: () => p.plotZoom.onChange(null), children: p.live ? L.latestData : L.resetZoom }) })), p.brush && (_jsxs("div", { className: "clui-brush-row", children: [_jsx(Brush, { n: p.brush.values.length, times: p.brush.times, values: p.brush.values, left: left, right: right, range: p.brush.range, onChange: p.brush.onChange, xLabel: p.brush.xLabel }), p.brush.presets.length > 0 ? (_jsx("div", { className: "clui-ranges", role: "group", "aria-label": L.zoomTo, children: p.brush.presets.map((pr) => {
                             const [a, b] = p.brush.range;
                             const on = pr.range[0] === a && pr.range[1] === b;
                             return (_jsx("button", { type: "button", className: "clui-tool", "aria-pressed": on, onClick: () => p.brush.onChange(pr.range[0] === 0 ? null : pr.range), children: pr.label }, pr.label));

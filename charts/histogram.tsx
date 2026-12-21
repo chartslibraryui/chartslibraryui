@@ -4,7 +4,7 @@
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { XLabels, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { quantile, readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, quantile, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps } from "./core/frame";
@@ -14,6 +14,8 @@ import { useWords } from "./core/words";
 import { plural, agree } from "./core/text";
 
 export interface HistogramProps<T extends object = Row> extends FrameProps {
+  /** Reports the bin index. A bin groups observations and has no single row. */
+  onSelect?: FrameProps["onSelect"];
   /** Raw observations: numbers, or rows (any object type) with a `value` key. */
   data: (number | null)[] | T[];
   /** Key of the value when `data` is rows. */
@@ -101,9 +103,17 @@ export function Histogram({ data, value, bins: binCount, binWidth, format: forma
       else values.push(r.value!);
     }
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers.` });
-    if (missing) issues.push({ level: "note", message: `${plural(missing, "missing value")} ${agree(missing, "are")} not counted.` });
+    if (missing) issues.push({ level: "note", ...localizedIssue(
+      `${plural(missing, "missing value")} ${agree(missing, "are")} not counted.`,
+      `Valeurs manquantes exclues : ${missing}.`,
+      `Fehlende Werte ausgeschlossen: ${missing}.`,
+    ) });
     if (!values.length && !invalid) issues.push({ level: "error", message: "No values to bin." });
-    else if (values.length < 20) issues.push({ level: "warning", message: `Only ${values.length} observations; a histogram's shape is unreliable this small.` });
+    else if (values.length < 20) issues.push({ level: "warning", ...localizedIssue(
+      `Only ${values.length} observations; a histogram's shape is unreliable this small.`,
+      `L’histogramme repose sur seulement ${values.length} observations. Sa forme est peu fiable.`,
+      `Das Histogramm enthält nur ${values.length} Beobachtungen. Seine Form ist wenig verlässlich.`,
+    ) });
     return { values, issues };
   }, [data, value]);
 
@@ -133,7 +143,7 @@ export function Histogram({ data, value, bins: binCount, binWidth, format: forma
   )} (${peak.count}).${mark !== null ? ` ${marker} ${formatValue(mark, format)}.` : ""}`;
 
   return (
-    <ChartFrame {...frame} height={height} issues={binError ? [...issues, binError] : issues} table={table} summary={summary}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={binError ? [...issues, binError] : issues} table={table} summary={summary}>
       {({ width }) => <HistPlot width={width} height={height} bins={bins} format={format} mark={mark} markLabel={marker} countLabel={countLabel} />}
     </ChartFrame>
   );

@@ -1,5 +1,6 @@
 import { type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { type Issue, type Row } from "./data.js";
+import type { FormatInput } from "./format.js";
 import { type ChartWords, type ChartSelectEvent } from "./words.js";
 export { ChartWordsProvider, DEFAULT_WORDS, useWords, type ChartWords, type ChartSelectEvent } from "./words.js";
 export declare function useWidth<T extends HTMLElement>(fixed?: number, fallback?: number): readonly [import("react").RefObject<T | null>, number];
@@ -66,7 +67,7 @@ export declare function localPoint(e: PointerEvent<Element>): {
 };
 export declare function useActiveIndex(count: number, opts?: {
     columns?: number;
-    describe?: (i: number) => Omit<ChartSelectEvent, "index"> & {
+    describe?: (i: number) => Omit<ChartSelectEvent<object>, "index"> & {
         index?: number;
     };
     announce?: (i: number) => string;
@@ -139,6 +140,7 @@ export interface Crumb {
     onClick?: () => void;
 }
 export interface ChartFrameProps extends FrameProps {
+    issueFormat?: FormatInput;
     legend?: LegendItem[];
     legendHidden?: Set<string>;
     onLegendToggle?: (key: string) => void;

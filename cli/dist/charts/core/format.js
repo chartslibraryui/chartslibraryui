@@ -306,7 +306,27 @@ export function localeOf(input) {
     return typeof input === "object" && input ? input.locale : undefined;
 }
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dateFormats = new Map();
+export function datePart(ms, part, locale) {
+    const date = new Date(ms);
+    if (!Number.isFinite(date.getTime()))
+        return "–";
+    if (locale && !/^en\b/i.test(locale)) {
+        try {
+            const key = locale + "|" + part;
+            let formatter = dateFormats.get(key);
+            if (!formatter) {
+                formatter = new Intl.DateTimeFormat(locale, { [part]: "short", timeZone: "UTC" });
+                dateFormats.set(key, formatter);
+            }
+            return formatter.format(date);
+        }
+        catch {
+        }
+    }
+    return part === "month" ? MONTHS[date.getUTCMonth()] : WEEKDAYS[date.getUTCDay()];
+}
 function localDate(d, locale, grain, style) {
     const key = `${locale}|${grain}|${style}`;
     let f = dateFormats.get(key);

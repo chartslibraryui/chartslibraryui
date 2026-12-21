@@ -1,0 +1,327 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="280" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-2:#5e5e5e;--clui-grid:#ececec;--clui-axis:#c2c2c2;--clui-s1:#257de0;--clui-s2:#e0600f;--clui-s3:#009b7d;--clui-s4:#c08400;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+.clui-label{font-size:11px;fill:var(--clui-ink);font-variant-numeric:tabular-nums}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="280" role="group" aria-roledescription="chart" aria-label="Chart. Use arrow keys to read values." tabindex="0">
+<g class="clui-axis" aria-hidden="true">
+<g>
+<line x1="40" x2="712" y1="256.5" y2="256.5" style="stroke:var(--clui-axis)" shape-rendering="crispEdges">
+</line>
+<text x="32" y="256.5" dy="0.32em" text-anchor="end" class="clui-tick">$0</text>
+</g>
+<g>
+<line x1="40" x2="712" y1="226.5" y2="226.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="32" y="226.5" dy="0.32em" text-anchor="end" class="clui-tick">$50K</text>
+</g>
+<g>
+<line x1="40" x2="712" y1="196.5" y2="196.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="32" y="196.5" dy="0.32em" text-anchor="end" class="clui-tick">$100K</text>
+</g>
+<g>
+<line x1="40" x2="712" y1="166.5" y2="166.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="32" y="166.5" dy="0.32em" text-anchor="end" class="clui-tick">$150K</text>
+</g>
+<g>
+<line x1="40" x2="712" y1="136.5" y2="136.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="32" y="136.5" dy="0.32em" text-anchor="end" class="clui-tick">$200K</text>
+</g>
+<g>
+<line x1="40" x2="712" y1="106.5" y2="106.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="32" y="106.5" dy="0.32em" text-anchor="end" class="clui-tick">$250K</text>
+</g>
+<g>
+<line x1="40" x2="712" y1="76.5" y2="76.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="32" y="76.5" dy="0.32em" text-anchor="end" class="clui-tick">$300K</text>
+</g>
+<g>
+<line x1="40" x2="712" y1="46.5" y2="46.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="32" y="46.5" dy="0.32em" text-anchor="end" class="clui-tick">$350K</text>
+</g>
+<g>
+<line x1="40" x2="712" y1="16.5" y2="16.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="32" y="16.5" dy="0.32em" text-anchor="end" class="clui-tick">$400K</text>
+</g>
+</g>
+<g class="clui-axis" aria-hidden="true">
+<g>
+<text x="68" y="273" text-anchor="middle" class="clui-tick">Jan ’25</text>
+</g>
+<g>
+<text x="124" y="273" text-anchor="middle" class="clui-tick">Feb ’25</text>
+</g>
+<g>
+<text x="180" y="273" text-anchor="middle" class="clui-tick">Mar ’25</text>
+</g>
+<g>
+<text x="236" y="273" text-anchor="middle" class="clui-tick">Apr ’25</text>
+</g>
+<g>
+<text x="292" y="273" text-anchor="middle" class="clui-tick">May ’25</text>
+</g>
+<g>
+<text x="348" y="273" text-anchor="middle" class="clui-tick">Jun ’25</text>
+</g>
+<g>
+<text x="404" y="273" text-anchor="middle" class="clui-tick">Jul ’25</text>
+</g>
+<g>
+<text x="460" y="273" text-anchor="middle" class="clui-tick">Aug ’25</text>
+</g>
+<g>
+<text x="516" y="273" text-anchor="middle" class="clui-tick">Sep ’25</text>
+</g>
+<g>
+<text x="572" y="273" text-anchor="middle" class="clui-tick">Oct ’25</text>
+</g>
+<g>
+<text x="628" y="273" text-anchor="middle" class="clui-tick">Nov ’25</text>
+</g>
+<g>
+<text x="684" y="273" text-anchor="middle" class="clui-tick">Dec ’25</text>
+</g>
+</g>
+<g>
+<g>
+<path d="M56,133.78040000000001h24v122.21959999999999h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M56,101.1764h24v30.604000000000013h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M56,82.9556h24v16.220799999999997h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M56,81V71.8A4,4 0 0 1 60,67.8H76A4,4 0 0 1 80,71.8V81Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="68" y="62.792" text-anchor="middle" class="clui-label">$314K</text>
+</g>
+<g>
+<g>
+<path d="M112,132.974h24v123.02600000000001h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M112,97.82060000000001h24v33.153399999999976h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M112,79.58599999999998h24v16.23460000000003h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M112,77.6V68.8A4,4 0 0 1 116,64.8H132A4,4 0 0 1 136,68.8V77.6Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="124" y="59.775800000000004" text-anchor="middle" class="clui-label">$319K</text>
+</g>
+<g>
+<g>
+<path d="M168,129.93560000000002h24v126.06439999999998h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M168,95.8442h24v32.09140000000002h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M168,68.86099999999999h24v24.98320000000001h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M168,66.9V57.1A4,4 0 0 1 172,53.1H188A4,4 0 0 1 192,57.1V66.9Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="180" y="48.06200000000001" text-anchor="middle" class="clui-label">$338K</text>
+</g>
+<g>
+<g>
+<path d="M224,129.8732h24v126.1268h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M224,93.8648h24v34.008399999999995h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M224,76.2176h24v15.647199999999998h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M224,74.2V65.4A4,4 0 0 1 228,61.4H244A4,4 0 0 1 248,65.4V74.2Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="236" y="56.44639999999998" text-anchor="middle" class="clui-label">$324K</text>
+</g>
+<g>
+<g>
+<path d="M280,129.44420000000002h24v126.55579999999998h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M280,94.0652h24v33.37900000000002h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M280,74.85559999999998h24v17.209600000000023h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M280,72.9V64.5A4,4 0 0 1 284,60.5H300A4,4 0 0 1 304,64.5V72.9Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="292" y="55.4606" text-anchor="middle" class="clui-label">$326K</text>
+</g>
+<g>
+<g>
+<path d="M336,128.59040000000002h24v127.40959999999998h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M336,90.7544h24v35.83600000000001h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M336,64.42339999999999h24v24.331000000000017h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M336,62.4V54.4A4,4 0 0 1 340,50.4H356A4,4 0 0 1 360,54.4V62.4Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="348" y="45.374000000000024" text-anchor="middle" class="clui-label">$343K</text>
+</g>
+<g>
+<g>
+<path d="M392,126.7502h24v129.2498h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M392,91.3868h24v33.36340000000001h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M392,72.50779999999997h24v16.87900000000002h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M392,70.5V62.2A4,4 0 0 1 396,58.2H412A4,4 0 0 1 416,62.2V70.5Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="404" y="53.1602" text-anchor="middle" class="clui-label">$330K</text>
+</g>
+<g>
+<g>
+<path d="M448,124.82659999999998h24v131.17340000000002h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M448,87.1832h24v35.643399999999986h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M448,67.82h24v17.363200000000006h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M448,65.8V54.9A4,4 0 0 1 452,50.9H468A4,4 0 0 1 472,54.9V65.8Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="460" y="45.93440000000001" text-anchor="middle" class="clui-label">$342K</text>
+</g>
+<g>
+<g>
+<path d="M504,122.31800000000001h24v133.682h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M504,83.72900000000001h24v36.589h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M504,57.97399999999999h24v23.755000000000024h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M504,56V45.3A4,4 0 0 1 508,41.3H524A4,4 0 0 1 528,45.3V56Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="516" y="36.25040000000001" text-anchor="middle" class="clui-label">$358K</text>
+</g>
+<g>
+<g>
+<path d="M560,122.0276h24v133.9724h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M560,80.85379999999998h24v39.17380000000003h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M560,60.83360000000002h24v18.02019999999996h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M560,58.8V49.6A4,4 0 0 1 564,45.6H580A4,4 0 0 1 584,49.6V58.8Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="572" y="40.613" text-anchor="middle" class="clui-label">$351K</text>
+</g>
+<g>
+<g>
+<path d="M616,122.072h24v133.928h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M616,81.30199999999999h24v38.77000000000001h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M616,61.59440000000001h24v17.707599999999985h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M616,59.6V51.2A4,4 0 0 1 620,47.2H636A4,4 0 0 1 640,51.2V59.6Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="628" y="42.244399999999985" text-anchor="middle" class="clui-label">$348K</text>
+</g>
+<g>
+<g>
+<path d="M672,119.87720000000002h24v136.12279999999998h-24Z" style="fill:var(--clui-s1)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M672,78.79820000000001h24v39.07900000000001h-24Z" style="fill:var(--clui-s2)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M672,50.054h24v26.744200000000006h-24Z" style="fill:var(--clui-s3)" class="clui-mark">
+</path>
+</g>
+<g>
+<path d="M672,48.1V38.7A4,4 0 0 1 676,34.7H692A4,4 0 0 1 696,38.7V48.1Z" style="fill:var(--clui-s4)" class="clui-mark">
+</path>
+</g>
+<text x="684" y="29.682800000000015" text-anchor="middle" class="clui-label">$369K</text>
+</g>
+<line x1="40" x2="712" y1="256.5" y2="256.5" style="stroke:var(--clui-axis)">
+</line>
+<rect x="40" y="0" width="672" height="256" fill="transparent">
+</rect>
+</svg>
+</svg>

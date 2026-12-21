@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="280" data-mode="light">
+<style>
+:root{--clui-surface:#ffffff;--clui-ink:#191919;--clui-ink-2:#5e5e5e;--clui-grid:#ececec;--clui-axis:#c2c2c2;--clui-s1:#257de0;font-family:system-ui;color:var(--clui-ink);background:var(--clui-surface)}
+.clui-tick{font-size:11px;fill:var(--clui-ink-2);font-variant-numeric:tabular-nums}
+.clui-mark{transition:opacity 120ms ease}
+</style>
+<svg y="0" width="720" height="280" role="group" aria-roledescription="chart" aria-label="Chart. Use arrow keys to read values." tabindex="0">
+<g class="clui-axis" aria-hidden="true">
+<g>
+<line x1="27" x2="710" y1="256.5" y2="256.5" style="stroke:var(--clui-axis)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="256.5" dy="0.32em" text-anchor="end" class="clui-tick">$0</text>
+</g>
+<g>
+<line x1="27" x2="710" y1="194.5" y2="194.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="194.5" dy="0.32em" text-anchor="end" class="clui-tick">$5</text>
+</g>
+<g>
+<line x1="27" x2="710" y1="132.5" y2="132.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="132.5" dy="0.32em" text-anchor="end" class="clui-tick">$10</text>
+</g>
+<g>
+<line x1="27" x2="710" y1="70.5" y2="70.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="70.5" dy="0.32em" text-anchor="end" class="clui-tick">$15</text>
+</g>
+<g>
+<line x1="27" x2="710" y1="8.5" y2="8.5" style="stroke:var(--clui-grid)" shape-rendering="crispEdges">
+</line>
+<text x="19" y="8.5" dy="0.32em" text-anchor="end" class="clui-tick">$20</text>
+</g>
+</g>
+<g class="clui-axis" aria-hidden="true">
+<g>
+<line x1="31" x2="31" y1="256" y2="260" style="stroke:var(--clui-axis)">
+</line>
+<text x="27" y="273" text-anchor="start" class="clui-tick">Jan ’23</text>
+</g>
+<g>
+<line x1="120.24397370343316" x2="120.24397370343316" y1="256" y2="260" style="stroke:var(--clui-axis)">
+</line>
+<text x="120.24397370343316" y="273" text-anchor="middle" class="clui-tick">Jul ’23</text>
+</g>
+<g>
+<line x1="210.9671292914536" x2="210.9671292914536" y1="256" y2="260" style="stroke:var(--clui-axis)">
+</line>
+<text x="210.9671292914536" y="273" text-anchor="middle" class="clui-tick">Jan ’24</text>
+</g>
+<g>
+<line x1="300.70416362308254" x2="300.70416362308254" y1="256" y2="260" style="stroke:var(--clui-axis)">
+</line>
+<text x="300.70416362308254" y="273" text-anchor="middle" class="clui-tick">Jul ’24</text>
+</g>
+<g>
+<line x1="391.427319211103" x2="391.427319211103" y1="256" y2="260" style="stroke:var(--clui-axis)">
+</line>
+<text x="391.427319211103" y="273" text-anchor="middle" class="clui-tick">Jan ’25</text>
+</g>
+<g>
+<line x1="480.67129291453614" x2="480.67129291453614" y1="256" y2="260" style="stroke:var(--clui-axis)">
+</line>
+<text x="480.67129291453614" y="273" text-anchor="middle" class="clui-tick">Jul ’25</text>
+</g>
+<g>
+<line x1="571.3944485025565" x2="571.3944485025565" y1="256" y2="260" style="stroke:var(--clui-axis)">
+</line>
+<text x="571.3944485025565" y="273" text-anchor="middle" class="clui-tick">Jan ’26</text>
+</g>
+<g>
+<line x1="660.6384222059897" x2="660.6384222059897" y1="256" y2="260" style="stroke:var(--clui-axis)">
+</line>
+<text x="660.6384222059897" y="273" text-anchor="middle" class="clui-tick">Jul ’26</text>
+</g>
+</g>
+<g class="clui-mark">
+<path d="M31,107.2H150.8V82.4H255.8V82.4H368.3V57.6H465.9V32.8H586.7V20.4H706V20.4" style="stroke:var(--clui-s1)" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">
+</path>
+</g>
+<rect x="27" y="0" width="693" height="256" fill="transparent">
+</rect>
+</svg>
+</svg>

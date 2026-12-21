@@ -3,7 +3,7 @@
 
 import { useMemo, type ReactElement } from "react";
 import { color as tokens } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatShare, formatValue, type FormatInput } from "./core/format";
 import { useFormat, useLocale } from "./core/provider";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
@@ -13,6 +13,8 @@ import { textWidth, truncate, plural, agree } from "./core/text";
 import { useWords } from "./core/words";
 
 export interface SunburstChartProps<T extends object = Row> extends FrameProps<T> {
+  /** Reports the original row for a segment that represents one input row. An aggregated segment has no row. */
+  onSelect?: FrameProps<T>["onSelect"];
   /** Rows to draw, one object per row (the outermost level). See the Data section for the shape. */
   data: T[];
   /** Keys of the hierarchy levels, from the centre outwards, e.g. ["department", "team"]. Up to 3 levels. */
@@ -72,7 +74,11 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
     const lv = (levels ?? []).slice(0, 3);
     if (!Array.isArray(data) || !data.length) return { nodes: [] as Node[], total: 0, depth: 0, issues: [{ level: "error", message: "No data to display." }] as Issue[] };
     if (!lv.length) return { nodes: [] as Node[], total: 0, depth: 0, issues: [{ level: "error", message: "Pass at least one key in `levels`." }] as Issue[] };
-    if ((levels ?? []).length > 3) issues.push({ level: "note", message: "Only the first 3 levels are drawn." });
+    if ((levels ?? []).length > 3) issues.push({ level: "note", ...localizedIssue(
+      "Only the first 3 levels are drawn.",
+      "Seuls les trois premiers niveaux sont tracés.",
+      "Nur die ersten drei Ebenen werden dargestellt.",
+    ) });
     const root: Tree = { name: "", value: 0, order: 0, children: new Map() };
     let invalid = 0;
     let missing = 0;
@@ -107,8 +113,16 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
       }
     }
     if (invalid) issues.push({ level: "error", message: `"${value}" has ${plural(invalid, "non-numeric value")}. Convert to numbers before charting.` });
-    if (missing) issues.push({ level: "note", message: `${plural(missing, "row")} without a value ${agree(missing, "are")} not drawn.` });
-    if (nonPositive) issues.push({ level: "note", message: `${plural(nonPositive, "row")} with zero or negative values ${agree(nonPositive, "are")} not drawn; a sunburst shows parts of a positive total.` });
+    if (missing) issues.push({ level: "note", ...localizedIssue(
+      `${plural(missing, "row")} without a value ${agree(missing, "are")} not drawn.`,
+      `Lignes ignorées faute de valeur : ${missing}.`,
+      `Zeilen ohne Wert wurden ausgelassen. Anzahl: ${missing}.`,
+    ) });
+    if (nonPositive) issues.push({ level: "note", ...localizedIssue(
+      `${plural(nonPositive, "row")} with zero or negative values ${agree(nonPositive, "are")} not drawn; a sunburst shows parts of a positive total.`,
+      `Lignes de valeur nulle ou négative ignorées : ${nonPositive}. Le graphique montre les parts d’un total positif.`,
+      `Zeilen mit Wert null oder negativem Wert wurden ausgelassen. Anzahl: ${nonPositive}. Das Diagramm zeigt Anteile an einer positiven Gesamtsumme.`,
+    ) });
     if (!invalid && root.value <= 0) issues.push({ level: "error", message: "No positive values to display." });
     const nodes: Node[] = [];
     const walk = (t: Tree, depth: number, a0: number, a1: number, parent: number, slot: number, path: string[]) => {
@@ -168,7 +182,7 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
   };
 
   return (
-    <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}
       crumbs={zoomed ? drill.crumbs : undefined} drillBack={zoomed ? drill.back : undefined}
       onSelect={canZoom ? (e) => {
         frame.onSelect?.(e);
@@ -192,7 +206,7 @@ function Rings(p: { width: number; height: number; nodes: Node[]; total: number;
   const { width, height, nodes, total, depth } = p;
   const { active, setActive, selectIndex, keyProps } = useActiveIndex(nodes.length, {
     pointKeys: p.canSelect ? nodes.map((node) => node.path) : undefined,
-    describe: (i) => ({ label: nodes[i]?.path.join(" / "), ...(p.canSelect ? { row: nodes[i]?.row } : {}) }),
+    describe: (i) => ({ label: nodes[i]?.path.join(" / "), row: nodes[i]?.row }),
     canSelect: p.canSelect,
     onEscape: p.back,
   });

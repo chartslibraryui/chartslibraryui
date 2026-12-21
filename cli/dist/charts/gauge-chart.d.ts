@@ -2,6 +2,7 @@ import { type Favorable } from "./core/color.js";
 import { type FormatInput } from "./core/format.js";
 import { type FrameProps } from "./core/frame.js";
 export interface GaugeChartProps extends FrameProps {
+    onSelect?: FrameProps["onSelect"];
     value: number | null;
     min?: number;
     max?: number;

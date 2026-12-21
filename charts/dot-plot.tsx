@@ -4,7 +4,7 @@
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
 import { color as tokens, toneOf, toneColor, type Favorable } from "./core/color";
-import { column, type Issue, type Row } from "./core/data";
+import { localizedIssue, column, type Issue, type Row } from "./core/data";
 import { formatDelta, formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
@@ -67,7 +67,11 @@ export function DotPlot({
     const c1 = column(rows, y);
     const c2 = compare ? column(rows, compare) : null;
     if (c1.invalid || c2?.invalid) issues.push({ level: "error", message: "Some values are not numbers." });
-    if (c1.missing) issues.push({ level: "note", message: `${plural(c1.missing, "item")} ${agree(c1.missing, "have")} no value.` });
+    if (c1.missing) issues.push({ level: "note", ...localizedIssue(
+      `${plural(c1.missing, "item")} ${agree(c1.missing, "have")} no value.`,
+      `Éléments sans valeur : ${c1.missing}.`,
+      `Elemente ohne Wert: ${c1.missing}.`,
+    ) });
     return { rows, issues, cur: c1.values, cmp: c2?.values ?? [] };
   }, [data, y, compare, sort]);
   const n = rows.length;
@@ -94,7 +98,7 @@ export function DotPlot({
   const summary = `Dot plot of ${label ?? y} for ${n} items${compare ? ` compared with ${compareLabel}` : ""}.`;
 
   return (
-    <ChartFrame {...frame} height={height} issues={issues} table={table} summary={summary} legend={legend}>
+    <ChartFrame issueFormat={format} {...frame} height={height} issues={issues} table={table} summary={summary} legend={legend}>
       {({ width }) => (
         <DotInner {...{ width, height, rows, x, cur, cmp, format, favorable, zero, compare: !!compare, labels: labels ?? n <= 15, label: label ?? y, compareLabel }} />
       )}
@@ -120,7 +124,7 @@ function DotInner(p: {
   const L = useWords();
   const { width, height, rows, cur, cmp } = p;
   const n = rows.length;
-  const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: String(names[i]) }) });
+  const { active, setActive, keyProps } = useActiveIndex(n, { describe: (i) => ({ label: String(names[i]), row: rows[i] }) });
   const names = rows.map((r) => String(r?.[p.x] ?? ""));
   const left = Math.min(Math.max(...names.map((s) => textWidth(s, AXIS_FONT)), 20) + 14, width * 0.36);
   const right = width - (p.labels ? 52 : 14);

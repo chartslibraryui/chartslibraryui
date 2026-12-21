@@ -4,7 +4,7 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid, YGrid, axisWidth } from "./core/axis";
 import { color as tokens } from "./core/color";
-import { readNum, type Issue, type Row } from "./core/data";
+import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
 import { formatValue, logTickFormatter, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import {
@@ -157,7 +157,11 @@ export function ScatterChart({
     if (missing)
       issues.push({
         level: "note",
-        message: `${plural(missing, "row")} without both x and y ${agree(missing, "are")} not drawn.`,
+        ...localizedIssue(
+          `${plural(missing, "row")} without both x and y ${agree(missing, "are")} not drawn.`,
+          `Lignes ignorées faute de valeur x ou y : ${missing}.`,
+          `Zeilen ohne x- oder y-Wert wurden ausgelassen. Anzahl: ${missing}.`,
+        ),
       });
     if (!points.length && !invalid)
       issues.push({ level: "error", message: "No complete (x, y) pairs to draw." });
@@ -165,7 +169,11 @@ export function ScatterChart({
     if (groups.length > 3)
       issues.push({
         level: "warning",
-        message: `${groups.length} groups: colours beyond three are hard to tell apart in a scatter. Consider small multiples.`,
+        ...localizedIssue(
+          `${groups.length} groups: colours beyond three are hard to tell apart in a scatter. Consider small multiples.`,
+          `Nombre de groupes : ${groups.length}. Les couleurs sont difficiles à distinguer au-delà de trois. Envisagez des petits multiples.`,
+          `Anzahl der Gruppen: ${groups.length}. Mehr als drei Farben sind schwer zu unterscheiden. Verwenden Sie bei Bedarf kleine Mehrfachdiagramme.`,
+        ),
       });
     return { points, issues, groups };
   }, [data, x, y, size, group, name]);
@@ -187,13 +195,25 @@ export function ScatterChart({
   }, [points, toggle.hidden, fixedX, fixedY, xLog, yLog]);
   const axisIssues: Issue[] = [];
   if ((xDomain && !fixedX) || (yDomain && !fixedY)) axisIssues.push({
-    level: "warning", message: "Use increasing, finite bounds for each axis. Log bounds must be positive.",
+    level: "warning", ...localizedIssue(
+      "Use increasing, finite bounds for each axis. Log bounds must be positive.",
+      "Utilisez des limites finies et croissantes sur chaque axe. Les limites logarithmiques doivent être positives.",
+      "Verwenden Sie endliche, aufsteigende Grenzen auf jeder Achse. Logarithmische Grenzen müssen positiv sein.",
+    ),
   });
   if (logOmitted) axisIssues.push({
-    level: "warning", message: `${plural(logOmitted, "point")} with a nonpositive log coordinate ${agree(logOmitted, "are")} left out of the plot.`,
+    level: "warning", ...localizedIssue(
+      `${plural(logOmitted, "point")} with a nonpositive log coordinate ${agree(logOmitted, "are")} left out of the plot.`,
+      `Points ignorés car une coordonnée logarithmique n’est pas positive : ${logOmitted}.`,
+      `Punkte mit einer nicht positiven Log-Koordinate wurden ausgelassen. Anzahl: ${logOmitted}.`,
+    ),
   });
   if (clipped) axisIssues.push({
-    level: "warning", message: `${plural(clipped, "point")} outside the fixed axes ${clipped === 1 ? "is" : "are"} clipped.`,
+    level: "warning", ...localizedIssue(
+      `${plural(clipped, "point")} outside the fixed axes ${clipped === 1 ? "is" : "are"} clipped.`,
+      `Points tronqués hors des axes fixes : ${clipped}.`,
+      `Punkte außerhalb der festen Achsen wurden abgeschnitten. Anzahl: ${clipped}.`,
+    ),
   });
   let tableRows: Row[] | undefined;
   const table = {
@@ -235,7 +255,7 @@ export function ScatterChart({
   }${axisIssues.length ? " " + axisIssues.map((issue) => issue.message).join(" ") : ""} Use arrow keys to step through points.`;
 
   return (
-    <ChartFrame
+    <ChartFrame issueFormat={yFormat ?? xFormat}
       {...frame}
       height={height}
       issues={axisIssues.length ? [...issues, ...axisIssues] : issues}
@@ -330,7 +350,13 @@ function ScatterPlot(p: {
     [points],
   );
   const keys = useMemo(() => clip ? order.map((i) => points[i].i) : undefined, [clip, order, points]);
-  const { active, setActive, keyProps } = useActiveIndex(points.length, clip ? { pointKeys: keys, describe: (i) => ({ label: points[order[i]]?.n ?? "", row: p.sourceRows[points[order[i]]?.i] }) } : undefined);
+  const { active, setActive, keyProps } = useActiveIndex(points.length, {
+    pointKeys: keys,
+    describe: (i) => {
+      const point = points[order[i]];
+      return { ...(clip ? { label: point.n } : {}), row: p.sourceRows[point.i] };
+    },
+  });
   const activePt = active !== null ? points[order[active]] : null;
 
   const { xRef, yRef, xFormat, yFormat, zero, size, highlight, colorOf, labelPoints } = p;

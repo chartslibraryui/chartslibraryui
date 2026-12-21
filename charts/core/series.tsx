@@ -12,7 +12,7 @@ import { preparePointRanges, rangeTable, rangeTooltip, type PointRanges, type Pr
 import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis";
 import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, usePlotZoom, type BrushRange, type RangePreset } from "./brush";
 import { seriesColors, PALETTE_SIZE } from "./color";
-import { checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames, type Issue, type Row } from "./data";
+import { issueMessage, issuePrefix, localizedIssue, checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames, type Issue, type Row } from "./data";
 import { formatDate, formatValue, labelFormatter, logTickFormatter, tickFormatter, type DateGrain, type FormatInput } from "./format";
 import {
   ChartFrame,
@@ -411,16 +411,28 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
   const fmtOf = (key: string) => (rightKeys.has(key) ? rightFormat : format);
   const logIssues: Issue[] = [];
   if (wantsRight && kind !== "line")
-    logIssues.push({ level: "warning", message: `A second y axis needs lines: ${kind} charts stack or fill from one baseline, so every series shares the left axis.` });
+    logIssues.push({ level: "warning", ...localizedIssue(
+      `A second y axis needs lines: ${kind} charts stack or fill from one baseline, so every series shares the left axis.`,
+      "Le second axe vertical nécessite des courbes. Toutes les séries partagent l’axe de gauche.",
+      "Eine zweite Y-Achse erfordert Linien. Alle Reihen verwenden die linke Achse.",
+    ) });
   if (yScale === "log" && kind !== "line")
-    logIssues.push({ level: "warning", message: `A log scale needs lines: ${kind} charts are read from zero, so this one keeps a linear axis.` });
+    logIssues.push({ level: "warning", ...localizedIssue(
+      `A log scale needs lines: ${kind} charts are read from zero, so this one keeps a linear axis.`,
+      "L’échelle logarithmique nécessite des courbes. Ce graphique part de zéro et conserve une échelle linéaire.",
+      "Eine logarithmische Skala erfordert Linien. Das Diagramm beginnt bei null und bleibt linear.",
+    ) });
   if (log) {
     let bad = 0;
     for (const s of series) for (const v of allCols[s.key] ?? []) if (v !== null && v <= 0) bad++;
     if (bad)
       logIssues.push({
         level: "warning",
-        message: `${plural(bad, "value")} of zero or below can't sit on a log scale: ${bad === 1 ? "it's" : "they're"} left as gaps.`,
+        ...localizedIssue(
+          `${plural(bad, "value")} of zero or below can't sit on a log scale: ${bad === 1 ? "it's" : "they're"} left as gaps.`,
+          `Valeurs nulles ou négatives sur l’échelle logarithmique : ${bad}. Elles sont affichées comme des trous dans la courbe.`,
+          `Nullwerte oder negative Werte auf der Log-Skala: ${bad}. Sie erscheinen als Lücken.`,
+        ),
       });
   }
   const { bySeries: bounds, issues: rangeIssues } = useMemo(
@@ -463,7 +475,11 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
     return values.filter((v) => (!log || v > 0) && ((min !== null && v < min) || (max !== null && v > max))).length;
   };
   const outside = countOutside(allValues, leftDomain) + (dual ? countOutside(rightValues, rightPlotDomain) : 0);
-  if (outside) logIssues.push({ level: "warning", message: `${plural(outside, "value")} outside the fixed y axis ${outside === 1 ? "is" : "are"} clipped.` });
+  if (outside) logIssues.push({ level: "warning", ...localizedIssue(
+    `${plural(outside, "value")} outside the fixed y axis ${outside === 1 ? "is" : "are"} clipped.`,
+    `Valeurs tronquées hors de l’axe vertical fixe : ${outside}.`,
+    `Werte außerhalb der festen Y-Achse wurden abgeschnitten. Anzahl: ${outside}.`,
+  ) });
   for (const r of references) {
     allValues.push(r.value);
     if (r.to !== undefined) allValues.push(r.to);
@@ -523,11 +539,15 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
 
   const windowNote: Issue[] = liveSize ? [{
     level: "note",
-    message: win.zoomed ? "The live window is paused. Choose Latest data to resume."
+    ...localizedIssue(
+      win.zoomed ? "The live window is paused. Choose Latest data to resume."
       : `Live window shows up to ${liveSize} latest rows.`,
+      win.zoomed ? "La fenêtre en direct est en pause. Choisissez les dernières données pour reprendre." : "Fenêtre en direct : jusqu’aux " + liveSize + " dernières lignes.",
+      win.zoomed ? "Das Live-Fenster ist pausiert. Wählen Sie die neuesten Daten, um fortzufahren." : "Live-Fenster: bis zu " + liveSize + " aktuelle Zeilen.",
+    ),
   }] : [];
   return (
-    <ChartFrame
+    <ChartFrame issueFormat={format}
       {...frame}
       height={height}
       issues={logIssues.length || rangeIssues.length || windowNote.length ? [...shownIssues, ...logIssues, ...rangeIssues, ...windowNote] : shownIssues}
@@ -1107,7 +1127,11 @@ function SeriesPlot(p: PlotProps) {
       {tip}
       {p.showLabelNotes && !!values?.omitted && (
         <div className="clui-foot"><span className="clui-note" data-level="note">
-          {L.note}: {plural(values.omitted, "point label")} {agree(values.omitted, "are")} hidden to avoid overlap.
+          {issuePrefix("note", L.note, locale)}: {issueMessage(localizedIssue(
+            `${plural(values.omitted, "point label")} ${agree(values.omitted, "are")} hidden to avoid overlap.`,
+            `Étiquettes masquées pour éviter les chevauchements : ${values.omitted}.`,
+            `Beschriftungen wegen Überlappung ausgeblendet: ${values.omitted}.`,
+          ), locale)}
         </span></div>
       )}
       {p.plotZoom && !p.brush && p.plotZoom.zoomed && (

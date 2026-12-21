@@ -34,7 +34,6 @@ def area_chart(
     end_labels: bool = ...,
     toggleable: bool = ...,
     brush: bool = ...,
-    on_range_change: Any = ...,
     ranges: Any = ...,
     events: Any = ...,
     gradient: bool = ...,
@@ -53,9 +52,7 @@ def area_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def bar_chart(
     data: Any,
@@ -71,7 +68,6 @@ def bar_chart(
     legend: bool = ...,
     source: Any = ...,
     loading: bool = ...,
-    drilldown: Any = ...,
     format: Any = ...,
     highlight: Any = ...,
     forecast_from: str = ...,
@@ -91,9 +87,7 @@ def bar_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
     highlight_by: str = ...,
     label_mode: Any = ...,
     sort: Any = ...,
@@ -131,9 +125,7 @@ def box_plot(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def burndown_chart(
     data: Any,
@@ -164,9 +156,7 @@ def burndown_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def combo_chart(
     data: Any,
@@ -200,9 +190,7 @@ def combo_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def confusion_matrix(
     data: Any,
@@ -230,9 +218,7 @@ def confusion_matrix(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def correlation_matrix(
     data: Any,
@@ -260,9 +246,7 @@ def correlation_matrix(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def diverging_bar_chart(
     data: Any,
@@ -277,7 +261,6 @@ def diverging_bar_chart(
     legend: bool = ...,
     source: Any = ...,
     loading: bool = ...,
-    drilldown: Any = ...,
     format: Any = ...,
     highlight: Any = ...,
     forecast_from: str = ...,
@@ -297,9 +280,7 @@ def diverging_bar_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
     highlight_by: str = ...,
     label_mode: Any = ...,
     sort: Any = ...,
@@ -320,12 +301,11 @@ def donut_chart(
     value: str,
     format: Any = ...,
     max_slices: int | float = ...,
-    center_label: str = ...,
+    center_label: str | None = ...,
     center_caption: str = ...,
     inner_radius: int | float = ...,
     highlight: Any = ...,
     other_label: str = ...,
-    drilldown: Any = ...,
     title: Any = ...,
     description: str = ...,
     subtitle: Any = ...,
@@ -340,9 +320,7 @@ def donut_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def dot_plot(
     data: Any,
@@ -375,9 +353,7 @@ def dot_plot(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def gauge_chart(
     *,
@@ -406,9 +382,7 @@ def gauge_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def grouped_bar_chart(
     data: Any,
@@ -434,7 +408,6 @@ def grouped_bar_chart(
     favorable: Any = ...,
     legend: bool = ...,
     max_bar_size: int | float = ...,
-    drilldown: Any = ...,
     patterns: bool = ...,
     live_window: int | float = ...,
     y_domain: Any = ...,
@@ -452,9 +425,7 @@ def grouped_bar_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def heatmap(
     data: Any,
@@ -488,9 +459,7 @@ def heatmap(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def histogram(
     data: Any,
@@ -519,9 +488,7 @@ def histogram(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def horizontal_bar_chart(
     data: Any,
@@ -537,7 +504,6 @@ def horizontal_bar_chart(
     legend: bool = ...,
     source: Any = ...,
     loading: bool = ...,
-    drilldown: Any = ...,
     format: Any = ...,
     highlight: Any = ...,
     forecast_from: str = ...,
@@ -557,9 +523,7 @@ def horizontal_bar_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
     highlight_by: str = ...,
     label_mode: Any = ...,
     sort: Any = ...,
@@ -579,7 +543,7 @@ def index_chart(
     keep_columns: Any = ...,
     x: str,
     series: Any,
-    base: Any = ...,
+    base: str | int | float = ...,
     legend: bool = ...,
     source: Any = ...,
     loading: bool = ...,
@@ -600,7 +564,6 @@ def index_chart(
     end_labels: bool = ...,
     toggleable: bool = ...,
     brush: bool = ...,
-    on_range_change: Any = ...,
     ranges: Any = ...,
     events: Any = ...,
     gradient: bool = ...,
@@ -619,9 +582,7 @@ def index_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def kpi_row(
     *,
@@ -644,7 +605,7 @@ def kpi_tile(
     value: int | float,
     words: Any = ...,
     format: Any = ...,
-    compare: int | float = ...,
+    compare: int | float | None = ...,
     compare_label: str = ...,
     favorable: Any = ...,
     delta: Any = ...,
@@ -680,9 +641,7 @@ def likert_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def line_chart(
     data: Any,
@@ -713,7 +672,6 @@ def line_chart(
     legend: bool = ...,
     toggleable: bool = ...,
     brush: bool = ...,
-    on_range_change: Any = ...,
     ranges: Any = ...,
     events: Any = ...,
     gradient: bool = ...,
@@ -734,9 +692,7 @@ def line_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
     point_ranges: Any = ...,
 ) -> Chart: ...
 def lollipop_chart(
@@ -767,9 +723,7 @@ def lollipop_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def pie_chart(
     data: Any,
@@ -782,7 +736,6 @@ def pie_chart(
     label: str,
     source: Any = ...,
     loading: bool = ...,
-    drilldown: Any = ...,
     format: Any = ...,
     highlight: Any = ...,
     title: Any = ...,
@@ -797,9 +750,7 @@ def pie_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
     max_slices: int | float = ...,
     other_label: str = ...,
 ) -> Chart: ...
@@ -833,9 +784,7 @@ def population_pyramid(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def radar_chart(
     data: Any,
@@ -862,9 +811,7 @@ def radar_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def radial_bar_chart(
     data: Any,
@@ -892,9 +839,7 @@ def radial_bar_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def scatter_chart(
     data: Any,
@@ -937,9 +882,7 @@ def scatter_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def slope_chart(
     data: Any,
@@ -971,9 +914,7 @@ def slope_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def small_multiples(
     data: Any,
@@ -1006,9 +947,7 @@ def small_multiples(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def sparkline(
     data: Any,
@@ -1055,7 +994,6 @@ def stacked_area_chart(
     end_labels: bool = ...,
     toggleable: bool = ...,
     brush: bool = ...,
-    on_range_change: Any = ...,
     ranges: Any = ...,
     events: Any = ...,
     gradient: bool = ...,
@@ -1074,9 +1012,7 @@ def stacked_area_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def stacked_bar_chart(
     data: Any,
@@ -1093,7 +1029,6 @@ def stacked_bar_chart(
     legend: bool = ...,
     source: Any = ...,
     loading: bool = ...,
-    drilldown: Any = ...,
     format: Any = ...,
     highlight: Any = ...,
     forecast_from: str = ...,
@@ -1113,9 +1048,7 @@ def stacked_bar_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
     highlight_by: str = ...,
     label_mode: Any = ...,
     sort: Any = ...,
@@ -1155,7 +1088,6 @@ def step_line_chart(
     end_labels: bool = ...,
     toggleable: bool = ...,
     brush: bool = ...,
-    on_range_change: Any = ...,
     ranges: Any = ...,
     events: Any = ...,
     gradient: bool = ...,
@@ -1174,9 +1106,7 @@ def step_line_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
     point_ranges: Any = ...,
 ) -> Chart: ...
 def strip_plot(
@@ -1205,9 +1135,7 @@ def strip_plot(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def sunburst_chart(
     data: Any,
@@ -1236,9 +1164,7 @@ def sunburst_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def table_chart(
     data: Any,
@@ -1259,7 +1185,6 @@ def table_chart(
     search: bool = ...,
     page_size: int | float = ...,
     max_height: int | float = ...,
-    on_select: Any = ...,
 ) -> Chart: ...
 def target_bar_chart(
     data: Any,
@@ -1289,9 +1214,7 @@ def target_bar_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def timeline_chart(
     data: Any,
@@ -1320,9 +1243,7 @@ def timeline_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def treemap(
     data: Any,
@@ -1335,7 +1256,6 @@ def treemap(
     value: str,
     group: str = ...,
     format: Any = ...,
-    drilldown: Any = ...,
     title: Any = ...,
     description: str = ...,
     subtitle: Any = ...,
@@ -1350,9 +1270,7 @@ def treemap(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def uptime_chart(
     data: Any,
@@ -1382,9 +1300,7 @@ def uptime_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def violin_plot(
     data: Any,
@@ -1413,9 +1329,7 @@ def violin_plot(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...
 def waffle_chart(
     data: Any,
@@ -1444,7 +1358,5 @@ def waffle_chart(
     style: Any = ...,
     title_as: Any = ...,
     words: Any = ...,
-    on_select: Any = ...,
     sync_id: str = ...,
-    render_tooltip: Any = ...,
 ) -> Chart: ...

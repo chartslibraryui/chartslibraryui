@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { AXIS_FONT } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
-import { readNum } from "./core/data.js";
+import { localizedIssue, readNum } from "./core/data.js";
 import { formatValue } from "./core/format.js";
 import { useFormat } from "./core/provider.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
@@ -41,11 +41,11 @@ export function Heatmap({ data, row, column, value, format: formatIn, scale = "s
         if (invalid)
             issues.push({ level: "error", message: `${plural(invalid, "cell value")} ${agree(invalid, "are")} not numbers.` });
         if (dups)
-            issues.push({ level: "warning", message: `${plural(dups, "duplicate cell")}; the last value is shown. Aggregate first.` });
+            issues.push({ level: "warning", ...localizedIssue(`${plural(dups, "duplicate cell")}; the last value is shown. Aggregate first.`, `Cellules en double : ${dups}. La dernière valeur est affichée. Regroupez les données au préalable si nécessaire.`, `Doppelte Zellen: ${dups}. Der letzte Wert wird angezeigt. Fassen Sie die Daten bei Bedarf vorher zusammen.`) });
         const vals = [...cells.values()].filter((v) => v !== null);
         const missing = rowsL.length * colsL.length - vals.length;
         if (missing > 0)
-            issues.push({ level: "note", message: `${plural(missing, "cell")} ${agree(missing, "have")} no data and ${agree(missing, "are")} hatched.` });
+            issues.push({ level: "note", ...localizedIssue(`${plural(missing, "cell")} ${agree(missing, "have")} no data and ${agree(missing, "are")} hatched.`, `Cellules sans données hachurées : ${missing}.`, `Zellen ohne Daten sind schraffiert. Anzahl: ${missing}.`) });
         let lo = domain?.[0] ?? Math.min(...vals);
         let hi = domain?.[1] ?? Math.max(...vals);
         if (!vals.length) {
@@ -53,7 +53,7 @@ export function Heatmap({ data, row, column, value, format: formatIn, scale = "s
             hi = 1;
         }
         if (domain && vals.some((v) => v < domain[0] || v > domain[1]))
-            issues.push({ level: "note", message: "Some values fall outside the colour range and take the end colour." });
+            issues.push({ level: "note", ...localizedIssue("Some values fall outside the colour range and take the end colour.", "Certaines valeurs sont hors de l’échelle de couleurs et prennent la couleur de son extrémité.", "Einige Werte liegen außerhalb der Farbskala und erhalten die Randfarbe.") });
         return { rowsL, colsL, cells, issues, lo, hi, cellRows };
     }, [data, row, column, value, domain, columnOrder, rowOrder]);
     const { rowsL, colsL, cells, lo, hi } = prep;
@@ -67,13 +67,20 @@ export function Heatmap({ data, row, column, value, format: formatIn, scale = "s
         rows: rowsL.map((r) => ({ __r: r, ...Object.fromEntries(colsL.map((c) => [c, cells.get(`${r}\u0000${c}`) ?? null])) })),
     };
     const summary = `Heatmap of ${rowsL.length} rows by ${colsL.length} columns, values from ${formatValue(lo, format)} to ${formatValue(hi, format)}.`;
-    return (_jsx(ChartFrame, { ...frame, height: height, issues: prep.issues, table: table, summary: summary, children: ({ width }) => (_jsx(HeatGrid, { width: width, height: height, rows: rowsL, cols: colsL, get: (r, c) => cells.get(`${r}\u0000${c}`), getRow: (r, c) => prep.cellRows.get(r + '\u0000' + c), fill: fill, ink: ink, format: format, labels: labels, legend: _jsx(RampLegend, { scale: scale, lo: lo, hi: hi, center: center, format: format }) })) }));
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: prep.issues, table: table, summary: summary, children: ({ width }) => (_jsx(HeatGrid, { width: width, height: height, rows: rowsL, cols: colsL, get: (r, c) => cells.get(`${r}\u0000${c}`), getRow: (r, c) => prep.cellRows.get(r + '\u0000' + c), fill: fill, ink: ink, format: format, labels: labels, legend: _jsx(RampLegend, { scale: scale, lo: lo, hi: hi, center: center, format: format }) })) }));
 }
 export function HeatGrid({ width, height, rows, cols, get, getRow, fill, ink, format: formatIn, labels, legend, rowMeta, rowMetaLabel, colHeader, footerRow }) {
     const format = useFormat(formatIn);
     const L = useWords();
     const n = rows.length * cols.length;
-    const { active, setActive, keyProps } = useActiveIndex(n, { columns: cols.length });
+    const { active, setActive, keyProps } = useActiveIndex(n, {
+        columns: cols.length,
+        describe: (i) => {
+            const rowIndex = Math.floor(i / cols.length);
+            const colIndex = i % cols.length;
+            return { row: getRow?.(rows[rowIndex], cols[colIndex], rowIndex, colIndex) };
+        },
+    });
     const labelW = Math.min(Math.max(...rows.map((r) => textWidth(r, AXIS_FONT)), footerRow ? textWidth(footerRow.label, AXIS_FONT) * 1.08 : 0, 24) + 18, width * 0.28);
     const metaW = rowMeta ? Math.max(44, Math.max(...rows.map((r, i) => textWidth(rowMeta(r, i), AXIS_FONT))) + 14) : 0;
     const left = labelW + metaW;
