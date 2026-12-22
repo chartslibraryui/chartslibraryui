@@ -95,6 +95,7 @@ export function suggestCharts(parsed, catalog) {
     const add = (slug, why, props, prep) => choices.set(slug, { slug, why, props, prep });
     const comparable = measures.filter((column) => (column.fmt === "percent") === (measure.fmt === "percent") && column.currency === measure.currency);
     const series = attribute("series", comparable.slice(0, 4).map(({ name }) => name));
+    const budgetPair = !!actual && !!plan && (actual.fmt === "percent") === (plan.fmt === "percent") && actual.currency === plan.currency;
     const tableColumns = columns.slice(0, 8).map((column) => ({
         key: column.name,
         label: column.name,
@@ -114,7 +115,7 @@ export function suggestCharts(parsed, catalog) {
     }
     if (axis && comparable.length >= 2) {
         const time = axis === date ? ' xType="time"' : "";
-        const compareBudget = actual && plan && comparable.includes(actual) && comparable.includes(plan);
+        const compareBudget = budgetPair && comparable.includes(actual) && comparable.includes(plan);
         const keys = compareBudget ? [actual.name, plan.name] : comparable.slice(0, 4).map(({ name }) => name);
         add("grouped-bar-chart", "Compares " + keys.map(js).join(" and ") + " side by side.", "data={rows} " + attribute("x", axis.name) + time + " " + attribute("series", keys) + " " + format(measure));
     }
@@ -122,7 +123,7 @@ export function suggestCharts(parsed, catalog) {
         const [x, y] = measures;
         add("scatter-chart", "Shows how " + field(x) + " and " + field(y) + " move together.", "data={rows} " + attribute("x", x.name) + " " + attribute("y", y.name));
     }
-    if (axis && actual && plan) {
+    if (axis && budgetPair) {
         const cost = actual.direction === "down" && plan.direction === "down" ? ' favorable="down"' : "";
         add("variance-chart", "Shows actual, plan, and the difference for each " + field(axis) + ".", "data={rows} " + attribute("x", axis.name) + " " + attribute("actual", actual.name) + " " + attribute("plan", plan.name) + cost + " " + format(actual));
     }
@@ -176,7 +177,7 @@ export function suggestCharts(parsed, catalog) {
     }
     const query = choices.has("cohort-heatmap") || choices.has("heatmap") ? "cohort retention heatmap"
         : stage && choices.has("funnel-chart") ? "conversion funnel ordered stages"
-            : actual && plan && axis ? "budget vs actual variance"
+            : budgetPair && axis ? "budget vs actual variance"
                 : date && measure ? "monthly " + measure.name + " trend over time"
                     : group && measure ? "ranking by category " + measure.name
                         : measure ? "distribution spread of " + measure.name

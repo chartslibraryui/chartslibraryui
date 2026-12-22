@@ -1,5 +1,5 @@
 "use client";
-// heatmap.tsx · ChartslibraryUI 1.13.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// heatmap.tsx · ChartslibraryUI 1.13.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactNode, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";

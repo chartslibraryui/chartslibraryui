@@ -1,5 +1,5 @@
 "use client";
-// scatter-chart.tsx · ChartslibraryUI 1.13.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// scatter-chart.tsx · ChartslibraryUI 1.13.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid, YGrid, axisWidth } from "./core/axis";
