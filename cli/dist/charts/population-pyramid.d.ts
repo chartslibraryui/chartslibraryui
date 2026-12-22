@@ -12,6 +12,7 @@ export interface PopulationPyramidProps<T extends object = Row> extends FramePro
     format?: FormatInput;
     share?: boolean;
     order?: "bottom-up" | "top-down";
+    labels?: boolean;
     showValues?: boolean;
 }
 export declare function PopulationPyramid<T extends object = Row>(props: PopulationPyramidProps<T>): ReactElement;

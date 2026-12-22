@@ -13,7 +13,8 @@ import { useWords } from "./core/words.js";
 const DAY = 86_400_000;
 const ROW_H = 24;
 const FONT = 11;
-export function TimelineChart({ data, date, end, label, lane, today, grain, height: hProp, ...frame }) {
+export function TimelineChart({ data, x, date: legacyDate, end, label, lane, today, grain, height: hProp, ...frame }) {
+    const date = x ?? legacyDate ?? "";
     const locale = useLocale();
     const fdate = (ms, g, s) => formatDate(ms, g, s, locale);
     const L = useWords(frame.words);

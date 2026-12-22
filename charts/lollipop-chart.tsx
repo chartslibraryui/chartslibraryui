@@ -28,6 +28,10 @@ export interface LollipopChartProps<T extends object = Row> extends FrameProps<T
   /** Draw a reference line at this value, e.g. a target or the average. */
   reference?: { value: number; label: string };
   /** Print the value at the end of each stem. Default true. */
+  labels?: boolean;
+  /** Older name for `labels`.
+   * @aliasFor labels
+   */
   showValues?: boolean;
 }
 
@@ -38,7 +42,8 @@ type Item = { row: Row; name: string; value: number };
  * values, so the eye goes to the ends, not the ink.
  */
 export function LollipopChart<T extends object = Row>(props: LollipopChartProps<T>): ReactElement;
-export function LollipopChart({ data, label, value, format: formatIn, sort = "desc", highlight, reference, showValues = true, height: hProp, ...frame }: LollipopChartProps) {
+export function LollipopChart({ data, label, value, format: formatIn, sort = "desc", highlight, reference, labels, showValues: legacyShowValues, height: hProp, ...frame }: LollipopChartProps) {
+  const showValues = labels ?? legacyShowValues ?? true;
   const format = useFormat(formatIn);
   const { items, issues } = useMemo(() => {
     const issues: Issue[] = [];

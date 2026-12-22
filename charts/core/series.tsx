@@ -133,6 +133,10 @@ export interface SeriesChartProps<T extends object = Row> {
   /** Enable drag selection, Ctrl+wheel, pinch and +/− on the line or area plot. */
   plotZoom?: boolean;
   /** Show point values where the labels can fit without overlapping. */
+  labels?: boolean;
+  /** Older name for `labels`.
+   * @aliasFor labels
+   */
   pointLabels?: boolean;
 }
 
@@ -218,7 +222,8 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
     toggleable,
     brush,
     plotZoom,
-    pointLabels,
+    labels,
+    pointLabels: legacyPointLabels,
     onRangeChange,
     ranges,
     events = [],
@@ -229,6 +234,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
     height = 280,
     ...frame
   } = props;
+  const pointLabels = labels ?? legacyPointLabels;
 
   const series = useMemo(() => normalizeSeries(seriesInput), [seriesInput]);
   const keys = series.map((s) => s.key);

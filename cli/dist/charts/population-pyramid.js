@@ -11,7 +11,8 @@ import { barPath } from "./core/path.js";
 import { bandScale, linearScale, valueDomain } from "./core/scale.js";
 import { textWidth, truncate, plural, agree } from "./core/text.js";
 import { useWords } from "./core/words.js";
-export function PopulationPyramid({ data, label, left, right, leftLabel, rightLabel, format: formatIn, share = false, order = "bottom-up", showValues, height: hProp, ...frame }) {
+export function PopulationPyramid({ data, label, left, right, leftLabel, rightLabel, format: formatIn, share = false, order = "bottom-up", labels, showValues: legacyShowValues, height: hProp, ...frame }) {
+    const showValues = labels ?? legacyShowValues;
     const format = useFormat(formatIn);
     const locale = useLocale(format);
     const L = useWords(frame.words);

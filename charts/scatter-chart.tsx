@@ -39,6 +39,10 @@ export interface ScatterChartProps<T extends object = Row> extends FrameProps<T>
   /** Number format for the x axis. */
   xFormat?: FormatInput;
   /** Number format for the y axis. */
+  format?: FormatInput;
+  /** Older name for `format`.
+   * @aliasFor format
+   */
   yFormat?: FormatInput;
   /** Number format for the bubble size in the tooltip and table. */
   sizeFormat?: FormatInput;
@@ -98,6 +102,7 @@ export function ScatterChart({
   xLabel,
   yLabel,
   xFormat: xFormatIn,
+  format: formatIn,
   yFormat: yFormatIn,
   sizeFormat: sizeFormatIn,
   labelPoints = [],
@@ -114,7 +119,7 @@ export function ScatterChart({
   ...frame
 }: ScatterChartProps) {
   const xFormat = useFormat(xFormatIn);
-  const yFormat = useFormat(yFormatIn);
+  const yFormat = useFormat(formatIn ?? yFormatIn);
   const sizeFormat = useFormat(sizeFormatIn);
   const { points, issues, groups } = useMemo(() => {
     const issues: Issue[] = [];

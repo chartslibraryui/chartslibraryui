@@ -7,6 +7,10 @@ import { BarsChart, type BarChartBaseProps, type FloatingBarRange } from "./core
 
 export interface BarChartProps<T extends object = Row> extends Omit<BarChartBaseProps<T>, "series"> {
   /** Key of the value. */
+  value?: string;
+  /** Older name for `value`.
+   * @aliasFor value
+   */
   y: string;
   /** Name of the measure (tooltip, table). */
   label?: string;
@@ -28,10 +32,11 @@ export type FloatingBarChartProps<T extends object = Row> = Omit<BarChartProps<T
  * Columns for one measure across categories or periods. Always starts at zero. Use `highlight` to point at the
  * bars that matter and `partialFrom` to mark an incomplete period.
  */
+export function BarChart<T extends object = Row>(props: Omit<BarChartProps<T>, "y"> & { value: string; y?: string }): ReactElement;
 export function BarChart<T extends object = Row>(props: BarChartProps<T>): ReactElement;
 export function BarChart<T extends object = Row>(props: FloatingBarChartProps<T>): ReactElement;
-export function BarChart({ y, floating, label, ...props }: BarChartProps | FloatingBarChartProps) {
-  const key = floating?.high ?? y ?? "";
+export function BarChart({ value, y, floating, label, ...props }: Omit<BarChartProps, "y" | "floating"> & { y?: string; floating?: FloatingBarRange }) {
+  const key = floating?.high ?? value ?? y ?? "";
   return (
     <BarsChart
       layout="single"

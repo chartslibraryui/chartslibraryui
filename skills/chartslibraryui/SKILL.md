@@ -85,6 +85,25 @@ For a time axis, pass ISO date strings with `xType="time"`, or use `Date` object
 - Don't edit installed chart files: updates replace them. Restyle by overriding the CSS variables on `.clui` in your own stylesheet; set locale and currency once with `<ChartsProvider locale currency>` from `core/provider`; put shared defaults in a wrapper component.
 - Bars, lollipops, Gantt and other one-row-per-item charts size their own height: leave `height` out. Use `loading` while data loads.
 
+## Rebuild a chart from a screenshot
+
+1. Describe the chart type, series and axes. Note any targets, forecast or variance. Say when a detail is unclear.
+2. Search by `keywords` in the [chart catalogue](https://chartslibraryui.com/charts.json). Check `useFor` and the props on the chart page. Pick the closest chart and give one reason.
+3. Ask for the user's own data. If it is unavailable, make a small sample with the same fields and label it as sample data. Use new labels and ChartslibraryUI styling. Never copy logos, brand names, titles or numbers from the image.
+4. Install and render the chart using the matching setup above. Show it with a small data set and then with a larger one close to the user's expected size. Check the series, labels, units and any targets or forecast. Report what you checked.
+
+### Power BI variance bar
+
+Read it as actual spending against a target by category, with variance bars on either side of zero. Pick `variance-chart` (Pro) because it shows both the levels and the signed variance. Sample rows: `[{ group: "Support", actual: 42, plan: 50 }, { group: "Hosting", actual: 68, plan: 60 }]`. Pass `x="group"`, `actual="actual"`, `plan="plan"` and `favorable="down"`. Check that Support shows −8 and Hosting +8. With 40 categories, check that long labels stay readable and a missing actual leaves variance blank. Without Pro, use `grouped-bar-chart` for actual and plan side by side.
+
+### Excel line with forecast
+
+Read it as one series over time, with the forecast shown as a dashed line. Pick `line-chart` (free) because it can mark the start of the forecast. Sample rows: `[{ month: "Jan", value: 24 }, { month: "Feb", value: 31 }, { month: "Mar", value: 36 }]`. Pass `x="month"`, `series={["value"]}` and `forecastFrom="Mar"`. Check that March is in the forecast. For a larger test, use 120 distinct monthly dates with `xType="time"` and an ISO date for `forecastFrom`. Check that a `null` in the middle leaves a gap.
+
+### Tableau KPI tile
+
+Read it as one headline number with a prior-period comparison and a short trend. Pick `kpi-tile` (free) because it shows a value and its change in one tile. For a small sample, pass `label="Completed orders"`, `value={82}`, `compare={76}`, `compareLabel="vs prior period"` and `trend={[70, 76, 82]}`. Check that the delta is +6. For a larger test, use 365 daily rows and sum the two most recent seven-day periods into `value` and `compare`. Pass recent values in `trend`, oldest first, and check the totals against the rows.
+
 ## Charts
 
 ### Line chart: `<LineChart />` (free), install `@chartslibraryui/line-chart`

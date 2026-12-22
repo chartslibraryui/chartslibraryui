@@ -10,7 +10,8 @@ import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/fra
 import { bandScale, linearScale, valueDomain } from "./core/scale.js";
 import { textWidth, truncate, plural, agree } from "./core/text.js";
 import { useWords } from "./core/words.js";
-export function LollipopChart({ data, label, value, format: formatIn, sort = "desc", highlight, reference, showValues = true, height: hProp, ...frame }) {
+export function LollipopChart({ data, label, value, format: formatIn, sort = "desc", highlight, reference, labels, showValues: legacyShowValues, height: hProp, ...frame }) {
+    const showValues = labels ?? legacyShowValues ?? true;
     const format = useFormat(formatIn);
     const { items, issues } = useMemo(() => {
         const issues = [];

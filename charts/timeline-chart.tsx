@@ -16,6 +16,10 @@ export interface TimelineChartProps<T extends object = Row> extends FrameProps<T
   /** Rows to draw, one event per row. See the Data section for the shape. */
   data: T[];
   /** Key of the event date (ISO string, Date or ms). For spans, the start. */
+  x?: string;
+  /** Older name for `x`.
+   * @aliasFor x
+   */
   date: string;
   /** Key of an optional end date. Rows with an end are drawn as spans. */
   end?: string;
@@ -45,8 +49,10 @@ const FONT = 11;
  * Events and milestones on one time axis, in lanes, with names placed so they never overlap. Use it for release
  * history, project milestones or incidents. For tasks with durations and dependencies, use a Gantt chart.
  */
+export function TimelineChart<T extends object = Row>(props: Omit<TimelineChartProps<T>, "date"> & { x: string; date?: string }): ReactElement;
 export function TimelineChart<T extends object = Row>(props: TimelineChartProps<T>): ReactElement;
-export function TimelineChart({ data, date, end, label, lane, today, grain, height: hProp, ...frame }: TimelineChartProps) {
+export function TimelineChart({ data, x, date: legacyDate, end, label, lane, today, grain, height: hProp, ...frame }: Omit<TimelineChartProps, "date"> & { date?: string }) {
+  const date = x ?? legacyDate ?? "";
   const locale = useLocale();
   const fdate = (ms: number, g?: DateGrain, s?: "short" | "long") => formatDate(ms, g, s, locale);
   const L = useWords(frame.words);

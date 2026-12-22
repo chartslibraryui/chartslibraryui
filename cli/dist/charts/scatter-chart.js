@@ -12,9 +12,9 @@ import { textWidth, plural, agree } from "./core/text.js";
 const CANVAS_MIN = 5000;
 const CELL = 24;
 const HIT_RADIUS = 40;
-export function ScatterChart({ data, x, y, size, group, name, xLabel, yLabel, xFormat: xFormatIn, yFormat: yFormatIn, sizeFormat: sizeFormatIn, labelPoints = [], xRef, yRef, trend = false, zero = false, highlight, xDomain, yDomain, xScale, yScale, height = 320, ...frame }) {
+export function ScatterChart({ data, x, y, size, group, name, xLabel, yLabel, xFormat: xFormatIn, format: formatIn, yFormat: yFormatIn, sizeFormat: sizeFormatIn, labelPoints = [], xRef, yRef, trend = false, zero = false, highlight, xDomain, yDomain, xScale, yScale, height = 320, ...frame }) {
     const xFormat = useFormat(xFormatIn);
-    const yFormat = useFormat(yFormatIn);
+    const yFormat = useFormat(formatIn ?? yFormatIn);
     const sizeFormat = useFormat(sizeFormatIn);
     const { points, issues, groups } = useMemo(() => {
         const issues = [];

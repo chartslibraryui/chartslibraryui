@@ -1,0 +1,198 @@
+import { rankCharts } from "./chart-search.js";
+import { csvRows, detectDelimiter, inferCsv, parseDate, parseNumber } from "./csv-data.js";
+export const SUGGEST_ROWS = 2_000;
+export function readSuggestionSample(chunks) {
+    const source = chunks[Symbol.iterator]();
+    const prefix = [];
+    let started = false;
+    header: for (let next = source.next(); !next.done; next = source.next()) {
+        const part = prefix.length === 0 ? next.value.replace(/^\uFEFF/, "") : next.value;
+        prefix.push(part);
+        for (const ch of part) {
+            if (ch === "\r" || ch === "\n") {
+                if (started)
+                    break header;
+            }
+            else if (ch.trim())
+                started = true;
+        }
+    }
+    const head = prefix.join("");
+    const firstLine = head.replace(/^(?:[ \t]*[\r\n])+/, "");
+    const delimiter = detectDelimiter(firstLine);
+    function* input() {
+        yield head;
+        for (let next = source.next(); !next.done; next = source.next())
+            yield next.value;
+    }
+    const records = csvRows(input(), delimiter);
+    const headerRow = records.next();
+    if (headerRow.done)
+        throw new Error("The CSV is empty.");
+    const names = headerRow.value.map((name) => name.trim());
+    if (names.some((name) => !name || parseNumber(name) !== null || parseDate(name) !== null) || new Set(names).size !== names.length) {
+        throw new Error("The CSV needs a header row with unique, nonempty column names before the data.");
+    }
+    if (names.length === 1)
+        throw new Error("The CSV needs at least two columns.");
+    const rows = [];
+    for (const row of records) {
+        if (row.length > names.length)
+            throw new Error("A CSV row has more columns than the header.");
+        rows.push(row);
+        if (rows.length === SUGGEST_ROWS)
+            break;
+    }
+    if (rows.length === 0)
+        throw new Error("The CSV has headers but no data rows.");
+    return inferCsv(headerRow.value, rows, delimiter, {
+        truncated: rows.length === SUGGEST_ROWS,
+        numberThreshold: 0.8,
+        preserveHeader: true,
+    });
+}
+const headerWords = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ");
+export function suggestionColumnKind(column) {
+    if (column.isId || /\b(?:id|sku|zip|postal|isbn|ean|code)\b/i.test(headerWords(column.name)))
+        return "id";
+    if (column.kind === "date")
+        return "date";
+    if (column.kind === "number")
+        return column.fmt === "percent" ? "percentage" : "number";
+    return "category";
+}
+const js = (value) => JSON.stringify(value).replace(/[\u2028\u2029]/g, (char) => char === "\u2028" ? "\\u2028" : "\\u2029");
+const attribute = (prop, value) => prop + "={" + js(value) + "}";
+const field = (column) => js(column.name);
+const format = (column) => attribute("format", column.fmt === "currency" && column.currency && column.currency !== "USD"
+    ? { kind: "currency", currency: column.currency }
+    : column.fmt ?? "number");
+export function suggestCharts(parsed, catalog) {
+    const { columns, rows } = parsed;
+    const labels = columns.filter((column) => suggestionColumnKind(column) === "category");
+    const measures = columns.filter((column) => {
+        const kind = suggestionColumnKind(column);
+        return kind === "number" || kind === "percentage";
+    });
+    const date = columns.find((column) => suggestionColumnKind(column) === "date");
+    const group = labels.find((column) => column.distinct > 1) ?? labels[0];
+    const measure = measures[0];
+    const axis = date ?? group;
+    const find = (pool, pattern) => pool.find((column) => pattern.test(headerWords(column.name)));
+    const actual = find(measures, /\bactuals?\b/i);
+    const plan = find(measures, /\b(?:budget|plan|target)\b/i);
+    const stage = find(labels, /\b(?:stage|step|phase)\b/i);
+    const cohort = find(columns, /\bcohort\b/i);
+    const period = find(columns.filter((column) => column !== cohort), /\b(?:age|period|months? since|month index|elapsed|months?)\b/i);
+    const retention = find(measures, /\b(?:retention|retained|rate|percent|pct)\b/i);
+    const periodColumns = new Map();
+    for (const column of measures) {
+        const match = /^(?:m|w|month|week|period)[ _-]*(\d+)$/i.exec(column.name.trim());
+        if (match && Number(match[1]) <= 120)
+            periodColumns.set(Number(match[1]), column);
+    }
+    const choices = new Map();
+    const add = (slug, why, props, prep) => choices.set(slug, { slug, why, props, prep });
+    const comparable = measures.filter((column) => (column.fmt === "percent") === (measure.fmt === "percent") && column.currency === measure.currency);
+    const series = attribute("series", comparable.slice(0, 4).map(({ name }) => name));
+    const tableColumns = columns.slice(0, 8).map((column) => ({
+        key: column.name,
+        label: column.name,
+        ...(measures.includes(column) ? { type: "number", format: column.fmt } : {}),
+    }));
+    add("table-chart", "Shows the original rows with " + (columns.length > 8 ? "the first eight columns." : "their columns together."), "data={rows} " + attribute("columns", tableColumns));
+    if (measure) {
+        add("histogram", "Shows how " + field(measure) + " is spread across the sample.", "data={rows} " + attribute("value", measure.name) + " " + format(measure));
+    }
+    if (date && measure) {
+        const props = "data={rows} " + attribute("x", date.name) + ' xType="time" ' + series + " " + format(measure);
+        add("line-chart", "Shows change over time by " + field(date) + ".", props);
+        add("area-chart", "Shows the level of " + field(measure) + " over time.", props);
+    }
+    if (group && measure) {
+        add("horizontal-bar-chart", "Compares " + field(measure) + " by " + field(group) + ".", "data={rows} " + attribute("x", group.name) + " " + attribute("y", measure.name) + " " + format(measure));
+    }
+    if (axis && comparable.length >= 2) {
+        const time = axis === date ? ' xType="time"' : "";
+        const compareBudget = actual && plan && comparable.includes(actual) && comparable.includes(plan);
+        const keys = compareBudget ? [actual.name, plan.name] : comparable.slice(0, 4).map(({ name }) => name);
+        add("grouped-bar-chart", "Compares " + keys.map(js).join(" and ") + " side by side.", "data={rows} " + attribute("x", axis.name) + time + " " + attribute("series", keys) + " " + format(measure));
+    }
+    if (measures.length >= 2) {
+        const [x, y] = measures;
+        add("scatter-chart", "Shows how " + field(x) + " and " + field(y) + " move together.", "data={rows} " + attribute("x", x.name) + " " + attribute("y", y.name));
+    }
+    if (axis && actual && plan) {
+        const cost = actual.direction === "down" && plan.direction === "down" ? ' favorable="down"' : "";
+        add("variance-chart", "Shows actual, plan, and the difference for each " + field(axis) + ".", "data={rows} " + attribute("x", axis.name) + " " + attribute("actual", actual.name) + " " + attribute("plan", plan.name) + cost + " " + format(actual));
+    }
+    if (stage && measure) {
+        const values = rows.map((row) => row[measure.key]);
+        if (values.every((value) => typeof value === "number" && value >= 0) && values[0] !== 0) {
+            add("funnel-chart", "Shows change between steps in the order of " + field(stage) + ".", "data={rows} " + attribute("stage", stage.name) + " " + attribute("value", measure.name) + " " + format(measure));
+        }
+    }
+    if (cohort && period && retention && cohort !== retention && period !== retention) {
+        add("heatmap", "Compares " + field(retention) + " across cohorts and periods.", "data={rows} " + attribute("row", cohort.name) + " " + attribute("column", period.name) + " " + attribute("value", retention.name) + " " + format(retention));
+        const validPeriods = rows.every((row) => {
+            const value = row[period.key];
+            return value !== null && /^\d+$/.test(String(value)) && Number(value) <= 120;
+        });
+        if (validPeriods) {
+            const prep = [
+                "const groups = new Map();",
+                "for (const row of rows) {",
+                "  const label = String(row[" + field(cohort) + "]);",
+                "  if (!groups.has(label)) groups.set(label, []);",
+                "  groups.get(label)[Number(row[" + field(period) + "])] = row[" + field(retention) + "] ?? null;",
+                "}",
+                "const cohorts = [...groups].map(([cohort, values]) => ({ cohort, values: Array.from(values, v => v ?? null) }));",
+            ].join("\n");
+            add("cohort-heatmap", "Aligns " + field(retention) + " by the number of periods since each cohort started.", "data={cohorts} " + format(retention), prep);
+        }
+    }
+    else if (cohort && periodColumns.size >= 2) {
+        const mapping = Array.from({ length: Math.max(...periodColumns.keys()) + 1 }, (_, i) => periodColumns.get(i)?.name ?? null);
+        const example = periodColumns.values().next().value;
+        const prep = "const periodColumns = " + js(mapping) + ";\n" +
+            "const cohorts = rows.map(row => ({ cohort: String(row[" + field(cohort) + "]), " +
+            "values: periodColumns.map(key => key === null ? null : row[key] ?? null) }));";
+        add("cohort-heatmap", "Puts the period columns in order for each " + field(cohort) + ".", "data={cohorts} " + format(example), prep);
+        add("heatmap", "Shows the same period values in a grid.", 'data={cells} row="cohort" column="period" value="value" ' + format(example), prep + "\nconst cells = cohorts.flatMap(({ cohort, values }) => values.map((value, period) => ({ cohort, period, value })));");
+    }
+    if (choices.size < 3) {
+        const key = group ?? date ?? columns[0];
+        const prep = [
+            "const counts = new Map();",
+            "for (const row of rows) {",
+            "  const label = String(row[" + field(key) + "] ?? 'Missing');",
+            "  counts.set(label, (counts.get(label) ?? 0) + 1);",
+            "}",
+            "const countsByLabel = [...counts].map(([label, count]) => ({ label, count }));",
+        ].join("\n");
+        if (!choices.has("horizontal-bar-chart"))
+            add("horizontal-bar-chart", "Counts rows by " + field(key) + ".", 'data={countsByLabel} x="label" y="count" format="integer"', prep);
+        add("donut-chart", "Shows each " + field(key) + " as a share of the rows.", 'data={countsByLabel} label="label" value="count" format="integer"', prep);
+    }
+    const query = choices.has("cohort-heatmap") || choices.has("heatmap") ? "cohort retention heatmap"
+        : stage && choices.has("funnel-chart") ? "conversion funnel ordered stages"
+            : actual && plan && axis ? "budget vs actual variance"
+                : date && measure ? "monthly " + measure.name + " trend over time"
+                    : group && measure ? "ranking by category " + measure.name
+                        : measure ? "distribution spread of " + measure.name
+                            : "table and breakdown by category";
+    const eligible = catalog.filter((chart) => choices.has(chart.slug));
+    const ranked = rankCharts(eligible, query, eligible.length);
+    const ordered = [...new Set([...ranked, ...eligible])];
+    const selected = ordered.slice(0, 3);
+    if (!selected.some((chart) => chart.tier === "free")) {
+        const free = ordered.find((chart) => chart.tier === "free");
+        if (free)
+            selected[2] = free;
+    }
+    return selected.map((chart) => {
+        const choice = choices.get(chart.slug);
+        const jsx = "<" + chart.component + " " + choice.props + " />";
+        return { chart, why: choice.why, code: choice.prep ? choice.prep + "\n" + jsx : jsx };
+    });
+}

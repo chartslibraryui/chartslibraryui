@@ -58,7 +58,8 @@ export function SeriesChart(props) {
     const fdate = (ms, g, s) => formatDate(ms, g, s, locale);
     const xType = props.xType ??
         (Array.isArray(props.data) && props.data.length > 0 && props.data.every((r) => r?.[props.x] instanceof Date) ? "time" : "category");
-    const { data: incoming, liveWindow, x, series: seriesInput, xType: _xType, format: _format, curve = "linear", highlight, highlightX, forecastFrom, partialFrom, zero = true, yDomain, yScale = "linear", rightFormat: _rightFormat, rightDomain, rightZero, references = [], pointRanges, markers, endLabels, legend, toggleable, brush, plotZoom, pointLabels, onRangeChange, ranges, events = [], gradient, kind, summaryName, extraIssues, height = 280, ...frame } = props;
+    const { data: incoming, liveWindow, x, series: seriesInput, xType: _xType, format: _format, curve = "linear", highlight, highlightX, forecastFrom, partialFrom, zero = true, yDomain, yScale = "linear", rightFormat: _rightFormat, rightDomain, rightZero, references = [], pointRanges, markers, endLabels, legend, toggleable, brush, plotZoom, labels, pointLabels: legacyPointLabels, onRangeChange, ranges, events = [], gradient, kind, summaryName, extraIssues, height = 280, ...frame } = props;
+    const pointLabels = labels ?? legacyPointLabels;
     const series = useMemo(() => normalizeSeries(seriesInput), [seriesInput]);
     const keys = series.map((s) => s.key);
     const toggle = useSeriesToggle(keys);

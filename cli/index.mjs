@@ -3,6 +3,7 @@
 // Usage: chartslibraryui add <chart...> [--dir components/charts] [--from <folder|url>] [--overwrite] [--dry-run]
 //        chartslibraryui list [--from <folder|url>]
 //        chartslibraryui info <chart> [--from <folder|url>]
+//        chartslibraryui suggest <file.csv>                                       (local chart suggestions)
 //        chartslibraryui render <chart> --props props.json --out chart.png|svg|pdf   (needs Playwright, see render.mjs)
 //        chartslibraryui serve [--port 3999]                                         (HTTP render server)
 import fs from "node:fs";
@@ -328,6 +329,7 @@ Usage
   chartslibraryui add <chart...>   Install charts (and core/) into your project
   chartslibraryui list             List available charts
   chartslibraryui info <chart>     Show a chart's files and dependencies
+  chartslibraryui suggest <file.csv>  Suggest charts from a local CSV
   chartslibraryui render <chart>   Save a chart as PNG, SVG or PDF (for emails and reports)
   chartslibraryui serve            Start an HTTP server that renders charts on request
 
@@ -353,6 +355,7 @@ Examples
   npx chartslibraryui add line-chart bar-chart
   npx chartslibraryui add your-pro-chart --from ./chartslibraryui-pro
   CLUI_TOKEN=clui_… npx chartslibraryui add your-pro-chart   (Pro, with your access key)
+  npx chartslibraryui suggest revenue.csv
   npx chartslibraryui render line-chart --props revenue.json --out revenue.png
 `;
 
@@ -365,6 +368,11 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   if (cmd === "add") return add(opts, log);
   if (cmd === "list" || cmd === "ls") return list(opts, log);
   if (cmd === "info") return info(opts, log);
+  if (cmd === "suggest") {
+    if (rest.length !== 1) throw new Error("Usage: chartslibraryui suggest <file.csv>");
+    const { suggestFile } = await import("./suggest.mjs");
+    return suggestFile(rest[0], opts.cwd, log);
+  }
   if (cmd === "render") return renderCmd(opts, log);
   if (cmd === "serve") return serveCmd(opts, log);
   throw new Error(`Unknown command "${cmd}". Run chartslibraryui --help.`);

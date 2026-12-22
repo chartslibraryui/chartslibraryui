@@ -21,6 +21,10 @@ export interface SmallMultiplesProps<T extends object = Row> extends FrameProps<
   /** Key of the x-axis value (category or date) in each row. */
   x: string;
   /** Key of the value in each row. */
+  value?: string;
+  /** Older name for `value`.
+   * @aliasFor value
+   */
   y: string;
   /** Mark used in every panel. Default "line". */
   kind?: "line" | "area" | "bar";
@@ -49,12 +53,14 @@ interface Panel {
  * One small chart per group on a shared scale, instead of a spaghetti chart with ten colours. Readers compare
  * shapes across panels at a glance. Hover any panel to read the same period in every panel.
  */
+export function SmallMultiples<T extends object = Row>(props: Omit<SmallMultiplesProps<T>, "y"> & { value: string; y?: string }): ReactElement;
 export function SmallMultiples<T extends object = Row>(props: SmallMultiplesProps<T>): ReactElement;
 export function SmallMultiples({
   data,
   facet,
   x,
-  y,
+  value,
+  y: legacyY,
   kind = "line",
   format: formatIn,
   sharedScale = true,
@@ -63,7 +69,8 @@ export function SmallMultiples({
   highlight,
   order = "data",
   ...frame
-}: SmallMultiplesProps) {
+}: Omit<SmallMultiplesProps, "y"> & { y?: string }) {
+  const y = value ?? legacyY ?? "";
   const format = useFormat(formatIn);
   const { panels, issues, xsAll } = useMemo(() => {
     const issues: Issue[] = [];

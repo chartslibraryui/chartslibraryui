@@ -18,6 +18,10 @@ export interface DotPlotProps<T extends object = Row> extends FrameProps<T> {
   /** Key of the item label. */
   x: string;
   /** Key of the value. */
+  value?: string;
+  /** Older name for `value`.
+   * @aliasFor value
+   */
   y: string;
   /** Optional comparison key (prior period, plan). Drawn as a hollow dot joined to the current value. */
   compare?: string;
@@ -41,11 +45,13 @@ export interface DotPlotProps<T extends object = Row> extends FrameProps<T> {
  * Many items on one shared scale, optionally against a comparison. Uses less ink than bars and doesn't need a zero
  * baseline, which makes it the honest choice for rates that sit in a narrow band.
  */
+export function DotPlot<T extends object = Row>(props: Omit<DotPlotProps<T>, "y"> & { value: string; y?: string }): ReactElement;
 export function DotPlot<T extends object = Row>(props: DotPlotProps<T>): ReactElement;
 export function DotPlot({
   data,
   x,
-  y,
+  value,
+  y: legacyY,
   compare,
   label,
   compareLabel = "Comparison",
@@ -56,7 +62,8 @@ export function DotPlot({
   labels,
   height: hProp,
   ...frame
-}: DotPlotProps) {
+}: Omit<DotPlotProps, "y"> & { y?: string }) {
+  const y = value ?? legacyY ?? "";
   const format = useFormat(formatIn);
   const L = useWords(frame.words);
   const { rows, issues, cur, cmp } = useMemo(() => {

@@ -7,6 +7,10 @@ import { BarsChart, type BarChartBaseProps, type FloatingBarRange } from "./core
 
 export interface HorizontalBarChartProps<T extends object = Row> extends Omit<BarChartBaseProps<T>, "series"> {
   /** Key of the value in each row (the bar length). */
+  value?: string;
+  /** Older name for `value`.
+   * @aliasFor value
+   */
   y: string;
   /** Name of the value in the legend, tooltip and table. Default: the key. */
   label?: string;
@@ -28,10 +32,11 @@ export type FloatingHorizontalBarChartProps<T extends object = Row> = Omit<Horiz
  * Ranked bars with readable category labels. The default for comparing many items, or items with long names.
  * Height grows with the number of rows unless `height` is set.
  */
+export function HorizontalBarChart<T extends object = Row>(props: Omit<HorizontalBarChartProps<T>, "y"> & { value: string; y?: string }): ReactElement;
 export function HorizontalBarChart<T extends object = Row>(props: HorizontalBarChartProps<T>): ReactElement;
 export function HorizontalBarChart<T extends object = Row>(props: FloatingHorizontalBarChartProps<T>): ReactElement;
-export function HorizontalBarChart({ y, floating, label, sort = "desc", ...props }: HorizontalBarChartProps | FloatingHorizontalBarChartProps) {
-  const key = floating?.high ?? y ?? "";
+export function HorizontalBarChart({ value, y, floating, label, sort = "desc", ...props }: Omit<HorizontalBarChartProps, "y" | "floating"> & { y?: string; floating?: FloatingBarRange }) {
+  const key = floating?.high ?? value ?? y ?? "";
   return (
     <BarsChart
       layout="single"

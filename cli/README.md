@@ -31,6 +31,14 @@ import "chartslibraryui/styles.css";
 You can also import from `chartslibraryui/line-chart`. TypeScript definitions come with the package.
 For programmatic CLI helpers, use `chartslibraryui/cli`.
 
+## Get chart suggestions from a CSV
+
+```bash
+npx chartslibraryui suggest sales.csv
+```
+
+Use a local CSV with a header and at least two columns. The command checks up to 2,000 data rows in files up to 50 MB. It prints three chart choices, including at least one free choice, with install commands and short JSX examples. Pro choices are labelled. The command makes no network requests and writes no files.
+
 ## Render charts as images (emails, reports)
 
 Needs Playwright next to your project: `npm i -D playwright && npx playwright install chromium`.

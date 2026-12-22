@@ -12,6 +12,7 @@ export interface ScatterChartProps<T extends object = Row> extends FrameProps<T>
     xLabel?: string;
     yLabel?: string;
     xFormat?: FormatInput;
+    format?: FormatInput;
     yFormat?: FormatInput;
     sizeFormat?: FormatInput;
     labelPoints?: string[];

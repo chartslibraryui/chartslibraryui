@@ -16,6 +16,7 @@ from ._html import Chart, META, Theme, options
 
 __version__ = "0.4.1"
 _SCHEMAS = META["charts"]
+_ALIASES = META["aliases"]
 _JS_ONLY = META["js_only"]
 _PRO = frozenset(META["pro"])
 _MISSING = object()
@@ -132,6 +133,15 @@ def chart(
         extra = set(keep_columns)
     else:
         raise TypeError('keep_columns must be a list of column names, such as ["region"].')
+    for canonical, legacy in _ALIASES.get(slug, {}).items():
+        if canonical not in props:
+            continue
+        if props[canonical] is None and legacy in props:
+            del props[canonical]
+            continue
+        props.pop(legacy, None)
+        if pro:
+            props[legacy] = props.pop(canonical)
     converted = {}
     for name, value in props.items():
         normalized = json_value(value, f"prop {name!a}")
@@ -182,8 +192,11 @@ def chart(
         converted["data"] = values
     if schema is not None:
         for name, spec in schema.items():
-            if spec["required"] and (spec["js"] not in converted or converted[spec["js"]] is None):
-                raise TypeError(f"Missing required prop {name!a} for {slug}. Pass {name}=... to draw it.")
+            if converted.get(spec["js"]) is None:
+                if legacy := spec.get("required_alias"):
+                    raise TypeError(f"Missing required prop {name!a} for {slug}. Pass {name}=... or {legacy}=....")
+                if spec["required"]:
+                    raise TypeError(f"Missing required prop {name!a} for {slug}. Pass {name}=... to draw it.")
         if columns:
             for column, name in references.items():
                 if column not in columns:

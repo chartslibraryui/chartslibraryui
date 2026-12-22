@@ -6,6 +6,7 @@ import { type FrameProps } from "./core/frame.js";
 export interface DotPlotProps<T extends object = Row> extends FrameProps<T> {
     data: T[];
     x: string;
+    value?: string;
     y: string;
     compare?: string;
     label?: string;
@@ -16,4 +17,8 @@ export interface DotPlotProps<T extends object = Row> extends FrameProps<T> {
     zero?: boolean;
     labels?: boolean;
 }
+export declare function DotPlot<T extends object = Row>(props: Omit<DotPlotProps<T>, "y"> & {
+    value: string;
+    y?: string;
+}): ReactElement;
 export declare function DotPlot<T extends object = Row>(props: DotPlotProps<T>): ReactElement;

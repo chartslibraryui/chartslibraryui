@@ -9,7 +9,8 @@ import { ChartFrame, localPoint, useActiveIndex } from "./core/frame.js";
 import { areaPath, barPath, linePath } from "./core/path.js";
 import { bandScale, linearScale, pointScale, valueDomain } from "./core/scale.js";
 import { truncate, plural } from "./core/text.js";
-export function SmallMultiples({ data, facet, x, y, kind = "line", format: formatIn, sharedScale = true, minPanelWidth = 180, panelHeight = 90, highlight, order = "data", ...frame }) {
+export function SmallMultiples({ data, facet, x, value, y: legacyY, kind = "line", format: formatIn, sharedScale = true, minPanelWidth = 180, panelHeight = 90, highlight, order = "data", ...frame }) {
+    const y = value ?? legacyY ?? "";
     const format = useFormat(formatIn);
     const { panels, issues, xsAll } = useMemo(() => {
         const issues = [];

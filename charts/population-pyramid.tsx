@@ -33,6 +33,10 @@ export interface PopulationPyramidProps<T extends object = Row> extends FramePro
   /** "bottom-up" (default) draws the first row at the bottom, like an age pyramid. "top-down" keeps the data order. */
   order?: "bottom-up" | "top-down";
   /** Print the value at the end of each bar. Default: on for up to 12 bands. */
+  labels?: boolean;
+  /** Older name for `labels`.
+   * @aliasFor labels
+   */
   showValues?: boolean;
 }
 
@@ -48,7 +52,8 @@ interface Band {
  * centre column holds the band names; both sides use the same axis so their lengths compare honestly.
  */
 export function PopulationPyramid<T extends object = Row>(props: PopulationPyramidProps<T>): ReactElement;
-export function PopulationPyramid({ data, label, left, right, leftLabel, rightLabel, format: formatIn, share = false, order = "bottom-up", showValues, height: hProp, ...frame }: PopulationPyramidProps) {
+export function PopulationPyramid({ data, label, left, right, leftLabel, rightLabel, format: formatIn, share = false, order = "bottom-up", labels, showValues: legacyShowValues, height: hProp, ...frame }: PopulationPyramidProps) {
+  const showValues = labels ?? legacyShowValues;
   const format = useFormat(formatIn);
   const locale = useLocale(format);
   const L = useWords(frame.words);

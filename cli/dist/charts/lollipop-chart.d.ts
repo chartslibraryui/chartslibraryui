@@ -13,6 +13,7 @@ export interface LollipopChartProps<T extends object = Row> extends FrameProps<T
         value: number;
         label: string;
     };
+    labels?: boolean;
     showValues?: boolean;
 }
 export declare function LollipopChart<T extends object = Row>(props: LollipopChartProps<T>): ReactElement;

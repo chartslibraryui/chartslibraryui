@@ -10,7 +10,8 @@ import { ChartFrame, ChartTooltip, localPoint, useActiveIndex } from "./core/fra
 import { bandScale, linearScale, valueDomain } from "./core/scale.js";
 import { textWidth, truncate, plural, agree } from "./core/text.js";
 import { useWords } from "./core/words.js";
-export function DotPlot({ data, x, y, compare, label, compareLabel = "Comparison", format: formatIn, sort = "desc", favorable = "up", zero = false, labels, height: hProp, ...frame }) {
+export function DotPlot({ data, x, value, y: legacyY, compare, label, compareLabel = "Comparison", format: formatIn, sort = "desc", favorable = "up", zero = false, labels, height: hProp, ...frame }) {
+    const y = value ?? legacyY ?? "";
     const format = useFormat(formatIn);
     const L = useWords(frame.words);
     const { rows, issues, cur, cmp } = useMemo(() => {
