@@ -1,6 +1,6 @@
 {
   "name": "chartslibraryui",
-  "version": "1.13.1",
+  "version": "1.13.2",
   "description": "Chart library for React: 41 free charts, from line and bar to scatter and treemap. Also adds chart source files and renders charts as images.",
   "type": "module",
   "bin": {

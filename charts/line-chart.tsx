@@ -1,5 +1,5 @@
 "use client";
-// line-chart.tsx · ChartslibraryUI 1.13.1 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// line-chart.tsx · ChartslibraryUI 1.13.2 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
 
 import type { Row } from "./core/data";
 import type { PointRanges } from "./core/point-ranges";

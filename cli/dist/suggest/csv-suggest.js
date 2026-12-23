@@ -67,6 +67,25 @@ const field = (column) => js(column.name);
 const format = (column) => attribute("format", column.fmt === "currency" && column.currency && column.currency !== "USD"
     ? { kind: "currency", currency: column.currency }
     : column.fmt ?? "number");
+const COUNT_NAME = /\b(?:count|users|customers|orders|units|headcount|visits|sessions|signups|tickets|qty|quantity)\b/i;
+const COMPARISON_NAME = /\b(?:budget|plan|target|forecast|prior|last year|py|ly)\b/i;
+const COST_NAME = /\b(?:costs?|spend|expenses?|opex)\b/i;
+export function unitOf(column) {
+    if (column.fmt === "percent")
+        return "percent";
+    if (column.fmt === "currency")
+        return column.currency ?? "USD";
+    return COUNT_NAME.test(headerWords(column.name)) ? "count" : "number";
+}
+export function sameUnit(a, b) {
+    const ua = unitOf(a), ub = unitOf(b);
+    if (ua === ub)
+        return true;
+    if (ua === "percent" || ub === "percent")
+        return false;
+    return ua === "number" || ub === "number";
+}
+const unitLabel = (unit) => unit === "number" ? "plain numbers" : unit === "count" ? "counts" : unit;
 export function suggestCharts(parsed, catalog) {
     const { columns, rows } = parsed;
     const labels = columns.filter((column) => suggestionColumnKind(column) === "category");
@@ -76,11 +95,25 @@ export function suggestCharts(parsed, catalog) {
     });
     const date = columns.find((column) => suggestionColumnKind(column) === "date");
     const group = labels.find((column) => column.distinct > 1) ?? labels[0];
-    const measure = measures[0];
     const axis = date ?? group;
     const find = (pool, pattern) => pool.find((column) => pattern.test(headerWords(column.name)));
-    const actual = find(measures, /\bactuals?\b/i);
-    const plan = find(measures, /\b(?:budget|plan|target)\b/i);
+    const comparisons = measures.filter((column) => COMPARISON_NAME.test(headerWords(column.name)));
+    const mains = measures.filter((column) => !comparisons.includes(column));
+    const actual = find(mains, /\bactuals?\b/i);
+    let pair;
+    for (const plan of comparisons) {
+        const same = mains.filter((column) => sameUnit(column, plan));
+        const near = (column) => Math.abs(columns.indexOf(column) - columns.indexOf(plan));
+        const main = actual && same.includes(actual) ? actual : same.sort((a, b) => near(a) - near(b))[0];
+        if (main) {
+            pair = { main, plan };
+            break;
+        }
+    }
+    const measure = pair?.main ?? actual ?? mains[0] ?? measures[0];
+    const plan = pair?.plan;
+    const unitNote = measure ? comparisons.filter((column) => !sameUnit(column, measure)).map((column) => " " + column.name + " is in " + unitLabel(unitOf(column)) + " and " + measure.name + " in " + unitLabel(unitOf(measure)) +
+        ", so they aren't compared.").join("") : "";
     const stage = find(labels, /\b(?:stage|step|phase)\b/i);
     const cohort = find(columns, /\bcohort\b/i);
     const period = find(columns.filter((column) => column !== cohort), /\b(?:age|period|months? since|month index|elapsed|months?)\b/i);
@@ -93,9 +126,9 @@ export function suggestCharts(parsed, catalog) {
     }
     const choices = new Map();
     const add = (slug, why, props, prep) => choices.set(slug, { slug, why, props, prep });
-    const comparable = measures.filter((column) => (column.fmt === "percent") === (measure.fmt === "percent") && column.currency === measure.currency);
+    const comparable = measure ? [...new Set([measure, ...(plan ? [plan] : []), ...measures])]
+        .filter((column) => sameUnit(column, measure)) : [];
     const series = attribute("series", comparable.slice(0, 4).map(({ name }) => name));
-    const budgetPair = !!actual && !!plan && (actual.fmt === "percent") === (plan.fmt === "percent") && actual.currency === plan.currency;
     const tableColumns = columns.slice(0, 8).map((column) => ({
         key: column.name,
         label: column.name,
@@ -107,7 +140,8 @@ export function suggestCharts(parsed, catalog) {
     }
     if (date && measure) {
         const props = "data={rows} " + attribute("x", date.name) + ' xType="time" ' + series + " " + format(measure);
-        add("line-chart", "Shows change over time by " + field(date) + ".", props);
+        add("line-chart", plan ? "Shows " + field(measure) + " and " + field(plan) + " over time by " + field(date) + "."
+            : "Shows change over time by " + field(date) + ".", props);
         add("area-chart", "Shows the level of " + field(measure) + " over time.", props);
     }
     if (group && measure) {
@@ -115,17 +149,21 @@ export function suggestCharts(parsed, catalog) {
     }
     if (axis && comparable.length >= 2) {
         const time = axis === date ? ' xType="time"' : "";
-        const compareBudget = budgetPair && comparable.includes(actual) && comparable.includes(plan);
-        const keys = compareBudget ? [actual.name, plan.name] : comparable.slice(0, 4).map(({ name }) => name);
+        const keys = plan ? [measure.name, plan.name] : comparable.slice(0, 4).map(({ name }) => name);
         add("grouped-bar-chart", "Compares " + keys.map(js).join(" and ") + " side by side.", "data={rows} " + attribute("x", axis.name) + time + " " + attribute("series", keys) + " " + format(measure));
     }
     if (measures.length >= 2) {
         const [x, y] = measures;
         add("scatter-chart", "Shows how " + field(x) + " and " + field(y) + " move together.", "data={rows} " + attribute("x", x.name) + " " + attribute("y", y.name));
     }
-    if (axis && budgetPair) {
-        const cost = actual.direction === "down" && plan.direction === "down" ? ' favorable="down"' : "";
-        add("variance-chart", "Shows actual, plan, and the difference for each " + field(axis) + ".", "data={rows} " + attribute("x", axis.name) + " " + attribute("actual", actual.name) + " " + attribute("plan", plan.name) + cost + " " + format(actual));
+    if (axis && pair) {
+        const { main } = pair;
+        const cost = COST_NAME.test(headerWords(main.name)) || COST_NAME.test(headerWords(pair.plan.name)) ? ' favorable="down"' : "";
+        add("variance-chart", "Shows " + field(main) + ", " + field(pair.plan) + " and the difference for each " + field(axis) + ".", "data={rows} " + attribute("x", axis.name) + " " + attribute("actual", main.name) + " " + attribute("plan", pair.plan.name) + cost + " " + format(main));
+        if (date && catalog.some((chart) => chart.slug === "actual-vs-forecast-chart")) {
+            const role = /\bforecast\b/i.test(headerWords(pair.plan.name)) ? "forecast" : "plan";
+            add("actual-vs-forecast-chart", "Draws " + field(main) + " against " + field(pair.plan) + " over time.", "data={rows} " + attribute("x", date.name) + " " + attribute("actual", main.name) + " " + attribute(role, pair.plan.name) + " " + format(main));
+        }
     }
     if (stage && measure) {
         const values = rows.map((row) => row[measure.key]);
@@ -177,23 +215,33 @@ export function suggestCharts(parsed, catalog) {
     }
     const query = choices.has("cohort-heatmap") || choices.has("heatmap") ? "cohort retention heatmap"
         : stage && choices.has("funnel-chart") ? "conversion funnel ordered stages"
-            : budgetPair && axis ? "budget vs actual variance"
+            : pair && axis ? "budget vs actual variance"
                 : date && measure ? "monthly " + measure.name + " trend over time"
                     : group && measure ? "ranking by category " + measure.name
                         : measure ? "distribution spread of " + measure.name
                             : "table and breakdown by category";
     const eligible = catalog.filter((chart) => choices.has(chart.slug));
     const ranked = rankCharts(eligible, query, eligible.length);
-    const ordered = [...new Set([...ranked, ...eligible])];
+    let ordered = [...new Set([...ranked, ...eligible])];
+    if (pair) {
+        const { main, plan: comparison } = pair;
+        const first = ["variance-chart", "actual-vs-forecast-chart", date ? "line-chart" : "grouped-bar-chart"];
+        const both = (chart) => {
+            const props = choices.get(chart.slug).props;
+            return props.includes(js(main.name)) && props.includes(js(comparison.name));
+        };
+        const rank = (chart) => first.includes(chart.slug) ? first.indexOf(chart.slug) : both(chart) ? 3 : 4;
+        ordered = ordered.map((chart, i) => ({ chart, i })).sort((a, b) => rank(a.chart) - rank(b.chart) || a.i - b.i).map(({ chart }) => chart);
+    }
     const selected = ordered.slice(0, 3);
     if (!selected.some((chart) => chart.tier === "free")) {
         const free = ordered.find((chart) => chart.tier === "free");
         if (free)
             selected[2] = free;
     }
-    return selected.map((chart) => {
+    return selected.map((chart, index) => {
         const choice = choices.get(chart.slug);
         const jsx = "<" + chart.component + " " + choice.props + " />";
-        return { chart, why: choice.why, code: choice.prep ? choice.prep + "\n" + jsx : jsx };
+        return { chart, why: choice.why + (index === 0 ? unitNote : ""), code: choice.prep ? choice.prep + "\n" + jsx : jsx };
     });
 }
