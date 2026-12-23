@@ -6,6 +6,7 @@ and render charts as PNG, SVG or PDF on a server. Zero dependencies for installi
 ```bash
 npx chartslibraryui add line-chart bar-chart          # free charts from the public registry
 npx chartslibraryui add your-pro-chart --from ./chartslibraryui-pro   # Pro, from your download
+npx chartslibraryui update --all                      # take new releases, keep your local edits (3-way merge)
 npx chartslibraryui list
 npx chartslibraryui info pie-chart
 ```
@@ -17,7 +18,8 @@ npx chartslibraryui info pie-chart
 | `--overwrite` | off | Replace existing files (otherwise your edits are kept) |
 | `--dry-run` | off | Show what would be written |
 
-Files outside `--dir` are never written. MIT licensed.
+`update` merges each file against the original saved by `add` in `.chartslibraryui/`; on a conflict it keeps your
+file, writes `<file>.new` and exits with code 1. Files outside `--dir` (and that folder) are never written. MIT licensed.
 
 ## Use free charts in React
 

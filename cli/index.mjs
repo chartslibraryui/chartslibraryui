@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // chartslibraryui: install ChartslibraryUI charts as source files. Zero dependencies, Node 18+.
 // Usage: chartslibraryui add <chart...> [--dir components/charts] [--from <folder|url>] [--overwrite] [--dry-run]
+//        chartslibraryui update <chart...> | --all [--overwrite] [--dry-run]              (merges your local edits)
 //        chartslibraryui list [--from <folder|url>]
 //        chartslibraryui info <chart> [--from <folder|url>]
 //        chartslibraryui suggest <file.csv>                                       (local chart suggestions)
@@ -21,7 +22,7 @@ const c = process.stdout.isTTY && !process.env.NO_COLOR
   : { dim: (s) => s, green: (s) => s, yellow: (s) => s, red: (s) => s, bold: (s) => s };
 
 export function parseArgs(argv) {
-  const opts = { _: [], dir: DEFAULT_DIR, dirGiven: false, from: DEFAULT_REGISTRY, overwrite: false, dryRun: false, help: false, cwd: process.cwd() };
+  const opts = { _: [], dir: DEFAULT_DIR, dirGiven: false, from: DEFAULT_REGISTRY, overwrite: false, dryRun: false, all: false, help: false, cwd: process.cwd() };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -37,6 +38,7 @@ export function parseArgs(argv) {
     else if (a === "--cwd") opts.cwd = val();
     else if (a === "--overwrite" || a === "-o") opts.overwrite = true;
     else if (a === "--dry-run") opts.dryRun = true;
+    else if (a === "--all") opts.all = true;
     else if (a === "--help" || a === "-h") opts.help = true;
     // render / serve
     else if (a === "--props" || a === "-p") opts.props = val();
@@ -211,12 +213,45 @@ export function cssImport(cwd, dir) {
   return { line: `import ${JSON.stringify(specifier)};`, where };
 }
 
+// Base store: the exact file each install wrote, so `update` can tell your edits from ours. Kept in
+// .chartslibraryui/ at the project root (commit it with your code so teammates can update too).
+export const STORE_DIR = ".chartslibraryui";
+const baseFile = (cwd, rel) => path.join(cwd, STORE_DIR, "base", ...rel.split("/"));
+const manifestFile = (cwd) => path.join(cwd, STORE_DIR, "manifest.json");
+function readManifest(cwd) {
+  try {
+    const m = JSON.parse(fs.readFileSync(manifestFile(cwd), "utf8"));
+    return m && typeof m.files === "object" && m.files ? m : { files: {} };
+  } catch {
+    return { files: {} };
+  }
+}
+export function readBase(cwd, rel) {
+  const p = baseFile(cwd, rel);
+  return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : null;
+}
+// After a conflict, the release it was merged with waits here until you delete <file>.new (= resolved).
+const pendingFile = (cwd, rel) => baseFile(cwd, rel) + ".pending";
+function saveBases(cwd, entries) {
+  if (!entries.length) return;
+  const m = readManifest(cwd);
+  for (const { rel, content, version } of entries) {
+    const p = baseFile(cwd, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, content);
+    fs.rmSync(pendingFile(cwd, rel), { force: true });
+    m.files[rel] = { version: version ?? null };
+  }
+  fs.writeFileSync(manifestFile(cwd), JSON.stringify({ note: "Written by chartslibraryui: the original files, used by `chartslibraryui update` to keep your edits.", files: m.files }, null, 2) + "\n");
+}
+
 export async function add(opts, log = console.log) {
   if (!opts._.length) throw new Error("Name at least one chart, e.g. chartslibraryui add line-chart");
   const dir = installDir(opts);
   const base = registryBase(opts.from, opts.cwd);
   const items = await resolve(base, opts._);
   const results = { written: [], skipped: [], deps: new Set(), stale: [] };
+  const bases = [];
   for (const item of items) {
     for (const d of item.dependencies ?? []) if (typeof d === "string" && NPM_NAME.test(d)) results.deps.add(d);
     for (const f of item.files ?? []) {
@@ -225,6 +260,8 @@ export async function add(opts, log = console.log) {
       if (results.written.includes(rel) || results.skipped.includes(rel)) continue;
       if (fs.existsSync(dest) && !opts.overwrite) {
         results.skipped.push(rel);
+        // an untouched copy of this exact release can serve as its own base
+        if (readBase(opts.cwd, rel) === null && fs.readFileSync(dest, "utf8") === f.content) bases.push({ rel, content: f.content, version: item.meta?.version });
         // A kept shared-core file that differs from this release means mixed versions (unsupported).
         if (item.name === "core" && fs.readFileSync(dest, "utf8") !== f.content) results.stale.push(rel);
         continue;
@@ -233,9 +270,11 @@ export async function add(opts, log = console.log) {
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.writeFileSync(dest, f.content);
       }
+      bases.push({ rel, content: f.content, version: item.meta?.version });
       results.written.push(rel);
     }
   }
+  if (!opts.dryRun) saveBases(opts.cwd, bases);
   const verb = opts.dryRun ? "Would write" : "Wrote";
   for (const w of results.written) log(`  ${c.green("+")} ${w}`);
   for (const s of results.skipped) log(`  ${c.dim("=")} ${s} ${c.dim("(exists, kept; use --overwrite to replace)")}`);
@@ -261,6 +300,115 @@ export async function add(opts, log = console.log) {
     const { line, where } = cssImport(opts.cwd, dir);
     log(`\nNext: import the theme once, in ${where}:\n  ${c.bold(line)}`);
   }
+  return results;
+}
+
+/** Charts installed in the install folder: every registry chart whose main file is there. */
+async function installedCharts(base, opts) {
+  const idx = await loadIndex(base);
+  const dir = installDir(opts);
+  return idx.items
+    .filter((i) => i.name !== "core" && SAFE_NAME.test(i.name))
+    .map((i) => i.name)
+    .filter((name) => fs.existsSync(path.join(opts.cwd, dir, `${name}.tsx`)));
+}
+
+/**
+ * Update charts and keep local edits: three-way merge of the installed original (base store), your file, and the new
+ * release. Clean merges are written; conflicts leave your file alone and write <file>.new. Files installed before
+ * 1.14 have no base: they're kept unless --overwrite. Everything happens locally; only the registry is downloaded.
+ */
+export async function update(opts, log = console.log) {
+  const base = registryBase(opts.from, opts.cwd);
+  let names = opts._;
+  if (opts.all) {
+    if (names.length) throw new Error("Use either chart names or --all, not both");
+    names = await installedCharts(base, opts);
+    if (!names.length) throw new Error(`No installed charts found in ${installDir(opts)}`);
+  } else if (!names.length) throw new Error("Name the charts to update, or use --all");
+  const dir = installDir(opts);
+  const items = await resolve(base, names);
+  const { merge3 } = await import("./merge.mjs");
+  const results = { updated: [], merged: [], unchanged: [], added: [], conflicts: [], noBase: [], replaced: [], deps: new Set() };
+  const bases = [];
+  const seen = new Set();
+  for (const item of items) {
+    for (const d of item.dependencies ?? []) if (typeof d === "string" && NPM_NAME.test(d)) results.deps.add(d);
+    const version = item.meta?.version;
+    for (const f of item.files ?? []) {
+      const dest = targetPath(opts.cwd, dir, f.target);
+      const rel = relativePath(opts.cwd, dest);
+      if (seen.has(rel)) continue;
+      seen.add(rel);
+      const write = (text) => {
+        if (opts.dryRun) return;
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, text);
+      };
+      const next = { rel, content: f.content, version };
+      if (!fs.existsSync(dest)) {
+        write(f.content);
+        bases.push(next);
+        results.added.push(rel);
+        continue;
+      }
+      const mine = fs.readFileSync(dest, "utf8");
+      let orig = readBase(opts.cwd, rel);
+      // a conflict you resolved (and deleted the .new file for) was against the pending release: merge from there
+      const pending = pendingFile(opts.cwd, rel);
+      if (fs.existsSync(pending) && !fs.existsSync(dest + ".new")) orig = fs.readFileSync(pending, "utf8");
+      if (mine === f.content) {
+        if (orig !== f.content) bases.push(next);
+        results.unchanged.push(rel);
+      } else if (orig === null) {
+        if (opts.overwrite) {
+          write(f.content);
+          bases.push(next);
+          results.replaced.push(rel);
+        } else results.noBase.push(rel);
+      } else if (mine === orig) {
+        write(f.content); // no local edits
+        bases.push(next);
+        results.updated.push(rel);
+      } else if (f.content === orig) {
+        if (orig !== readBase(opts.cwd, rel)) bases.push(next); // a resolved conflict: the pending release becomes the base
+        results.unchanged.push(rel); // only you changed it
+      } else {
+        const m = merge3(orig, mine, f.content, { theirsLabel: `chartslibraryui ${clean(version ?? "new version")}` });
+        if (m.clean) {
+          write(m.text);
+          bases.push(next);
+          results.merged.push(rel);
+        } else {
+          if (!opts.dryRun) {
+            fs.writeFileSync(dest + ".new", m.text);
+            fs.mkdirSync(path.dirname(pending), { recursive: true });
+            fs.writeFileSync(pending, f.content);
+          }
+          results.conflicts.push({ file: rel, ranges: m.conflicts });
+        }
+      }
+    }
+  }
+  if (!opts.dryRun) saveBases(opts.cwd, bases);
+  const would = opts.dryRun ? " (dry run, nothing written)" : "";
+  for (const r of results.updated) log(`  ${c.green("~")} ${r}`);
+  for (const r of results.added) log(`  ${c.green("+")} ${r}`);
+  for (const r of results.merged) log(`  ${c.green("M")} ${r} ${c.dim("(merged with your edits)")}`);
+  for (const r of results.replaced) log(`  ${c.yellow("!")} ${r} ${c.dim("(replaced, --overwrite)")}`);
+  for (const r of results.noBase) log(`  ${c.yellow("?")} ${r} ${c.dim("(kept: installed before 1.14, so local edits can't be told apart)")}`);
+  for (const { file, ranges } of results.conflicts) {
+    const where = ranges.map((r) => (r.oursEnd >= r.oursStart ? `${r.oursStart}-${r.oursEnd}` : `near ${r.oursStart}`)).join(", ");
+    log(`  ${c.red("C")} ${file} ${c.dim(`(conflict at lines ${where}; kept yours, wrote ${file}.new)`)}`);
+  }
+  log("");
+  const n = (k) => results[k].length;
+  log(`Updated ${n("updated") + n("added") + n("replaced")}, merged ${n("merged")}, unchanged ${n("unchanged")}, conflicts ${n("conflicts")}${would}.`);
+  if (results.noBase.length)
+    log(c.yellow(`${n("noBase")} file${n("noBase") === 1 ? "" : "s"} differ from this release and have no install record. Review with git, then replace them:\n  npx chartslibraryui update ${opts.all ? "--all" : names.join(" ")} --overwrite\nFrom then on, updates keep your edits.`));
+  if (results.conflicts.length)
+    log(c.red("Resolve each conflict: compare your file with its .new copy (both sides are marked <<<<<<< / >>>>>>>), edit your file, delete the .new file, then run update again."));
+  if (results.deps.size && (n("added") || n("updated") || n("merged"))) log(c.yellow(`Check npm dependencies: npm install ${[...results.deps].join(" ")}`));
   return results;
 }
 
@@ -327,6 +475,7 @@ const HELP = `chartslibraryui ${VERSION}: install chart components as source fil
 
 Usage
   chartslibraryui add <chart...>   Install charts (and core/) into your project
+  chartslibraryui update <chart...> | --all   Update charts and keep your local edits (three-way merge)
   chartslibraryui list             List available charts
   chartslibraryui info <chart>     Show a chart's files and dependencies
   chartslibraryui suggest <file.csv>  Suggest charts from a local CSV
@@ -339,6 +488,7 @@ Options
   --cwd <path>        Project folder (default: the current folder)
   --overwrite         Replace existing files (default: keep them)
   --dry-run           Show what would be written
+  --all               update: every chart installed in --dir
 
 Render and serve (need Playwright: npm i -D playwright && npx playwright install chromium)
   --props <file>      JSON file with the chart's props (data, x, series, format…)
@@ -366,6 +516,11 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   opts._ = rest;
   if (opts.help || !cmd || cmd === "help") return log(HELP);
   if (cmd === "add") return add(opts, log);
+  if (cmd === "update" || cmd === "upgrade") {
+    const r = await update(opts, log);
+    if (r.conflicts.length) process.exitCode = 1;
+    return r;
+  }
   if (cmd === "list" || cmd === "ls") return list(opts, log);
   if (cmd === "info") return info(opts, log);
   if (cmd === "suggest") {
