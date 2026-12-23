@@ -1,5 +1,5 @@
 "use client";
-// kpi-tile.tsx · ChartslibraryUI 1.14.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// kpi-tile.tsx · ChartslibraryUI 1.14.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import type { ReactNode } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";

@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.14.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.14.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -178,9 +178,13 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
       if (neg)
         issues.push({ level: "error", message: "100% stacked bars can't show negative values. Use stacked or grouped bars." });
     }
+    // order[i]: position in the user's data of drawn row i (partialFrom and forecastFrom follow the data order)
+    let order = rows.map((_, i) => i);
     if (sort !== "none") {
       const val = (r: Row) => keys.reduce((a, k) => a + (typeof r?.[k] === "number" ? (r[k] as number) : 0), 0);
-      rows = rows.sort((a, b) => (sort === "asc" ? val(a) - val(b) : val(b) - val(a)));
+      const totals = rows.map(val);
+      order = order.sort((a, b) => (sort === "asc" ? totals[a] - totals[b] : totals[b] - totals[a]));
+      rows = order.map((i) => rows[i]);
     }
     const cols = Object.fromEntries(keys.map((k) => [k, column(rows, k).values]));
     if (rows.length > 300)
@@ -200,9 +204,9 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
     const dates = parsed.length && parsed.every((t, i): t is number => t !== null && (i === 0 || t >= (parsed[i - 1] ?? Infinity)))
       ? parsed
       : null;
-    return { issues, rows, cols, dates };
+    return { issues, rows, order, cols, dates };
   }, [data, x, keySig, sort, layout, floating]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { issues, rows, cols, dates } = prep;
+  const { issues, rows, order, cols, dates } = prep;
   const netOn = showNet && layout === "stacked";
   const { bySeries: ranges, issues: rangeIssues } = useMemo(
     () => preparePointRanges(rows, series, stacked ? undefined : pointRanges),
@@ -227,8 +231,17 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
   const wanted = highlight === undefined ? null : new Set((Array.isArray(highlight) ? highlight : [highlight]).map(String));
   const hl = wanted ? new Set(cats.filter((_, i) => wanted.has(ids[i]))) : null;
 
-  const partialIndex = partialFrom !== undefined ? ids.indexOf(String(partialFrom)) : -1;
-  const forecastIndex = forecastFrom !== undefined ? ids.indexOf(String(forecastFrom)) : -1;
+  // Positions in the user's data order, so sorting by value doesn't move where the partial or forecast part starts.
+  const dataIndex = (name: string | undefined) => {
+    if (name === undefined) return -1;
+    let first = -1;
+    ids.forEach((id, i) => {
+      if (id === String(name) && (first < 0 || order[i] < first)) first = order[i];
+    });
+    return first;
+  };
+  const partialIndex = dataIndex(partialFrom);
+  const forecastIndex = dataIndex(forecastFrom);
   const nameKey = highlightBy ?? x;
   const highlightKey = String(highlight);
   const idsKey = ids.join("|");
@@ -423,6 +436,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
           labels,
           partialIndex,
           forecastIndex,
+          order,
           references,
           colorBySign,
           favorable,
@@ -467,8 +481,11 @@ interface PlotP {
   stacked: boolean;
   format?: FormatInput;
   labels: boolean | "auto";
+  /** Data-order position of the first partial / forecast row (-1 when unset); compare with `order[i]`, not `i`. */
   partialIndex: number;
   forecastIndex: number;
+  /** order[i]: position in the user's data of drawn row i (differs from i when `sort` reorders bars). */
+  order: number[];
   references: Reference[];
   colorBySign: boolean;
   favorable: Favorable;
@@ -551,8 +568,8 @@ function tooltipFor(p: PlotP, i: number, L: ChartWords) {
   }
   for (const s of p.visible) rows.push(...rangeTooltip(p.ranges.get(s.key), i, L, p.format));
   const tags = [
-    p.partialIndex >= 0 && i >= p.partialIndex ? "Partial period" : null,
-    p.forecastIndex >= 0 && i >= p.forecastIndex ? L.forecast : null,
+    p.partialIndex >= 0 && p.order[i] >= p.partialIndex ? "Partial period" : null,
+    p.forecastIndex >= 0 && p.order[i] >= p.forecastIndex ? L.forecast : null,
   ].filter(Boolean);
   return { title: p.cats[i], rows, footer: tags.length ? tags.join(" · ") : undefined };
 }
@@ -563,8 +580,8 @@ function labelFmt(p: PlotP) {
 }
 
 function markStyle(p: PlotP, i: number, fill: string) {
-  const forecast = p.forecastIndex >= 0 && i >= p.forecastIndex;
-  const partial = p.partialIndex >= 0 && i >= p.partialIndex;
+  const forecast = p.forecastIndex >= 0 && p.order[i] >= p.forecastIndex;
+  const partial = p.partialIndex >= 0 && p.order[i] >= p.partialIndex;
   if (forecast) return { fill: "transparent", stroke: fill, strokeWidth: 1.5, strokeDasharray: "3 2" };
   if (partial) return { fill, opacity: 0.45 };
   return { fill };

@@ -186,7 +186,7 @@ import "@/components/charts/core/charts.css";
 
 Full guide: [chartslibraryui.com/docs/installation](https://chartslibraryui.com/docs/installation).
 
-**Updating:** the second line of each file names its version. Preview with `--dry-run`, then add again with `--overwrite`. Updating replaces the files, so keep your changes in props, CSS variables or a wrapper component. See [Upgrading](https://chartslibraryui.com/docs/upgrading) and the [changelog](https://chartslibraryui.com/changelog).
+**Updating:** the second line of each file names its version. Run `npx chartslibraryui update <chart>` (or `--all`): it keeps your edits and stops on conflicts. Preview with `--dry-run`. See [Upgrading](https://chartslibraryui.com/docs/upgrading) and the [changelog](https://chartslibraryui.com/changelog).
 
 ## Usage
 

@@ -1,5 +1,5 @@
 "use client";
-// core/axis.tsx · ChartslibraryUI 1.14.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// core/axis.tsx · ChartslibraryUI 1.14.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useId, type ReactNode, type SVGProps } from "react";
 import { textWidth, thinLabels, truncate } from "./text";

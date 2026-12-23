@@ -1,5 +1,5 @@
 "use client";
-// likert-chart.tsx · ChartslibraryUI 1.14.0 · MIT License · Updating replaces this file: https://chartslibraryui.com/docs/upgrading
+// likert-chart.tsx · ChartslibraryUI 1.14.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
@@ -26,16 +26,40 @@ export interface LikertChartProps<T extends object = Row> extends FrameProps<T> 
   netLabel?: string;
   /** Show the net score at the right of each row. Default true. */
   showNet?: boolean;
+  /** Keys of answers that are not on the scale, such as "Don't know" or "N/A". They are drawn in their own column, as a share of all answers, and left out of the bar shares and the net score. List them in `responses` too to name them with `responseLabels`. Default: none. */
+  separate?: string[];
 }
 
 interface Item {
   name: string;
   counts: (number | null)[];
+  /** Shares of the answers on the scale (separate answers excluded). */
   shares: number[];
+  /** Answers on the scale. */
   total: number;
   net: number;
+  /** Counts of the separate answers, in `separate` order. */
+  sepCounts: (number | null)[];
+  /** Shares of the separate answers in all answers of the row. */
+  sepShares: number[];
   row: Row;
 }
+
+/** Shares of one survey row: scale answers as shares of the scale total, separate answers as shares of all answers. */
+export function likertShares(counts: (number | null)[], sepCounts: (number | null)[] = []) {
+  const k = counts.length;
+  const half = Math.floor(k / 2);
+  const total = counts.reduce<number>((s, v) => s + (v ?? 0), 0);
+  const all = total + sepCounts.reduce<number>((s, v) => s + (v ?? 0), 0);
+  const shares = counts.map((v) => (total > 0 ? (v ?? 0) / total : 0));
+  const sepShares = sepCounts.map((v) => (all > 0 ? (v ?? 0) / all : 0));
+  const neg = shares.slice(0, half).reduce((s, v) => s + v, 0);
+  const pos = shares.slice(k - half).reduce((s, v) => s + v, 0);
+  return { shares, sepShares, total, net: pos - neg };
+}
+
+/** Grey fills for the separate answers, apart from the diverging palette. */
+const sepColor = (i: number) => (i % 2 === 0 ? tokens.context : tokens.contextSoft);
 
 const FONT = 11;
 
@@ -57,45 +81,50 @@ function stepOf(i: number, k: number): number {
  * right, so rows compare at a glance. Works for agree/disagree scales and for NPS (detractors, passives, promoters).
  */
 export function LikertChart<T extends object = Row>(props: LikertChartProps<T>): ReactElement;
-export function LikertChart({ data, label, responses, responseLabels, sort = "none", netLabel = "Net", showNet = true, height: hProp, ...frame }: LikertChartProps) {
+export function LikertChart({ data, label, responses, responseLabels, sort = "none", netLabel = "Net", showNet = true, separate, height: hProp, ...frame }: LikertChartProps) {
   const locale = useLocale();
-  const keys = (responses ?? []).slice(0, 7);
-  const names = keys.map((k, i) => responseLabels?.[i] ?? k);
-  const sig = keys.join("|");
+  const all = responses ?? [];
+  const sepKeys = (Array.isArray(separate) ? separate : []).filter((k, i, a) => typeof k === "string" && a.indexOf(k) === i);
+  const scaleAll = all.filter((k) => !sepKeys.includes(k));
+  const keys = scaleAll.slice(0, 7);
+  const nameOf = (k: string) => {
+    const i = all.indexOf(k);
+    return (i >= 0 ? responseLabels?.[i] : undefined) ?? k;
+  };
+  const names = keys.map(nameOf);
+  const sepNames = sepKeys.map(nameOf);
+  const sig = `${keys.join("|")}#${sepKeys.join("|")}`;
   const prep = useMemo(() => {
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { items: [] as Item[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
     if (keys.length < 2) return { items: [] as Item[], issues: [{ level: "error", message: "Pass at least 2 answer keys in `responses`." }] as Issue[] };
-    if ((responses ?? []).length > 7) issues.push({ level: "note", ...localizedIssue(
+    if (scaleAll.length > 7) issues.push({ level: "note", ...localizedIssue(
       "Only the first 7 answers are drawn.",
       "Seules les sept premières réponses sont tracées.",
       "Nur die ersten sieben Antworten werden dargestellt.",
     ) });
-    const k = keys.length;
-    const half = Math.floor(k / 2);
     let invalid = 0;
     let empty = 0;
     let negative = 0;
     let items: Item[] = [];
+    const read = (r: Row, key: string) => {
+      const n = readNum(r?.[key]);
+      if (n.state === "invalid") invalid++;
+      if (n.value !== null && n.value < 0) {
+        negative++;
+        return null;
+      }
+      return n.value;
+    };
     for (const r of data) {
-      const counts = keys.map((key) => {
-        const n = readNum(r?.[key]);
-        if (n.state === "invalid") invalid++;
-        if (n.value !== null && n.value < 0) {
-          negative++;
-          return null;
-        }
-        return n.value;
-      });
-      const total = counts.reduce<number>((s, v) => s + (v ?? 0), 0);
-      if (total <= 0) {
+      const counts = keys.map((key) => read(r, key));
+      const sepCounts = sepKeys.map((key) => read(r, key));
+      const s = likertShares(counts, sepCounts);
+      if (s.total <= 0) {
         empty++;
         continue;
       }
-      const shares = counts.map((v) => (v ?? 0) / total);
-      const neg = shares.slice(0, half).reduce((s, v) => s + v, 0);
-      const pos = shares.slice(k - half).reduce((s, v) => s + v, 0);
-      items.push({ name: String(r?.[label] ?? ""), counts, shares, total, net: pos - neg, row: r });
+      items.push({ name: String(r?.[label] ?? ""), counts, shares: s.shares, total: s.total, net: s.net, sepCounts, sepShares: s.sepShares, row: r });
     }
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "answer value")} ${agree(invalid, "are")} not numbers. Convert to numbers before charting.` });
     if (negative) issues.push({ level: "note", ...localizedIssue(
@@ -114,24 +143,37 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
   }, [data, label, sig, sort]); // eslint-disable-line react-hooks/exhaustive-deps
   const { items } = prep;
   const height = hProp ?? Math.max(120, items.length * 34 + 34);
-  const legend: LegendItem[] = names.map((n, i) => ({ key: keys[i], label: n, color: tokens.div(stepOf(i, keys.length)), shape: "square" }));
+  const legend: LegendItem[] = [
+    ...names.map((n, i) => ({ key: keys[i], label: n, color: tokens.div(stepOf(i, keys.length)), shape: "square" as const })),
+    ...sepNames.map((n, i) => ({ key: sepKeys[i], label: n, color: sepColor(i), shape: "square" as const })),
+  ];
+  const count = (v: unknown) => formatValue(v as number, { kind: "number", locale }, { context: "table" });
   const table = {
     columns: [
       { key: "name", label },
-      ...keys.map((_k, i) => ({ key: `c${i}`, label: names[i], align: "right" as const, format: (v: unknown) => formatValue(v as number, { kind: "number", locale }, { context: "table" }) })),
+      ...keys.map((_k, i) => ({ key: `c${i}`, label: names[i], align: "right" as const, format: count })),
+      ...sepKeys.map((_k, i) => ({ key: `s${i}`, label: sepNames[i], align: "right" as const, format: count })),
       { key: "net", label: netLabel, align: "right" as const, format: (v: unknown) => netText(v as number) },
     ],
-    rows: items.map((it) => ({ name: it.name, ...Object.fromEntries(it.counts.map((c, i) => [`c${i}`, c])), net: it.net })),
+    rows: items.map((it) => ({
+      name: it.name,
+      ...Object.fromEntries(it.counts.map((c, i) => [`c${i}`, c])),
+      ...Object.fromEntries(it.sepCounts.map((c, i) => [`s${i}`, c])),
+      net: it.net,
+    })),
   };
+  const apart = sepNames.length
+    ? ` ${listText(sepNames)} ${sepNames.length > 1 ? "are" : "is"} shown apart as a share of all answers, outside the bars and the ${netLabel}.`
+    : "";
   const summary = items.length
-    ? `Diverging stacked bars for ${plural(items.length, "item")} on a ${keys.length}-point scale. ${items
+    ? `Diverging stacked bars for ${plural(items.length, "item")} on a ${keys.length}-point scale.${apart} ${items
         .slice(0, 8)
-        .map((it) => `${it.name}: ${netLabel} ${netText(it.net)}`)
+        .map((it) => `${it.name}: ${netLabel} ${netText(it.net)}${it.sepShares.map((s, i) => `, ${sepNames[i]} ${formatShare(s, 0, locale)}`).join("")}`)
         .join("; ")}.`
     : "Diverging stacked bars with nothing to draw.";
   return (
     <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
-      {({ width }) => <Plot {...{ width, height, items, names, netLabel, showNet }} />}
+      {({ width }) => <Plot {...{ width, height, items, names, sepNames, netLabel, showNet }} />}
     </ChartFrame>
   );
 }
@@ -142,9 +184,11 @@ const netText = (net: number) => {
   return v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : "0";
 };
 
-function Plot(p: { width: number; height: number; items: Item[]; names: string[]; netLabel: string; showNet: boolean }) {
+const listText = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+function Plot(p: { width: number; height: number; items: Item[]; names: string[]; sepNames: string[]; netLabel: string; showNet: boolean }) {
   const locale = useLocale();
-  const { width, height, items, names } = p;
+  const { width, height, items, names, sepNames } = p;
   const k = names.length;
   const half = Math.floor(k / 2);
   const hasMid = k % 2 === 1;
@@ -157,7 +201,15 @@ function Plot(p: { width: number; height: number; items: Item[]; names: string[]
   const right = (it: Item) => it.shares.slice(k - half).reduce((s, v) => s + v, 0) + (hasMid ? it.shares[half] / 2 : 0);
   const reach = Math.max(0.5, ...items.map(left), ...items.map(right));
   const M = Math.min(1, Math.ceil(reach * 4) / 4);
-  const x = linearScale([-M, M], [labelW, width - netW]);
+  // Separate answers get their own column at the right, on the same scale as the bars so lengths compare.
+  const hasSep = sepNames.length > 0;
+  const sepMax = hasSep ? Math.max(0, ...items.map((it) => it.sepShares.reduce((s, v) => s + v, 0))) : 0;
+  const S = hasSep ? Math.min(1, Math.max(0.2, Math.ceil(sepMax * 10) / 10 + 0.1)) : 0;
+  const gap = hasSep ? 16 : 0;
+  const unit = Math.max(0, width - netW - labelW - gap) / (2 * M + S);
+  const x = linearScale([-M, M], [labelW, labelW + 2 * M * unit]);
+  const sx0 = labelW + 2 * M * unit + gap;
+  const sepHead = truncate(sepNames.join(" / "), S * unit + gap, AXIS_FONT);
   const step = M <= 0.75 ? 0.25 : 0.5;
   const ticks: number[] = [];
   for (let v = -M; v <= M + 1e-9; v += step) ticks.push(Math.round(v * 100) / 100);
@@ -173,10 +225,41 @@ function Plot(p: { width: number; height: number; items: Item[]; names: string[]
     }
     return out;
   };
-  const tip = (it: Item): TooltipRow[] => [
+  const sepSegs = (it: Item, y: number, h: number) => {
+    let cur = sx0;
+    const end = sx0 + S * unit;
+    const one = it.sepShares.length === 1;
+    return it.sepShares.map((share, i) => {
+      const w = share * unit;
+      const x0 = cur;
+      cur += w;
+      const txt = formatShare(share, 0, locale);
+      const tw = textWidth(txt, FONT);
+      const inside = w > tw + 6;
+      // One separate answer: its share goes after the bar when it doesn't fit inside.
+      const after = !inside && one && end - (x0 + w) >= tw + 4;
+      return (
+        <g key={`s${i}`}>
+          {w > 0 && <rect x={x0} y={y} width={w} height={h} style={{ fill: sepColor(i), stroke: "var(--clui-surface)" }} strokeWidth={1} />}
+          {(inside || after) && h >= 14 && (
+            <text x={inside ? x0 + w / 2 : x0 + w + 4} y={y + h / 2} dy="0.32em" textAnchor={inside ? "middle" : "start"} className="clui-label" style={{ fill: "var(--clui-ink)", pointerEvents: "none" }}>
+              {txt}
+            </text>
+          )}
+        </g>
+      );
+    });
+  };
+  const tip =(it: Item): TooltipRow[] => [
     ...names
       .map((n, i) => ({ label: n, value: `${formatShare(it.shares[i], 0, locale)}${it.counts[i] !== null ? ` (${formatValue(it.counts[i], { kind: "number", locale })})` : ""}`, color: tokens.div(stepOf(i, k)), shape: "square" as const }))
       .reverse(),
+    ...sepNames.map((n, i) => ({
+      label: n,
+      value: `${formatShare(it.sepShares[i], 0, locale)}${it.sepCounts[i] !== null ? ` (${formatValue(it.sepCounts[i], { kind: "number", locale })})` : ""}`,
+      color: sepColor(i),
+      shape: "square" as const,
+    })),
     { label: p.netLabel, value: netText(it.net), strong: true },
   ];
   return (
@@ -194,6 +277,14 @@ function Plot(p: { width: number; height: number; items: Item[]; names: string[]
           <text x={width - 4} y={top - 6} textAnchor="end" className="clui-tick" aria-hidden>
             {p.netLabel}
           </text>
+        )}
+        {hasSep && (
+          <g aria-hidden>
+            <line x1={sx0} x2={sx0} y1={top - 4} y2={bottom} style={{ stroke: "var(--clui-axis)" }} />
+            <text x={sx0} y={top - 6} className="clui-tick">
+              {sepHead}
+            </text>
+          </g>
         )}
         {items.map((it, r) => {
           const y = band(r);
@@ -220,6 +311,7 @@ function Plot(p: { width: number; height: number; items: Item[]; names: string[]
                   </g>
                 );
               })}
+              {hasSep && sepSegs(it, y, h)}
               {p.showNet && (
                 <text x={width - 4} y={y + h / 2} dy="0.32em" textAnchor="end" className="clui-label-strong" style={{ fill: toneText(toneOf(it.net)) }}>
                   {netText(it.net)}

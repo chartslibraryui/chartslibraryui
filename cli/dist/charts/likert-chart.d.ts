@@ -9,5 +9,12 @@ export interface LikertChartProps<T extends object = Row> extends FrameProps<T> 
     sort?: "none" | "net";
     netLabel?: string;
     showNet?: boolean;
+    separate?: string[];
 }
+export declare function likertShares(counts: (number | null)[], sepCounts?: (number | null)[]): {
+    shares: number[];
+    sepShares: number[];
+    total: number;
+    net: number;
+};
 export declare function LikertChart<T extends object = Row>(props: LikertChartProps<T>): ReactElement;

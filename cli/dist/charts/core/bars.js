@@ -51,9 +51,12 @@ function BarsChartInner(props) {
             if (neg)
                 issues.push({ level: "error", message: "100% stacked bars can't show negative values. Use stacked or grouped bars." });
         }
+        let order = rows.map((_, i) => i);
         if (sort !== "none") {
             const val = (r) => keys.reduce((a, k) => a + (typeof r?.[k] === "number" ? r[k] : 0), 0);
-            rows = rows.sort((a, b) => (sort === "asc" ? val(a) - val(b) : val(b) - val(a)));
+            const totals = rows.map(val);
+            order = order.sort((a, b) => (sort === "asc" ? totals[a] - totals[b] : totals[b] - totals[a]));
+            rows = order.map((i) => rows[i]);
         }
         const cols = Object.fromEntries(keys.map((k) => [k, column(rows, k).values]));
         if (rows.length > 300)
@@ -69,9 +72,9 @@ function BarsChartInner(props) {
         const dates = parsed.length && parsed.every((t, i) => t !== null && (i === 0 || t >= (parsed[i - 1] ?? Infinity)))
             ? parsed
             : null;
-        return { issues, rows, cols, dates };
+        return { issues, rows, order, cols, dates };
     }, [data, x, keySig, sort, layout, floating]);
-    const { issues, rows, cols, dates } = prep;
+    const { issues, rows, order, cols, dates } = prep;
     const netOn = showNet && layout === "stacked";
     const { bySeries: ranges, issues: rangeIssues } = useMemo(() => preparePointRanges(rows, series, stacked ? undefined : pointRanges), [rows, series, stacked, pointRanges]);
     const floatingSpec = useMemo(() => preparePointRanges(rows, series, floating ? { [series[0].key]: floating } : undefined), [rows, series, floating]);
@@ -88,8 +91,18 @@ function BarsChartInner(props) {
     const ids = highlightBy && highlightBy !== x ? rows.map((r) => String(r?.[highlightBy] ?? "")) : cats;
     const wanted = highlight === undefined ? null : new Set((Array.isArray(highlight) ? highlight : [highlight]).map(String));
     const hl = wanted ? new Set(cats.filter((_, i) => wanted.has(ids[i]))) : null;
-    const partialIndex = partialFrom !== undefined ? ids.indexOf(String(partialFrom)) : -1;
-    const forecastIndex = forecastFrom !== undefined ? ids.indexOf(String(forecastFrom)) : -1;
+    const dataIndex = (name) => {
+        if (name === undefined)
+            return -1;
+        let first = -1;
+        ids.forEach((id, i) => {
+            if (id === String(name) && (first < 0 || order[i] < first))
+                first = order[i];
+        });
+        return first;
+    };
+    const partialIndex = dataIndex(partialFrom);
+    const forecastIndex = dataIndex(forecastFrom);
     const nameKey = highlightBy ?? x;
     const highlightKey = String(highlight);
     const idsKey = ids.join("|");
@@ -246,6 +259,7 @@ function BarsChartInner(props) {
                 labels,
                 partialIndex,
                 forecastIndex,
+                order,
                 references,
                 colorBySign,
                 favorable,
@@ -322,8 +336,8 @@ function tooltipFor(p, i, L) {
     for (const s of p.visible)
         rows.push(...rangeTooltip(p.ranges.get(s.key), i, L, p.format));
     const tags = [
-        p.partialIndex >= 0 && i >= p.partialIndex ? "Partial period" : null,
-        p.forecastIndex >= 0 && i >= p.forecastIndex ? L.forecast : null,
+        p.partialIndex >= 0 && p.order[i] >= p.partialIndex ? "Partial period" : null,
+        p.forecastIndex >= 0 && p.order[i] >= p.forecastIndex ? L.forecast : null,
     ].filter(Boolean);
     return { title: p.cats[i], rows, footer: tags.length ? tags.join(" · ") : undefined };
 }
@@ -331,8 +345,8 @@ function labelFmt(p) {
     return labelFormatter(p.format, p.segs.map((cat) => cat.reduce((a, s) => a + (s.raw ?? 0), 0)));
 }
 function markStyle(p, i, fill) {
-    const forecast = p.forecastIndex >= 0 && i >= p.forecastIndex;
-    const partial = p.partialIndex >= 0 && i >= p.partialIndex;
+    const forecast = p.forecastIndex >= 0 && p.order[i] >= p.forecastIndex;
+    const partial = p.partialIndex >= 0 && p.order[i] >= p.partialIndex;
     if (forecast)
         return { fill: "transparent", stroke: fill, strokeWidth: 1.5, strokeDasharray: "3 2" };
     if (partial)
