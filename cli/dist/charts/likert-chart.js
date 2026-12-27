@@ -72,11 +72,11 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
             const counts = keys.map((key) => read(r, key));
             const sepCounts = sepKeys.map((key) => read(r, key));
             const s = likertShares(counts, sepCounts);
-            if (s.total <= 0) {
+            if (s.total <= 0 && !s.sepShares.some((share) => share > 0)) {
                 empty++;
                 continue;
             }
-            items.push({ name: String(r?.[label] ?? ""), counts, shares: s.shares, total: s.total, net: s.net, sepCounts, sepShares: s.sepShares, row: r });
+            items.push({ name: String(r?.[label] ?? ""), counts, shares: s.shares, total: s.total, net: s.total ? s.net : null, sepCounts, sepShares: s.sepShares, row: r });
         }
         if (invalid)
             issues.push({ level: "error", message: `${plural(invalid, "answer value")} ${agree(invalid, "are")} not numbers. Convert to numbers before charting.` });
@@ -87,7 +87,7 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
         if (!items.length && !invalid)
             issues.push({ level: "error", message: "Nothing to draw: no row has a positive answer count." });
         if (sort === "net")
-            items = [...items].sort((a, b) => b.net - a.net);
+            items = [...items].sort((a, b) => (b.net ?? -2) - (a.net ?? -2));
         return { items, issues };
     }, [data, label, sig, sort]);
     const { items } = prep;
@@ -117,13 +117,17 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
     const summary = items.length
         ? `Diverging stacked bars for ${plural(items.length, "item")} on a ${keys.length}-point scale.${apart} ${items
             .slice(0, 8)
-            .map((it) => `${it.name}: ${netLabel} ${netText(it.net)}${it.sepShares.map((s, i) => `, ${sepNames[i]} ${formatShare(s, 0, locale)}`).join("")}`)
+            .map((it) => {
+            const score = it.net === null ? "all answers are shown separately" : `${netLabel} ${netText(it.net)}`;
+            const shares = it.sepShares.map((s, i) => `, ${sepNames[i]} ${formatShare(s, 0, locale)}`).join("");
+            return `${it.name}: ${score}${shares}`;
+        })
             .join("; ")}.`
         : "Diverging stacked bars with nothing to draw.";
     return (_jsx(ChartFrame, { ...frame, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(Plot, { width, height, items, names, sepNames, netLabel, showNet }) }));
 }
 const netText = (net) => {
-    if (!Number.isFinite(net))
+    if (net === null || !Number.isFinite(net))
         return "–";
     const v = Math.round(net * 100);
     return v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : "0";
@@ -206,6 +210,6 @@ function Plot(p) {
                                     const step = stepOf(s.i, k);
                                     const txt = formatShare(it.shares[s.i], 0, locale);
                                     return (_jsxs("g", { children: [_jsx("rect", { x: x0, y: y, width: w, height: h, style: { fill: tokens.div(step), stroke: "var(--clui-surface)" }, strokeWidth: 1 }), w > textWidth(txt, FONT) + 6 && h >= 14 && (_jsx("text", { x: x0 + w / 2, y: y + h / 2, dy: "0.32em", textAnchor: "middle", className: "clui-label", style: { fill: tokens.divInk(step), pointerEvents: "none" }, children: txt }))] }, s.i));
-                                }), hasSep && sepSegs(it, y, h), p.showNet && (_jsx("text", { x: width - 4, y: y + h / 2, dy: "0.32em", textAnchor: "end", className: "clui-label-strong", style: { fill: toneText(toneOf(it.net)) }, children: netText(it.net) }))] }, r));
+                                }), hasSep && sepSegs(it, y, h), p.showNet && (_jsx("text", { x: width - 4, y: y + h / 2, dy: "0.32em", textAnchor: "end", className: "clui-label-strong", style: { fill: toneText(toneOf(it.net ?? 0)) }, children: netText(it.net) }))] }, r));
                     }), _jsx("rect", { x: 0, y: top, width: width, height: Math.max(0, bottom - top), fill: "transparent", onPointerMove: onMove, onPointerLeave: () => setActive(null) })] }), active !== null && items[active] && (_jsx(ChartTooltip, { row: items[active]?.row, x: x(0), y: band(active) + band.bandwidth / 2, width: width, height: height, data: { title: items[active].name, rows: tip(items[active]) } }))] }));
 }

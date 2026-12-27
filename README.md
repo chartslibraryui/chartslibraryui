@@ -1,12 +1,15 @@
-<p align="center">
-  <a href="https://chartslibraryui.com">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/banner-dark.png">
-      <source media="(prefers-color-scheme: light)" srcset="./.github/assets/banner-light.png">
-      <img alt="ChartslibraryUI: a chart library for React, JavaScript and Python" src="./.github/assets/banner-light.png" width="100%">
-    </picture>
-  </a>
-</p>
+# ChartslibraryUI
+
+[ChartslibraryUI](https://chartslibraryui.com) is a chart library for React, JavaScript and Python with 74 chart types.
+This repository includes 41 free charts under the [MIT license](./LICENSE). The other 33 are [Pro](https://chartslibraryui.com/pricing).
+
+```sh
+npm install chartslibraryui
+```
+
+[Python and other installation options](#install) · [Browse the charts](https://chartslibraryui.com/charts)
+
+[![Line chart comparing monthly recurring revenue with the plan](./.github/assets/line-chart.png)](https://chartslibraryui.com/charts/line-chart)
 
 <p align="center">
   <a href="https://github.com/chartslibraryui/chartslibraryui/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/chartslibraryui/chartslibraryui/actions/workflows/test.yml/badge.svg?branch=main"></a>
@@ -31,10 +34,6 @@
   &nbsp;·&nbsp;
   <a href="https://chartslibraryui.com/pricing"><b>Pro</b></a>
 </p>
-
-**A chart library for React, JavaScript and Python.** ChartslibraryUI has 74 chart types, from everyday ones such as line, bar, area, scatter and donut to sankey, candlestick, waterfall and cohort charts. There is **no other chart library underneath**. In React, install the npm package, or add a chart to your project as one `.tsx` file that you can edit.
-
-This repository holds the **41 free, MIT-licensed charts**. The 33 [Pro](https://chartslibraryui.com/pricing) charts and dashboard blocks (waterfall, variance, cohort heatmap, pacing, fan chart and more) are not in this repository.
 
 ## Showcase
 
@@ -320,25 +319,25 @@ How each chart type works, when to use it and how to build one:
 - [Accessible React charts: which library to choose](https://chartslibraryui.com/guides/accessible-react-charts)
 - [React charts with 100,000 points: which library to use](https://chartslibraryui.com/guides/react-charts-large-data)
 - [Copy-paste React charts with no chart library](https://chartslibraryui.com/guides/copy-paste-react-charts)
-- [Better Charts in Lovable, Bolt and v0: How to Add ChartslibraryUI](https://chartslibraryui.com/guides/charts-in-lovable-bolt-v0)
-- [shadcn Combo Chart: Bars and a Line Together, Without a Dual Axis](https://chartslibraryui.com/guides/shadcn-combo-chart)
+- [Better Charts in Lovable, Bolt and v0: How to Add Them](https://chartslibraryui.com/guides/charts-in-lovable-bolt-v0)
+- [shadcn Combo Chart: Bars and a Line Without a Dual Axis](https://chartslibraryui.com/guides/shadcn-combo-chart)
 - [shadcn Candlestick Chart: OHLC Prices in a shadcn Project](https://chartslibraryui.com/guides/shadcn-candlestick-chart)
-- [shadcn Waterfall Chart: Options, Pitfalls and How to Install One](https://chartslibraryui.com/guides/shadcn-waterfall-chart)
+- [shadcn Waterfall Chart: Pitfalls and How to Install One](https://chartslibraryui.com/guides/shadcn-waterfall-chart)
 - [shadcn Sankey Chart: What to Check and How to Install One](https://chartslibraryui.com/guides/shadcn-sankey-chart)
-- [shadcn Cohort Chart: Retention Heatmap or Curves, and How to Install One](https://chartslibraryui.com/guides/shadcn-cohort-chart)
+- [shadcn Cohort Chart: Retention Heatmap or Curves](https://chartslibraryui.com/guides/shadcn-cohort-chart)
 - [shadcn Heatmap Chart: When to Use One and How to Install It](https://chartslibraryui.com/guides/shadcn-heatmap-chart)
 - [shadcn Histogram: Bins, Pitfalls and a Free Component](https://chartslibraryui.com/guides/shadcn-histogram)
-- [shadcn Gauge Chart: When a Gauge Is the Right Call, and a Free One](https://chartslibraryui.com/guides/shadcn-gauge-chart)
-- [Bullet Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/bullet-chart)
+- [shadcn Gauge Chart: When to Use a Gauge, and a Free One](https://chartslibraryui.com/guides/shadcn-gauge-chart)
+- [Bullet Chart: What It Is and How to Make One (Excel, React)](https://chartslibraryui.com/guides/bullet-chart)
 - [Dumbbell Chart: When to Use It, Excel Steps and React Code](https://chartslibraryui.com/guides/dumbbell-chart)
-- [Slope Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/slope-chart)
-- [Waffle Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/waffle-chart)
-- [Small Multiples: Examples, Excel Steps and a Free React Chart](https://chartslibraryui.com/guides/small-multiples)
-- [Fan Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/fan-chart)
+- [Slope Chart: What It Is and How to Make One (Excel, React)](https://chartslibraryui.com/guides/slope-chart)
+- [Waffle Chart: What It Is and How to Make One (Excel, React)](https://chartslibraryui.com/guides/waffle-chart)
+- [Small Multiples: Examples, Excel Steps and Free React Code](https://chartslibraryui.com/guides/small-multiples)
+- [Fan Chart: What It Is and How to Make One (Excel, React)](https://chartslibraryui.com/guides/fan-chart)
 - [How to make a break-even chart in Excel and React](https://chartslibraryui.com/guides/break-even-chart)
-- [Variance Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/variance-chart)
-- [Budget vs Actual Chart: What It Is, When to Use It and How to Make One (Excel and React)](https://chartslibraryui.com/guides/budget-vs-actual-chart)
-- [The same budget vs actual dashboard in shadcn/ui and ChartslibraryUI](https://chartslibraryui.com/guides/budget-vs-actual-shadcn-vs-chartslibraryui)
+- [Variance Chart Explained: How to Make One in Excel or React](https://chartslibraryui.com/guides/variance-chart)
+- [Budget vs Actual Chart: How to Make One in Excel or React](https://chartslibraryui.com/guides/budget-vs-actual-chart)
+- [Budget vs Actual Dashboard: shadcn/ui vs ChartslibraryUI](https://chartslibraryui.com/guides/budget-vs-actual-shadcn-vs-chartslibraryui)
 - [7 Highcharts alternatives for React](https://chartslibraryui.com/guides/highcharts-alternatives-react)
 - [7 ApexCharts alternatives for React](https://chartslibraryui.com/guides/apexcharts-alternatives)
 - [Charts in Appsmith with a custom widget](https://chartslibraryui.com/guides/charts-in-appsmith)
@@ -347,24 +346,24 @@ How each chart type works, when to use it and how to build one:
 Building dashboards:
 
 - [Fintech dashboard in React: payments and lending charts](https://chartslibraryui.com/guides/fintech-dashboard-react)
-- [Crypto and trading dashboard in React: candlesticks, P&L and allocation](https://chartslibraryui.com/guides/crypto-trading-dashboard-react)
-- [Marketing analytics dashboard in React: spend, CAC, ROAS and funnels](https://chartslibraryui.com/guides/marketing-analytics-dashboard-react)
+- [Crypto and trading dashboard in React: candlesticks and P&L](https://chartslibraryui.com/guides/crypto-trading-dashboard-react)
+- [Marketing analytics dashboard in React: CAC, ROAS, funnels](https://chartslibraryui.com/guides/marketing-analytics-dashboard-react)
 - [Build a dashboard from Postgres in React (Next.js)](https://chartslibraryui.com/guides/postgres-dashboard-react)
 - [Build a React dashboard from Snowflake (Next.js)](https://chartslibraryui.com/guides/snowflake-dashboard-react)
 - [Build a React dashboard from BigQuery (Next.js)](https://chartslibraryui.com/guides/bigquery-dashboard-react)
 - [Build a product analytics dashboard in React](https://chartslibraryui.com/guides/product-analytics-dashboard-react)
-- [Build a Stripe revenue dashboard in React (MRR, revenue, churn)](https://chartslibraryui.com/guides/stripe-dashboard-react)
-- [Turn a Google Sheet into a live dashboard (React or plain HTML)](https://chartslibraryui.com/guides/google-sheets-dashboard)
+- [Build a Stripe revenue dashboard in React (MRR, churn)](https://chartslibraryui.com/guides/stripe-dashboard-react)
+- [Turn a Google Sheet into a live dashboard (React or HTML)](https://chartslibraryui.com/guides/google-sheets-dashboard)
 - [The best React chart libraries](https://chartslibraryui.com/guides/best-react-chart-libraries-2027)
 - [Best free chart libraries for finance dashboards](https://chartslibraryui.com/guides/best-react-charts-for-finance-dashboards-2027)
 - [The best shadcn chart components](https://chartslibraryui.com/guides/best-shadcn-chart-components-2027)
 - [The best charts for SaaS metrics dashboards](https://chartslibraryui.com/guides/best-charts-for-saas-metrics-dashboards-2027)
 - [The best chart library for AI coding agents](https://chartslibraryui.com/guides/best-chart-library-for-ai-coding-agents-2027)
-- [Data Visualization in the Age of AI: When Anyone Can Make a Chart, Trust Is the Hard Part](https://chartslibraryui.com/guides/data-visualization-in-the-age-of-ai)
+- [Data Visualization in the Age of AI: Trust Is the Hard Part](https://chartslibraryui.com/guides/data-visualization-in-the-age-of-ai)
 - [How to Make an AI-Built Dashboard Look Professional](https://chartslibraryui.com/guides/make-ai-built-dashboards-look-professional)
-- [Build a React Dashboard with Claude Code or Cursor (Charts That Stay Consistent)](https://chartslibraryui.com/guides/build-a-dashboard-with-claude-code)
+- [Build a React Dashboard with Claude Code or Cursor](https://chartslibraryui.com/guides/build-a-dashboard-with-claude-code)
 - [The Best Chart MCP Servers (Images, Videos and React Code)](https://chartslibraryui.com/guides/best-chart-mcp-servers-2027)
-- [Recharts Waterfall Chart: Why the Transparent-Bar Trick Breaks Below Zero](https://chartslibraryui.com/guides/recharts-waterfall-chart-negative-values)
+- [Recharts Waterfall Chart: Why It Breaks Below Zero](https://chartslibraryui.com/guides/recharts-waterfall-chart-negative-values)
 
 ## ChartslibraryUI Pro
 

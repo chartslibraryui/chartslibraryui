@@ -269,7 +269,8 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
       ...unmatchedNames("partialFrom", nameKey, partialFrom, ids),
       ...unmatchedNames("forecastFrom", nameKey, forecastFrom, ids),
     ],
-    [issues, liveSize, rangeIssues, floatingSpec, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey], // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- highlightKey and idsKey track the names checked by unmatchedNames.
+    [issues, liveSize, rangeIssues, floatingSpec, pointRanges, stacked, layout, showNet, nameKey, highlightKey, partialFrom, forecastFrom, idsKey],
   );
 
   // per category segments

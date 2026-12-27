@@ -33,6 +33,22 @@ describe("likertShares", () => {
 });
 
 describe("LikertChart separate", () => {
+  it("shows a separate-only row without inventing a net score", () => {
+    const data = [{ q: "Tools", no: 0, yes: 0, dk: 3 }];
+    const { container } = render(<LikertChart width={600} data={data} label="q" responses={["no", "yes"]} separate={["dk"]} />);
+    expect(sr(container)).toContain("Tools: all answers are shown separately, dk 100%");
+    expect(container.textContent).not.toContain("without any answers");
+    expect(container.querySelector("figure svg")?.textContent).toContain("100%");
+    expect(sr(container)).not.toContain("Net 0");
+  });
+
+  it("counts only truly empty rows when several answers are separate", () => {
+    const data = [{ q: "A", dk: 3, na: 1 }, { q: "B", dk: 0, na: 0 }];
+    const { container } = render(<LikertChart width={600} data={data} label="q" responses={["no", "yes"]} separate={["dk", "na"]} />);
+    expect(sr(container)).toContain("A: all answers are shown separately, dk 75%, na 25%");
+    expect(container.textContent).toContain("1 row without any answers");
+  });
+
   it("draws the same chart as before when separate is not set", () => {
     const a = render(<LikertChart width={600} data={rows} label="q" responses={responses.slice(0, 5)} />);
     const b = render(<LikertChart width={600} data={rows} label="q" responses={responses.slice(0, 5)} separate={[]} />);

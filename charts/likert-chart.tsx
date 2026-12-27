@@ -37,7 +37,7 @@ interface Item {
   shares: number[];
   /** Answers on the scale. */
   total: number;
-  net: number;
+  net: number | null;
   /** Counts of the separate answers, in `separate` order. */
   sepCounts: (number | null)[];
   /** Shares of the separate answers in all answers of the row. */
@@ -120,11 +120,11 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
       const counts = keys.map((key) => read(r, key));
       const sepCounts = sepKeys.map((key) => read(r, key));
       const s = likertShares(counts, sepCounts);
-      if (s.total <= 0) {
+      if (s.total <= 0 && !s.sepShares.some((share) => share > 0)) {
         empty++;
         continue;
       }
-      items.push({ name: String(r?.[label] ?? ""), counts, shares: s.shares, total: s.total, net: s.net, sepCounts, sepShares: s.sepShares, row: r });
+      items.push({ name: String(r?.[label] ?? ""), counts, shares: s.shares, total: s.total, net: s.total ? s.net : null, sepCounts, sepShares: s.sepShares, row: r });
     }
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "answer value")} ${agree(invalid, "are")} not numbers. Convert to numbers before charting.` });
     if (negative) issues.push({ level: "note", ...localizedIssue(
@@ -138,7 +138,8 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
       `Zeilen ohne Antworten wurden ausgelassen. Anzahl: ${empty}.`,
     ) });
     if (!items.length && !invalid) issues.push({ level: "error", message: "Nothing to draw: no row has a positive answer count." });
-    if (sort === "net") items = [...items].sort((a, b) => b.net - a.net);
+    // Net scores range from -1 to 1. Keep rows without a score last.
+    if (sort === "net") items = [...items].sort((a, b) => (b.net ?? -2) - (a.net ?? -2));
     return { items, issues };
   }, [data, label, sig, sort]); // eslint-disable-line react-hooks/exhaustive-deps
   const { items } = prep;
@@ -168,7 +169,11 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
   const summary = items.length
     ? `Diverging stacked bars for ${plural(items.length, "item")} on a ${keys.length}-point scale.${apart} ${items
         .slice(0, 8)
-        .map((it) => `${it.name}: ${netLabel} ${netText(it.net)}${it.sepShares.map((s, i) => `, ${sepNames[i]} ${formatShare(s, 0, locale)}`).join("")}`)
+        .map((it) => {
+          const score = it.net === null ? "all answers are shown separately" : `${netLabel} ${netText(it.net)}`;
+          const shares = it.sepShares.map((s, i) => `, ${sepNames[i]} ${formatShare(s, 0, locale)}`).join("");
+          return `${it.name}: ${score}${shares}`;
+        })
         .join("; ")}.`
     : "Diverging stacked bars with nothing to draw.";
   return (
@@ -178,8 +183,8 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
   );
 }
 
-const netText = (net: number) => {
-  if (!Number.isFinite(net)) return "–";
+const netText = (net: number | null) => {
+  if (net === null || !Number.isFinite(net)) return "–";
   const v = Math.round(net * 100);
   return v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : "0";
 };
@@ -313,7 +318,7 @@ function Plot(p: { width: number; height: number; items: Item[]; names: string[]
               })}
               {hasSep && sepSegs(it, y, h)}
               {p.showNet && (
-                <text x={width - 4} y={y + h / 2} dy="0.32em" textAnchor="end" className="clui-label-strong" style={{ fill: toneText(toneOf(it.net)) }}>
+                <text x={width - 4} y={y + h / 2} dy="0.32em" textAnchor="end" className="clui-label-strong" style={{ fill: toneText(toneOf(it.net ?? 0)) }}>
                   {netText(it.net)}
                 </text>
               )}

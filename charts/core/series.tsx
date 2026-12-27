@@ -377,7 +377,8 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
             ...unmatchedNames("partialFrom", x, partialFrom, xIds),
             ...unmatchedNames("forecastFrom", x, forecastFrom, xIds),
           ],
-    [issues, extraIssues, x, highlightXKey, partialKey, forecastKey, xIdsKey], // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- The string keys track the category names checked by unmatchedNames.
+    [issues, extraIssues, x, highlightXKey, partialKey, forecastKey, xIdsKey],
   );
   const hxIndexes = (highlightX === undefined ? [] : Array.isArray(highlightX) ? highlightX : [highlightX])
     .map((v) => {
