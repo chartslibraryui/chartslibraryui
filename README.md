@@ -228,6 +228,7 @@ Every chart page on [the website](https://chartslibraryui.com/charts) has live e
 - Guide: [chartslibraryui.com/docs/ai-agents](https://chartslibraryui.com/docs/ai-agents).
 
 <a href="https://serverdex.io/server/com-chartslibraryui-charts?utm_source=badge"><img src="https://serverdex.io/brand/badge.svg" alt="ChartslibraryUI — listed on Serverdex" width="123" height="40" loading="lazy"></a>
+<a href="https://mcprush.com/to/chartslibraryui-mcp?ref=badge"><img src="https://mcprush.com/badge/chartslibraryui-mcp/score.svg" alt="ChartslibraryUI MCP on mcprush" height="40" loading="lazy"></a>
 
 ## Charts
 
