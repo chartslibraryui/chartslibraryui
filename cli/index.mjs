@@ -161,6 +161,35 @@ export function targetPath(cwd, dir, target) {
   return full;
 }
 
+/**
+ * Refuses a write whose path, from the project root down, goes through a symlink that leaves the project. A cloned
+ * repository can contain such links. Links that stay inside the project are fine; so is a --dir outside it.
+ */
+export function assertInsideProject(cwd, full) {
+  const rel = path.relative(cwd, full);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) return;
+  const root = fs.realpathSync(cwd);
+  let cur = cwd;
+  for (const part of rel.split(path.sep)) {
+    cur = path.join(cur, part);
+    let st;
+    try {
+      st = fs.lstatSync(cur);
+    } catch {
+      return; // the rest doesn't exist yet
+    }
+    if (!st.isSymbolicLink()) continue;
+    let real = null;
+    try {
+      real = fs.realpathSync(cur);
+    } catch {
+      // dangling link: writing would create its target
+    }
+    if (!real || !(real + path.sep).startsWith(root + path.sep))
+      throw new Error(`Refusing to write through a symlink that leaves the project: ${relativePath(cwd, cur)}`);
+  }
+}
+
 /** Vite and other src/ projects keep components under src/: default there unless the project already has components/. */
 export function defaultDir(cwd) {
   const has = (p) => fs.existsSync(path.join(cwd, p));
@@ -235,8 +264,10 @@ const pendingFile = (cwd, rel) => baseFile(cwd, rel) + ".pending";
 function saveBases(cwd, entries) {
   if (!entries.length) return;
   const m = readManifest(cwd);
+  assertInsideProject(cwd, manifestFile(cwd));
   for (const { rel, content, version } of entries) {
     const p = baseFile(cwd, rel);
+    assertInsideProject(cwd, p);
     fs.mkdirSync(path.dirname(p), { recursive: true });
     fs.writeFileSync(p, content);
     fs.rmSync(pendingFile(cwd, rel), { force: true });
@@ -267,6 +298,7 @@ export async function add(opts, log = console.log) {
         continue;
       }
       if (!opts.dryRun) {
+        assertInsideProject(opts.cwd, dest);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.writeFileSync(dest, f.content);
       }
@@ -342,6 +374,7 @@ export async function update(opts, log = console.log) {
       seen.add(rel);
       const write = (text) => {
         if (opts.dryRun) return;
+        assertInsideProject(opts.cwd, dest);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.writeFileSync(dest, text);
       };
@@ -381,6 +414,8 @@ export async function update(opts, log = console.log) {
           results.merged.push(rel);
         } else {
           if (!opts.dryRun) {
+            assertInsideProject(opts.cwd, dest + ".new");
+            assertInsideProject(opts.cwd, pending);
             fs.writeFileSync(dest + ".new", m.text);
             fs.mkdirSync(path.dirname(pending), { recursive: true });
             fs.writeFileSync(pending, f.content);
