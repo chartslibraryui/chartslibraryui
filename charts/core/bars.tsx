@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.14.4 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.14.5 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -654,14 +654,11 @@ function VerticalPlot(p: PlotP) {
           x1={width}
         />
         {hasMarkerRow &&
-          (() => {
-            const mi = Math.min(...[p.partialIndex, p.forecastIndex].filter((v) => v >= 0));
-            return (
-              <text x={right} y={11} textAnchor="end" className="clui-annot">
-                {mi === p.forecastIndex ? "Forecast (outlined)" : "Partial period (faded)"}
-              </text>
-            );
-          })()}
+          (
+            <text x={right} y={11} textAnchor="end" className="clui-annot">
+              {[p.partialIndex >= 0 && p.partialIndex !== p.forecastIndex && "Partial period (faded)", p.forecastIndex >= 0 && "Forecast (outlined)"].filter(Boolean).join(" · ")}
+            </text>
+          )}
         {active !== null && (
           <rect x={band(active) - (band.step - band.bandwidth) / 2} y={top} width={band.step} height={bottom - top} style={{ fill: "var(--clui-grid)", opacity: 0.6 }} />
         )}

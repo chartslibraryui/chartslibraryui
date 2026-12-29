@@ -361,7 +361,7 @@ export async function update(opts, log = console.log) {
   const dir = installDir(opts);
   const items = await resolve(base, names);
   const { merge3 } = await import("./merge.mjs");
-  const results = { updated: [], merged: [], unchanged: [], added: [], conflicts: [], noBase: [], replaced: [], deps: new Set() };
+  const results = { updated: [], merged: [], unchanged: [], kept: [], added: [], conflicts: [], noBase: [], replaced: [], deps: new Set() };
   const bases = [];
   const seen = new Set();
   for (const item of items) {
@@ -405,7 +405,7 @@ export async function update(opts, log = console.log) {
         results.updated.push(rel);
       } else if (f.content === orig) {
         if (orig !== readBase(opts.cwd, rel)) bases.push(next); // a resolved conflict: the pending release becomes the base
-        results.unchanged.push(rel); // only you changed it
+        results.kept.push(rel); // only you changed it
       } else {
         const m = merge3(orig, mine, f.content, { theirsLabel: `chartslibraryui ${clean(version ?? "new version")}` });
         if (m.clean) {
@@ -430,6 +430,7 @@ export async function update(opts, log = console.log) {
   for (const r of results.updated) log(`  ${c.green("~")} ${r}`);
   for (const r of results.added) log(`  ${c.green("+")} ${r}`);
   for (const r of results.merged) log(`  ${c.green("M")} ${r} ${c.dim("(merged with your edits)")}`);
+  for (const r of results.kept) log(`  = ${r} ${c.dim("(your edits kept, nothing new in this release)")}`);
   for (const r of results.replaced) log(`  ${c.yellow("!")} ${r} ${c.dim("(replaced, --overwrite)")}`);
   for (const r of results.noBase) log(`  ${c.yellow("?")} ${r} ${c.dim("(kept: installed before 1.14, so local edits can't be told apart)")}`);
   for (const { file, ranges } of results.conflicts) {
@@ -438,7 +439,7 @@ export async function update(opts, log = console.log) {
   }
   log("");
   const n = (k) => results[k].length;
-  log(`Updated ${n("updated") + n("added") + n("replaced")}, merged ${n("merged")}, unchanged ${n("unchanged")}, conflicts ${n("conflicts")}${would}.`);
+  log(`Updated ${n("updated") + n("added") + n("replaced")}, merged ${n("merged")}, unchanged ${n("unchanged")}, kept with your edits ${n("kept")}, conflicts ${n("conflicts")}${would}.`);
   if (results.noBase.length)
     log(c.yellow(`${n("noBase")} file${n("noBase") === 1 ? "" : "s"} differ from this release and have no install record. Review with git, then replace them:\n  npx chartslibraryui update ${opts.all ? "--all" : names.join(" ")} --overwrite\nFrom then on, updates keep your edits.`));
   if (results.conflicts.length)
@@ -585,6 +586,6 @@ const invoked = isEntry(process.argv[1], import.meta.url);
 if (invoked) {
   main().catch((e) => {
     console.error(c.red(`error: ${e.message}`));
-    process.exit(1);
+    process.exitCode = 1; // process.exit() here can abort on Windows while a stream is still closing
   });
 }

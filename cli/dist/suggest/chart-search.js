@@ -5,6 +5,7 @@ const TIME = /\b(over time|trend|trends|history|monthly|daily|weekly|quarterly|y
 const SPECIALIZED_TREND = /\b(vs|versus|against|variance|budget|plan|forecast\w*|goal|target|retention|cohort|index|rank\w*|stack\w*|breakdown|share|split|composition|candlestick|ohlc|volume|uptime|heatmap|funnel|distribution|correlat\w*)\b/;
 const INTENTS = [
     [/\b(drop ?offs?|drop out|dropping|funnel|conversion|leak)\b/, { "funnel-chart": 10, "sankey-chart": 3 }],
+    [/\b(los(e|es|ing)|lost)\b.*\b(customers?|users?|leads?|visitors?|signups?|people|deals?)\b|\b(customers?|users?|leads?|visitors?|people|deals?)\b.*\b(los(e|es|ing)|lost)\b/, { "funnel-chart": 14, "sankey-chart": 8, "cohort-heatmap": 4 }],
     [/\b(share|split|breakdown|composition|part of|proportion|makeup|make up)\b/, { "donut-chart": 20, "treemap": 6, "pie-chart": 5, "waffle-chart": 3 }],
     [/\b(distribution|spread|histogram|how .* (are|is) spread)\b/, { "histogram": 8, "box-plot": 4, "violin-plot": 2 }],
     [/\bby (region|country|countries|product|products|team|teams|channel|channels|category|categories|department|departments|customer|customers|plan|plans|store|stores|rep|reps|source|sources)\b/, { "horizontal-bar-chart": 7, "bar-chart": 5 }],

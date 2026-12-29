@@ -14,7 +14,7 @@ from warnings import warn
 from ._data import callable_error, json_value, rows
 from ._html import Chart, META, Theme, options
 
-__version__ = "0.4.1"
+__version__ = "0.4.2"
 _SCHEMAS = META["charts"]
 _ALIASES = META["aliases"]
 _JS_ONLY = META["js_only"]

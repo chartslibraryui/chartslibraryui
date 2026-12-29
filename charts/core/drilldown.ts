@@ -1,5 +1,5 @@
 "use client";
-// core/drilldown.ts · ChartslibraryUI 1.14.4 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/drilldown.ts · ChartslibraryUI 1.14.5 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useState } from "react";
 import { announceChart, type Crumb } from "./frame";

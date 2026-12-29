@@ -633,6 +633,7 @@ def likert_chart(
     sort: Any = ...,
     net_label: str = ...,
     show_net: bool = ...,
+    separate: Any = ...,
     title: Any = ...,
     description: str = ...,
     subtitle: Any = ...,

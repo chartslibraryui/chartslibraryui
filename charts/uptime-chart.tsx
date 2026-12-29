@@ -1,5 +1,5 @@
 "use client";
-// uptime-chart.tsx · ChartslibraryUI 1.14.4 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// uptime-chart.tsx · ChartslibraryUI 1.14.5 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";

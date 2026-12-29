@@ -93,7 +93,22 @@ export function HeatGrid({ width, height, rows, cols, get, getRow, fill, ink, fo
     const colLabelsKeep = thinLabels(cols.map((_, j) => left + j * cellW + cellW / 2), cols, AXIS_FONT, 6);
     const showLabels = (labels === true || labels === "auto") && cellW >= 34 && cellH >= 18;
     const a = active !== null ? { r: Math.floor(active / cols.length), c: active % cols.length } : null;
-    const cellText = (v) => (v === null || v === undefined ? "" : formatValue(v, format));
+    const decimals = useMemo(() => {
+        if (format !== undefined)
+            return undefined;
+        let most = 0;
+        for (const [i, r] of rows.entries())
+            for (const [j, c] of cols.entries()) {
+                const v = get(r, c, i, j);
+                if (typeof v !== "number" || !Number.isFinite(v))
+                    continue;
+                if (Math.abs(v) >= 1000)
+                    return undefined;
+                most = Math.max(most, (String(Number(v.toFixed(2))).split(".")[1] ?? "").length);
+            }
+        return most;
+    }, [rows, cols, get, format]);
+    const cellText = (v) => (v === null || v === undefined ? "" : formatValue(v, format, decimals === undefined ? undefined : { decimals }));
     return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": "Heatmap grid. Use arrow keys to move between cells.", ...keyProps, children: [_jsx("defs", { children: _jsxs("pattern", { id: "clui-hatch", width: "6", height: "6", patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)", children: [_jsx("rect", { width: "6", height: "6", style: { fill: "var(--clui-surface)" } }), _jsx("line", { x1: "0", y1: "0", x2: "0", y2: "6", style: { stroke: "var(--clui-grid)" }, strokeWidth: "3" })] }) }), colHeader && (_jsx("text", { x: left, y: 10, className: "clui-annot", children: colHeader })), rowMeta && (_jsx("text", { x: labelW + metaW - 8, y: top - 6, textAnchor: "end", className: "clui-annot", children: rowMetaLabel })), cols.map((c, j) => colLabelsKeep[j] ? (_jsx("text", { x: left + j * cellW + cellW / 2, y: top - 6, textAnchor: "middle", className: "clui-tick", children: truncate(c, Math.max(cellW * 2, 30), AXIS_FONT) }, c)) : null), rows.map((r, i) => (_jsxs("g", { children: [_jsx("text", { x: labelW - 10, y: top + i * cellH + cellH / 2, dy: "0.32em", textAnchor: "end", className: "clui-tick", style: { fill: "var(--clui-ink)" }, children: truncate(r, labelW - 14, AXIS_FONT) }), rowMeta && (_jsx("text", { x: labelW + metaW - 8, y: top + i * cellH + cellH / 2, dy: "0.32em", textAnchor: "end", className: "clui-tick", children: rowMeta(r, i) })), cols.map((c, j) => {
                                 const v = get(r, c, i, j);
                                 const x = left + j * cellW;

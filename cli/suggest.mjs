@@ -39,6 +39,12 @@ export function suggestFile(file, cwd, log = console.log) {
   log("Sampled " + sample.rows.length + (sample.rows.length === 1 ? " row." : " rows.") +
     (sample.truncated ? " Reached the 2,000-row sample limit." : ""));
   log("Columns: " + sample.columns.map((column) => JSON.stringify(column.name) + " (" + suggestionColumnKind(column) + ")").join(", "));
+  const named = (kind) => sample.columns.filter((column) => suggestionColumnKind(column) === kind).map((column) => JSON.stringify(column.name));
+  const percentages = named("percentage");
+  const amounts = named("number");
+  if (percentages.length && amounts.length)
+    log(percentages.join(", ") + (percentages.length === 1 ? " is a percentage" : " are percentages") + ", so the charts below never put " +
+      (percentages.length === 1 ? "it" : "them") + " on the same axis as " + amounts.join(", ") + ".");
   log("In the snippets, rows contains your parsed CSV with these column names. Use numbers or null for measures and fractions for percentages.");
   for (const [index, { chart, why, code }] of suggestCharts(sample, catalog).entries()) {
     const pro = chart.tier === "pro";

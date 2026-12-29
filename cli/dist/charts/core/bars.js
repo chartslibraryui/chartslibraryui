@@ -398,10 +398,7 @@ function VerticalPlot(p) {
             })));
     const onMove = (e) => setActive(band.indexAt(localPoint(e).x + left));
     return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": `${L.chart}. ${L.useArrowKeys}`, ...keyProps, children: [p.patternId && _jsx(PatternDefs, { id: p.patternId, colors: p.patternColors }), _jsx(YGrid, { ticks: ticks, y: y, x0: left, x1: right, format: fmtTick }), _jsx(XLabels, { positions: calendar ? calendar.map(({ i }) => band(i) + band.bandwidth / 2) : cats.map((_, i) => band(i) + band.bandwidth / 2), labels: calendar ? calendar.map(({ text }) => text) : cats, y: bottom + 17, plan: plan, maxLabelWidth: calendar ? 120 : Math.max(40, band.step * 3), ticks: !!calendar, tickTop: bottom, anchorEnds: true, x0: left - 8, x1: width }), hasMarkerRow &&
-                        (() => {
-                            const mi = Math.min(...[p.partialIndex, p.forecastIndex].filter((v) => v >= 0));
-                            return (_jsx("text", { x: right, y: 11, textAnchor: "end", className: "clui-annot", children: mi === p.forecastIndex ? "Forecast (outlined)" : "Partial period (faded)" }));
-                        })(), active !== null && (_jsx("rect", { x: band(active) - (band.step - band.bandwidth) / 2, y: top, width: band.step, height: bottom - top, style: { fill: "var(--clui-grid)", opacity: 0.6 } })), p.segs.map((cat, i) => {
+                        (_jsx("text", { x: right, y: 11, textAnchor: "end", className: "clui-annot", children: [p.partialIndex >= 0 && p.partialIndex !== p.forecastIndex && "Partial period (faded)", p.forecastIndex >= 0 && "Forecast (outlined)"].filter(Boolean).join(" · ") })), active !== null && (_jsx("rect", { x: band(active) - (band.step - band.bandwidth) / 2, y: top, width: band.step, height: bottom - top, style: { fill: "var(--clui-grid)", opacity: 0.6 } })), p.segs.map((cat, i) => {
                         const cx = band(i) + (band.bandwidth - groupW) / 2;
                         const outer = (s) => {
                             if (!p.stacked)

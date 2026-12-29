@@ -1,5 +1,5 @@
 "use client";
-// heatmap.tsx · ChartslibraryUI 1.14.4 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// heatmap.tsx · ChartslibraryUI 1.14.5 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactNode, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
@@ -205,7 +205,19 @@ export function HeatGrid({
   const colLabelsKeep = thinLabels(cols.map((_, j) => left + j * cellW + cellW / 2), cols, AXIS_FONT, 6);
   const showLabels = (labels === true || labels === "auto") && cellW >= 34 && cellH >= 18;
   const a = active !== null ? { r: Math.floor(active / cols.length), c: active % cols.length } : null;
-  const cellText = (v: number | null | undefined) => (v === null || v === undefined ? "" : formatValue(v, format));
+  // without a format, every cell gets the same number of decimals: "−2.0" next to "1.1", not "−2" next to "1.10"
+  const decimals = useMemo(() => {
+    if (format !== undefined) return undefined;
+    let most = 0;
+    for (const [i, r] of rows.entries()) for (const [j, c] of cols.entries()) {
+      const v = get(r, c, i, j);
+      if (typeof v !== "number" || !Number.isFinite(v)) continue;
+      if (Math.abs(v) >= 1000) return undefined;
+      most = Math.max(most, (String(Number(v.toFixed(2))).split(".")[1] ?? "").length);
+    }
+    return most;
+  }, [rows, cols, get, format]);
+  const cellText = (v: number | null | undefined) => (v === null || v === undefined ? "" : formatValue(v, format, decimals === undefined ? undefined : { decimals }));
 
   return (
     <>
