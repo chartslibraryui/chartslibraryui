@@ -641,7 +641,7 @@ One row per service per period (day) with an uptime share (0 to 1) or a status w
 
 ### Waterfall chart: `<WaterfallChart />` (pro), install `@chartslibraryui/waterfall-chart`
 
-A bridge from one total to another, with computed subtotals that always close.
+A bridge from one total to another, with computed subtotals and a warning when a total doesn't match.
 
 Use for: Plan to actual bridges; Revenue to operating income walks; Last year to this year by driver.
 Avoid when: The steps happen over time rather than as drivers (use variance-trend-chart); Totals dwarf the steps so they become invisible; split the bridge or show steps only.
@@ -823,7 +823,7 @@ Rows with a label key and from/to numeric keys.
 
 ### Funnel chart: `<FunnelChart />` (pro), install `@chartslibraryui/funnel-chart`
 
-Nested stages with step and overall conversion printed.
+Nested stages with drop-off counts, step conversion and overall conversion.
 
 Use for: Signup to paid conversion; Sales pipeline stages.
 Avoid when: Stages aren't nested (a later stage can be larger) (use bar-chart).

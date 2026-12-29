@@ -11,10 +11,14 @@ requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "ChartslibraryUI"}]
+keywords = ["charts", "chart-library", "data-visualization", "dashboard", "jupyter", "streamlit", "pandas", "polars", "finance"]
 dependencies = []
 
 [project.urls]
 Homepage = "https://chartslibraryui.com"
+Documentation = "https://chartslibraryui.com/docs/python"
+Repository = "https://github.com/chartslibraryui/chartslibraryui"
+Changelog = "https://chartslibraryui.com/changelog"
 
 [project.optional-dependencies]
 streamlit = ["streamlit>=1.56.0"]

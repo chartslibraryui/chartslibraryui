@@ -52,10 +52,10 @@ Recorded from [chartslibraryui.com](https://chartslibraryui.com); light or dark 
 <td width="50%" valign="top">
 <a href="https://chartslibraryui.com/charts/waterfall-chart"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/waterfall-chart-dark.png">
-<img alt="Waterfall chart: A bridge from one total to another, with computed subtotals that always close." src="./.github/assets/showcase/waterfall-chart-light.png" width="100%">
+<img alt="Waterfall chart: A bridge from one total to another, with computed subtotals and a warning when a total doesn't match." src="./.github/assets/showcase/waterfall-chart-light.png" width="100%">
 </picture></a>
 <br><a href="https://chartslibraryui.com/charts/waterfall-chart"><b>Waterfall chart</b></a> <sup><a href="https://chartslibraryui.com/pricing">Pro</a></sup><br>
-<sub>A bridge from one total to another, with computed subtotals that always close.</sub>
+<sub>A bridge from one total to another, with computed subtotals and a warning when a total doesn't match.</sub>
 </td>
 </tr>
 <tr>
@@ -366,7 +366,7 @@ Building dashboards:
 - [Data Visualization in the Age of AI: Trust Is the Hard Part](https://chartslibraryui.com/guides/data-visualization-in-the-age-of-ai)
 - [How to Make an AI-Built Dashboard Look Professional](https://chartslibraryui.com/guides/make-ai-built-dashboards-look-professional)
 - [Build a React Dashboard with Claude Code or Cursor](https://chartslibraryui.com/guides/build-a-dashboard-with-claude-code)
-- [The Best Chart MCP Servers (Images, Videos and React Code)](https://chartslibraryui.com/guides/best-chart-mcp-servers-2027)
+- [MCP Servers for Charts: The Best Ones Compared](https://chartslibraryui.com/guides/best-chart-mcp-servers-2027)
 - [Better Charts in Lovable, Bolt and v0: How to Add Them](https://chartslibraryui.com/guides/charts-in-lovable-bolt-v0)
 - [Recharts Waterfall Chart: Why It Breaks Below Zero](https://chartslibraryui.com/guides/recharts-waterfall-chart-negative-values)
 - [Chart.js vs Highcharts: License, Features, When to Use Each](https://chartslibraryui.com/guides/chartjs-vs-highcharts)
