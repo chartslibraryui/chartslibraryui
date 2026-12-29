@@ -1,5 +1,5 @@
 "use client";
-// step-line-chart.tsx · ChartslibraryUI 1.14.3 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// step-line-chart.tsx · ChartslibraryUI 1.14.4 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import type { Row } from "./core/data";
 import type { ReactElement } from "react";
