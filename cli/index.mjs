@@ -532,7 +532,7 @@ Options
   --all               update: every chart installed in --dir
 
 Slides
-  suggest <file.csv> --slides   Column names and ready-made slides, without any cell values
+  suggest <file or folder> --slides   Column names and ready-made slides, without any cell values
   --data-dir <path>   Folder of the CSV files (default: the folder of slides.json)
   --encoding <name>   CSV encoding, when the automatic choice is wrong (e.g. windows-1250)
   --dry-run           Check the columns and numbers without drawing
@@ -572,7 +572,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   if (cmd === "list" || cmd === "ls") return list(opts, log);
   if (cmd === "info") return info(opts, log);
   if (cmd === "suggest") {
-    if (rest.length !== 1) throw new Error("Usage: chartslibraryui suggest <file.csv> [--slides]");
+    if (rest.length !== 1) throw new Error("Usage: chartslibraryui suggest <file.csv> [--slides], or suggest <folder> --slides for every CSV in a folder");
     const { suggestFile } = await import("./suggest.mjs");
     return suggestFile(rest[0], opts.cwd, log, { slides: opts.slides, encoding: opts.encoding });
   }

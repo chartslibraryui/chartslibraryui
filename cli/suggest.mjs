@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import { readCsvText } from "./read-csv.mjs";
 import { numberColumn, readTable, slideRows } from "./slides.mjs";
 import { readSuggestionSample, suggestCharts, suggestionColumnKind } from "./dist/suggest/csv-suggest.js";
@@ -34,7 +35,27 @@ export function propsFromJsx(code) {
   return props;
 }
 
+/** Every CSV in a folder, for an agent that isn't allowed to list the data folder itself. */
+function suggestFolder(folder, cwd, log, opts) {
+  const names = fs.readdirSync(path.resolve(cwd, folder)).sort();
+  const files = names.filter((name) => /\.(?:csv|tsv)$/i.test(name) && !/\.check\.csv$/i.test(name));
+  const excel = names.filter((name) => /\.xlsx?$/i.test(name) && !name.startsWith("~$"));
+  const at = (name) => folder.replace(/[\\/]+$/, "").replace(/\\/g, "/") + "/" + name;
+  if (excel.length) log("Excel files can't be read: " + excel.map(at).join(", ") + ". Save each sheet as CSV UTF-8.");
+  if (!files.length) throw new Error(`No CSV files in ${folder}.`);
+  log(files.length + (files.length === 1 ? " CSV file: " : " CSV files: ") + files.map(at).join(", "));
+  for (const name of files) {
+    log("\n== " + at(name) + " ==");
+    try {
+      suggestFile(at(name), cwd, log, opts);
+    } catch (e) {
+      log("error: " + e.message);
+    }
+  }
+}
+
 export function suggestFile(file, cwd, log = console.log, { slides = false, encoding } = {}) {
+  if (slides && fs.statSync(path.resolve(cwd, file), { throwIfNoEntry: false })?.isDirectory()) return suggestFolder(file, cwd, log, { slides, encoding });
   const sample = readSuggestionSample([readCsvText(file, cwd, encoding)]);
 
   const catalog = JSON.parse(fs.readFileSync(new URL("./dist/suggest/catalog.json", import.meta.url), "utf8"));
@@ -68,9 +89,10 @@ export function suggestFile(file, cwd, log = console.log, { slides = false, enco
     };
     // Column names, types and counts only: this output is safe to share with an AI agent.
     for (const column of sample.columns) {
-      const empty = sample.rows.filter((row) => row[column.key] === null).length;
+      const missing = sample.rows.flatMap((row, i) => (row[column.key] === null ? [i + 1] : []));
+      const empty = missing.length;
       log("  " + JSON.stringify(column.name.trim()) + ": " + suggestionColumnKind(column) + (column.kind === "number" && written(column) ? " (" + written(column) + ")" : "") +
-        ", " + column.distinct + " different values" + (empty ? ", " + empty + " empty" : "") +
+        ", " + column.distinct + " different values" + (empty ? ", " + empty + " empty" + (empty <= 3 ? " (data row " + missing.join(", ") + " of " + sample.rows.length + ")" : "") : "") +
         (needsScale(column) ? ". Written without a % sign: use it with \"scale\": {" + JSON.stringify(column.name.trim()) + ": 0.01}" : ""));
     }
     log("\nReady for the \"slides\" list in slides.json. Write your own titles:");

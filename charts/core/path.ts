@@ -1,5 +1,5 @@
 export {};
-// core/path.ts · ChartslibraryUI 1.15.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/path.ts · ChartslibraryUI 1.15.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 /** SVG path builders. Points that are null create gaps, so missing data is never interpolated. */
 
 export type Point = [number, number];
