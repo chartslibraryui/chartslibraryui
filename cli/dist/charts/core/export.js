@@ -21,7 +21,7 @@ const SVG_PROPS = [
     "stop-opacity",
     "visibility",
 ];
-const SKIP = ".clui-toolbar, .clui-tooltip:not([data-export]), .clui-sr, .clui-brush-row, [aria-hidden='true'].clui-skip, script, style, button:not(.clui-legend-btn), .clui-legend-btn[data-off]";
+const SKIP = ".clui-toolbar, .clui-tooltip:not([data-export]), .clui-sr, .clui-brush-row, [aria-hidden='true'].clui-skip, script, style, button:not(.clui-legend-btn, th button), th button > [aria-hidden], .clui-legend-btn[data-off]";
 function skip(el) {
     return el.matches(SKIP);
 }
@@ -139,6 +139,16 @@ export function chartToSvg(figure) {
                     parts.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${rx}" fill="${fill}" ${stroke} opacity="${cs.opacity}"/>`);
                 }
             }
+        }
+        const dash = cs.backgroundImage.startsWith("repeating-linear-gradient") && /(?:rgba?|color|oklch|oklab|lab|lch|hsla?)\([^)]*\)|#[0-9a-f]+/i.exec(cs.backgroundImage);
+        if (dash) {
+            const b = rel(el.getBoundingClientRect(), origin);
+            for (let x = 0; x < b.w; x += 7)
+                parts.push(`<rect x="${b.x + x}" y="${b.y}" width="${Math.min(4, b.w - x)}" height="${b.h}" fill="${dash[0]}"/>`);
+        }
+        if (el instanceof HTMLTableCellElement && parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== "none") {
+            const b = rel(el.getBoundingClientRect(), origin);
+            parts.push(`<rect x="${b.x}" y="${b.y + b.h - 1}" width="${b.w}" height="1" fill="${cs.borderBottomColor}"/>`);
         }
         for (const child of el.childNodes) {
             if (child.nodeType === Node.TEXT_NODE) {

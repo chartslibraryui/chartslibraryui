@@ -1,6 +1,6 @@
 {
   "name": "chartslibraryui",
-  "version": "1.14.5",
+  "version": "1.15.0",
   "description": "Chart library for React: 41 free charts, from line and bar to scatter and treemap. Also adds chart source files and renders charts as images.",
   "type": "module",
   "bin": {
@@ -18,6 +18,7 @@
     "./cli": "./index.mjs",
     "./render": "./render.mjs",
     "./serve": "./serve.mjs",
+    "./slides": "./slides.mjs",
     "./*": {
       "types": "./dist/entries/*.d.ts",
       "import": "./dist/entries/*.js"
@@ -28,6 +29,9 @@
     "render.mjs",
     "serve.mjs",
     "suggest.mjs",
+    "read-csv.mjs",
+    "slides.mjs",
+    "pptx.mjs",
     "merge.mjs",
     "README.md",
     "dist/"

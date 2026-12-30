@@ -36,18 +36,49 @@ async function loadPlaywright(cwd) {
     }
   }
   throw new Error(
-    "Rendering images needs Playwright and its Chromium, installed next to your project:\n" +
-      "  npm i -D playwright && npx playwright install chromium",
+    "Drawing charts needs Playwright, installed in this folder:\n" +
+      "  npm i -D playwright\nWithout Chrome or Edge on this computer, also run: npx playwright install chromium",
   );
 }
 
+/** Playwright's own Chromium, or else the Chrome or Edge that is already on this computer, so nothing else has to be downloaded. */
+export async function launchBrowser(chromium, launch) {
+  try {
+    return await chromium.launch(launch ?? {});
+  } catch (error) {
+    if (launch?.executablePath || launch?.channel || !/Executable doesn't exist|playwright install/i.test(String(error?.message))) throw error;
+    for (const channel of ["chrome", "msedge"]) {
+      try {
+        return await chromium.launch({ ...launch, channel });
+      } catch {
+        // not installed: try the next one
+      }
+    }
+    throw new Error("No browser to draw the charts with. Install Chrome or Edge, or run: npx playwright install chromium");
+  }
+}
+
+/** The Pro access key: the CLUI_TOKEN variable, or that line in .env.local or .env of the project. It is never printed. */
+export function accessKey(cwd = process.cwd()) {
+  if (process.env.CLUI_TOKEN) return process.env.CLUI_TOKEN;
+  for (const name of [".env.local", ".env"]) {
+    try {
+      const line = /^\s*(?:export\s+)?CLUI_TOKEN\s*=\s*["']?([^\s"'#]+)/m.exec(fs.readFileSync(path.join(cwd, name), "utf8"));
+      if (line) return line[1];
+    } catch {
+      // no such file
+    }
+  }
+  return undefined;
+}
+
 /** The bundle's JavaScript: a local file, a URL, or (pro: true) the licensed Pro bundle with your access key. */
-export async function loadBundle({ bundle, pro = false, token = process.env.CLUI_TOKEN, cwd = process.cwd() } = {}) {
+export async function loadBundle({ bundle, pro = false, cwd = process.cwd(), token = accessKey(cwd) } = {}) {
   if (bundle && !/^https?:\/\//i.test(bundle)) return fs.readFileSync(path.resolve(cwd, bundle), "utf8");
   let url = bundle || FREE_BUNDLE;
   const headers = {};
   if (pro && !bundle) {
-    if (!token) throw new Error("Pro charts need your access key: set CLUI_TOKEN (Account → Downloads), or pass --bundle <chartslibraryui-pro.js>.");
+    if (!token) throw new Error("Pro charts need your access key: put CLUI_TOKEN=clui_… in .env.local in this folder (the key is under Account → Downloads), or pass --bundle <chartslibraryui-pro.js>.");
     url = `${SITE}/api/pro/download?file=cdn-js`;
     headers.authorization = `Bearer ${token}`;
   }
@@ -71,7 +102,7 @@ export async function loadBundle({ bundle, pro = false, token = process.env.CLUI
 export async function createRenderer(opts = {}) {
   const chromium = await loadPlaywright(opts.cwd ?? process.cwd());
   const code = await loadBundle(opts);
-  const browser = await chromium.launch(opts.launch ?? {});
+  const browser = await launchBrowser(chromium, opts.launch);
   let closed = false;
 
   /**
@@ -101,7 +132,8 @@ export async function createRenderer(opts = {}) {
           if (!api?.toSvg) throw new Error("This chart bundle is too old to export images: use version 1.8.0 or later.");
           api.render("#c", chart, { ...props, toolbar: false });
           const until = Date.now() + 10000;
-          while (!document.querySelector("#c figure.clui svg, #c .clui-message") && Date.now() < until) await new Promise((r) => setTimeout(r, 20));
+          // tables and KPI tiles are HTML and never have an <svg>
+          while (!document.querySelector("#c figure.clui svg, #c figure.clui table:not(.clui-sr *), #c .clui-kpi-value, #c .clui-message") && Date.now() < until) await new Promise((r) => setTimeout(r, 20));
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           await document.fonts.ready;
           const blocked = document.querySelector("#c .clui-message");

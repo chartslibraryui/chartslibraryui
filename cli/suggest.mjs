@@ -1,39 +1,41 @@
 import fs from "node:fs";
-import path from "node:path";
-import { StringDecoder } from "node:string_decoder";
+import { readCsvText } from "./read-csv.mjs";
+import { numberColumn, readTable, slideRows } from "./slides.mjs";
 import { readSuggestionSample, suggestCharts, suggestionColumnKind } from "./dist/suggest/csv-suggest.js";
 
-const MAX_BYTES = 50 * 1024 * 1024;
-
-function* readChunks(fd) {
-  const decoder = new StringDecoder("utf8");
-  const buffer = Buffer.alloc(64 * 1024);
-  let total = 0;
-  for (let size = fs.readSync(fd, buffer, 0, buffer.length, null); size > 0;
-    size = fs.readSync(fd, buffer, 0, buffer.length, null)) {
-    total += size;
-    if (total > MAX_BYTES) throw new Error("The CSV is over 50 MB.");
-    yield decoder.write(buffer.subarray(0, size));
+/** A JSX suggestion's props as JSON, for slides.json. Null when the chart needs code to reshape the rows first. */
+export function propsFromJsx(code) {
+  const jsx = /^<[A-Za-z]+ data=\{rows\} ([^\n]*) \/>$/.exec(code);
+  if (!jsx) return null;
+  const props = {};
+  let rest = jsx[1];
+  while (rest) {
+    const name = /^([A-Za-z]+)=/.exec(rest);
+    if (!name) return null;
+    rest = rest.slice(name[0].length);
+    let raw;
+    if (rest[0] === '"') raw = /^"[^"]*"/.exec(rest)?.[0];
+    else {
+      // {JSON}: take the shortest prefix that parses, so braces inside column names are safe
+      for (let end = rest.indexOf("}"); end > 0; end = rest.indexOf("}", end + 1)) {
+        try {
+          props[name[1]] = JSON.parse(rest.slice(1, end));
+          raw = rest.slice(0, end + 1);
+          break;
+        } catch {
+          // a longer prefix
+        }
+      }
+    }
+    if (!raw) return null;
+    if (raw[0] === '"') props[name[1]] = raw.slice(1, -1);
+    rest = rest.slice(raw.length).trimStart();
   }
-  yield decoder.end();
+  return props;
 }
 
-export function suggestFile(file, cwd, log = console.log) {
-  if (/^(?:[a-z][a-z0-9+.-]*:\/\/|[\\/]{2})/i.test(file)) {
-    throw new Error("Pass a local CSV file path.");
-  }
-
-  const source = path.resolve(cwd, file);
-  const stat = fs.statSync(source);
-  if (!stat.isFile()) throw new Error("Pass a regular CSV file.");
-  if (stat.size > MAX_BYTES) throw new Error("The CSV is over 50 MB.");
-  const fd = fs.openSync(source, "r");
-  let sample;
-  try {
-    sample = readSuggestionSample(readChunks(fd));
-  } finally {
-    fs.closeSync(fd);
-  }
+export function suggestFile(file, cwd, log = console.log, { slides = false, encoding } = {}) {
+  const sample = readSuggestionSample([readCsvText(file, cwd, encoding)]);
 
   const catalog = JSON.parse(fs.readFileSync(new URL("./dist/suggest/catalog.json", import.meta.url), "utf8"));
   log("Sampled " + sample.rows.length + (sample.rows.length === 1 ? " row." : " rows.") +
@@ -45,6 +47,64 @@ export function suggestFile(file, cwd, log = console.log) {
   if (percentages.length && amounts.length)
     log(percentages.join(", ") + (percentages.length === 1 ? " is a percentage" : " are percentages") + ", so the charts below never put " +
       (percentages.length === 1 ? "it" : "them") + " on the same axis as " + amounts.join(", ") + ".");
+  if (slides) {
+    const table = readTable(file, cwd, encoding);
+    // Only a currency that is written in the cells: the name of a column is no proof.
+    const written = (column) => {
+      try {
+        return numberColumn(table, column.name, "").currency;
+      } catch {
+        return undefined;
+      }
+    };
+    const needsScale = (column) => {
+      if (column.kind !== "number" || !column.name.includes("%")) return false;
+      try {
+        const { percent, values } = numberColumn(table, column.name, "");
+        return !percent && values.some((value) => Math.abs(value ?? 0) > 1.5);
+      } catch {
+        return false;
+      }
+    };
+    // Column names, types and counts only: this output is safe to share with an AI agent.
+    for (const column of sample.columns) {
+      const empty = sample.rows.filter((row) => row[column.key] === null).length;
+      log("  " + JSON.stringify(column.name.trim()) + ": " + suggestionColumnKind(column) + (column.kind === "number" && written(column) ? " (" + written(column) + ")" : "") +
+        ", " + column.distinct + " different values" + (empty ? ", " + empty + " empty" : "") +
+        (needsScale(column) ? ". Written without a % sign: use it with \"scale\": {" + JSON.stringify(column.name.trim()) + ": 0.01}" : ""));
+    }
+    log("\nReady for the \"slides\" list in slides.json. Write your own titles:");
+    for (const { chart, why, code } of suggestCharts(sample, catalog)) {
+      const props = propsFromJsx(code);
+      if (!props) continue;
+      const slide = { title: chart.name, chart: chart.slug, data: file, props };
+      let reason = "";
+      const fits = () => {
+        try {
+          slideRows(slide, table, "");
+          return true;
+        } catch (e) {
+          reason = e.message;
+          if (!/looks like a total row/.test(e.message)) return false;
+          slide.totalRow = "drop";
+          return fits();
+        }
+      };
+      if (!fits()) {
+        // several rows per label or day: add them up, and leave out what still doesn't fit (percentages, mixed units)
+        const axis = props.x ?? props.label;
+        slide.groupBy = axis;
+        if (sample.columns.some((column) => column.name.trim() === axis && column.kind === "date")) slide.by = "month";
+        if (!fits()) {
+          log("\n" + chart.name + ": not ready yet." + reason.replace(/^:/, ""));
+          continue;
+        }
+      }
+      log("\n" + chart.name + " (" + (chart.tier === "pro" ? "Pro" : "Free") + "). " + why);
+      log(JSON.stringify(slide));
+    }
+    return;
+  }
   log("In the snippets, rows contains your parsed CSV with these column names. Use numbers or null for measures and fractions for percentages.");
   for (const [index, { chart, why, code }] of suggestCharts(sample, catalog).entries()) {
     const pro = chart.tier === "pro";

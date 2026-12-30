@@ -30,7 +30,8 @@ export function readSuggestionSample(chunks) {
     if (headerRow.done)
         throw new Error("The CSV is empty.");
     const names = headerRow.value.map((name) => name.trim());
-    if (names.some((name) => !name || parseNumber(name) !== null || parseDate(name) !== null) || new Set(names).size !== names.length) {
+    const isData = (name, i) => !(i > 0 && /^(?:19|20)\d\d$/.test(name)) && (parseNumber(name) !== null || parseDate(name) !== null);
+    if (names.some((name, i) => !name || isData(name, i)) || new Set(names).size !== names.length) {
         throw new Error("The CSV needs a header row with unique, nonempty column names before the data.");
     }
     if (names.length === 1)

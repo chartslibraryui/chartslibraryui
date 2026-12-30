@@ -91,7 +91,11 @@ export function parseNumber(raw, decimalComma = false) {
             s = s.replace(sym, "");
         }
     }
-    s = s.replace(/\b(USD|EUR|GBP)\b/i, (m) => {
+    s = s.replace(/^(?:zł|kč)\s*|\s*(?:zł|kč)\.?$/i, (m) => {
+        currency = /z/i.test(m) ? "PLN" : "CZK";
+        return "";
+    });
+    s = s.replace(/^(?:USD|EUR|GBP|PLN|CZK|SEK|NOK|DKK|HUF|RON|CAD|AUD)(?![A-Za-z])|(?<![A-Za-z])(?:USD|EUR|GBP|PLN|CZK|SEK|NOK|DKK|HUF|RON|CAD|AUD)$/i, (m) => {
         currency = m.toUpperCase();
         return "";
     });

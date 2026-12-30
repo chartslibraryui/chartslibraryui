@@ -1,5 +1,5 @@
 export {};
-// core/export.ts · ChartslibraryUI 1.14.5 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/export.ts · ChartslibraryUI 1.15.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 /**
  * Chart image export: turns a rendered chart (its <figure>) into one standalone SVG, then optionally a PNG.
  * Works for every chart, including the parts drawn in HTML (title, legend, KPI tiles, notes): each SVG is copied with
@@ -34,9 +34,10 @@ const SVG_PROPS = [
 ];
 
 // Buttons are controls, not content, except legend entries: they're buttons when series can be toggled, and an
-// exported chart needs its legend (hidden series stay out).
+// exported chart needs its legend (hidden series stay out). A sortable table header is a button too: its text is the
+// column name, so only its sort arrow is left out.
 const SKIP =
-  ".clui-toolbar, .clui-tooltip:not([data-export]), .clui-sr, .clui-brush-row, [aria-hidden='true'].clui-skip, script, style, button:not(.clui-legend-btn), .clui-legend-btn[data-off]";
+  ".clui-toolbar, .clui-tooltip:not([data-export]), .clui-sr, .clui-brush-row, [aria-hidden='true'].clui-skip, script, style, button:not(.clui-legend-btn, th button), th button > [aria-hidden], .clui-legend-btn[data-off]";
 
 function skip(el: Element) {
   return el.matches(SKIP);
@@ -168,6 +169,16 @@ export function chartToSvg(figure: HTMLElement): { svg: string; width: number; h
           parts.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${rx}" fill="${fill}" ${stroke} opacity="${cs.opacity}"/>`);
         }
       }
+    }
+    // Legend symbol of a dashed line: a repeating gradient of 4 px colour and 3 px gap (LegendKey in frame.tsx)
+    const dash = cs.backgroundImage.startsWith("repeating-linear-gradient") && /(?:rgba?|color|oklch|oklab|lab|lch|hsla?)\([^)]*\)|#[0-9a-f]+/i.exec(cs.backgroundImage);
+    if (dash) {
+      const b = rel(el.getBoundingClientRect(), origin);
+      for (let x = 0; x < b.w; x += 7) parts.push(`<rect x="${b.x + x}" y="${b.y}" width="${Math.min(4, b.w - x)}" height="${b.h}" fill="${dash[0]}"/>`);
+    }
+    if (el instanceof HTMLTableCellElement && parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== "none") {
+      const b = rel(el.getBoundingClientRect(), origin);
+      parts.push(`<rect x="${b.x}" y="${b.y + b.h - 1}" width="${b.w}" height="1" fill="${cs.borderBottomColor}"/>`);
     }
     for (const child of el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {

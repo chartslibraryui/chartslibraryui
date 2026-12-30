@@ -41,6 +41,9 @@ export interface ChartWords {
     target: string;
     increase: string;
     decrease: string;
+    variance: string;
+    favorableVariance: string;
+    unfavorableVariance: string;
     start: string;
     end: string;
     progress: string;

@@ -74,6 +74,10 @@ chart.save("revenue.html")  # or put chart on the last line of a notebook cell
 
 The function is the chart's name with underscores, and props use snake case. Streamlit: `from chartslibraryui.streamlit import show`. Pro buyers set `cl.options.pro_bundle` to their downloaded `chartslibraryui-pro.js`. Guide: https://chartslibraryui.com/docs/python
 
+## PowerPoint slides from a CSV
+
+For slides, a deck or a .pptx from the user's own files, read https://chartslibraryui.com/slides.md first: the `slides` command takes the numbers from the CSV on the user's computer, so you don't read or copy them.
+
 ## Rules
 
 Use the data props listed for each chart. For example, KPI row takes `items`, and KPI tile takes `label` and `value`.

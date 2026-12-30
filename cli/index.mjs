@@ -5,6 +5,7 @@
 //        chartslibraryui list [--from <folder|url>]
 //        chartslibraryui info <chart> [--from <folder|url>]
 //        chartslibraryui suggest <file.csv>                                       (local chart suggestions)
+//        chartslibraryui slides <slides.json>                                   (CSV files to PowerPoint, see slides.mjs)
 //        chartslibraryui render <chart> --props props.json --out chart.png|svg|pdf   (needs Playwright, see render.mjs)
 //        chartslibraryui serve [--port 3999]                                         (HTTP render server)
 import fs from "node:fs";
@@ -51,6 +52,9 @@ export function parseArgs(argv) {
     else if (a === "--font") opts.font = val();
     else if (a === "--bundle") opts.bundle = val();
     else if (a === "--pro") opts.pro = true;
+    else if (a === "--slides") opts.slides = true;
+    else if (a === "--data-dir") opts.dataDir = val();
+    else if (a === "--encoding") opts.encoding = val();
     else if (a === "--port") opts.port = Number(val());
     else if (a === "--host") opts.host = val();
     else if (a === "--version" || a === "-v") opts.version = true;
@@ -515,6 +519,7 @@ Usage
   chartslibraryui list             List available charts
   chartslibraryui info <chart>     Show a chart's files and dependencies
   chartslibraryui suggest <file.csv>  Suggest charts from a local CSV
+  chartslibraryui slides <slides.json>  Make PowerPoint slides from CSV files, on this computer
   chartslibraryui render <chart>   Save a chart as PNG, SVG or PDF (for emails and reports)
   chartslibraryui serve            Start an HTTP server that renders charts on request
 
@@ -526,14 +531,20 @@ Options
   --dry-run           Show what would be written
   --all               update: every chart installed in --dir
 
-Render and serve (need Playwright: npm i -D playwright && npx playwright install chromium)
+Slides
+  suggest <file.csv> --slides   Column names and ready-made slides, without any cell values
+  --data-dir <path>   Folder of the CSV files (default: the folder of slides.json)
+  --encoding <name>   CSV encoding, when the automatic choice is wrong (e.g. windows-1250)
+  --dry-run           Check the columns and numbers without drawing
+
+Render, serve and slides (need Playwright: npm i -D playwright; Chrome, Edge or its own Chromium draws the charts)
   --props <file>      JSON file with the chart's props (data, x, series, format…)
   --data <file>       JSON rows (sets props.data; can be used without --props)
   --out <file>        Output file; .png, .svg or .pdf picks the format
   --width <px>        Chart layout width (default 800); export adds 16 px on each side
   --scale <n>         PNG pixel ratio (default 2)
   --theme dark        Dark theme (default light)   --font <css>  Font family (default: a sans-serif stack)
-  --pro               Pro charts: downloads the licensed bundle with CLUI_TOKEN
+  --pro               Pro charts: downloads the licensed bundle with CLUI_TOKEN (variable or .env.local)
   --bundle <file>     Use this chart bundle (e.g. your copy of chartslibraryui-pro.js)
   --port <n>          serve: port (default 3999)   --host <h>  serve: address (default 127.0.0.1)
 
@@ -543,6 +554,7 @@ Examples
   CLUI_TOKEN=clui_… npx chartslibraryui add your-pro-chart   (Pro, with your access key)
   npx chartslibraryui suggest revenue.csv
   npx chartslibraryui render line-chart --props revenue.json --out revenue.png
+  npx chartslibraryui slides slides.json --out results.pptx
 `;
 
 export async function main(argv = process.argv.slice(2), log = console.log) {
@@ -560,9 +572,13 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   if (cmd === "list" || cmd === "ls") return list(opts, log);
   if (cmd === "info") return info(opts, log);
   if (cmd === "suggest") {
-    if (rest.length !== 1) throw new Error("Usage: chartslibraryui suggest <file.csv>");
+    if (rest.length !== 1) throw new Error("Usage: chartslibraryui suggest <file.csv> [--slides]");
     const { suggestFile } = await import("./suggest.mjs");
-    return suggestFile(rest[0], opts.cwd, log);
+    return suggestFile(rest[0], opts.cwd, log, { slides: opts.slides, encoding: opts.encoding });
+  }
+  if (cmd === "slides") {
+    const { slidesCmd } = await import("./slides.mjs");
+    return slidesCmd(opts, log);
   }
   if (cmd === "render") return renderCmd(opts, log);
   if (cmd === "serve") return serveCmd(opts, log);

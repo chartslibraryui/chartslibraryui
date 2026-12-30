@@ -1,5 +1,5 @@
 "use client";
-// radar-chart.tsx · ChartslibraryUI 1.14.5 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// radar-chart.tsx · ChartslibraryUI 1.15.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { color as tokens } from "./core/color";

@@ -1,5 +1,5 @@
 "use client";
-// core/words.tsx · ChartslibraryUI 1.14.5 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/words.tsx · ChartslibraryUI 1.15.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Row } from "./data";
@@ -58,6 +58,9 @@ export interface ChartWords {
   target: string;
   increase: string;
   decrease: string;
+  variance: string;
+  favorableVariance: string;
+  unfavorableVariance: string;
   // time & finance
   start: string;
   end: string;
@@ -133,6 +136,9 @@ export const DEFAULT_WORDS: ChartWords = {
   target: "Target",
   increase: "Increase",
   decrease: "Decrease",
+  variance: "Variance",
+  favorableVariance: "Favorable variance",
+  unfavorableVariance: "Unfavorable variance",
   start: "Start",
   end: "End",
   progress: "Progress",

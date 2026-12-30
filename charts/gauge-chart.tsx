@@ -1,5 +1,5 @@
 "use client";
-// gauge-chart.tsx · ChartslibraryUI 1.14.5 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// gauge-chart.tsx · ChartslibraryUI 1.15.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useState } from "react";
 import { color as tokens, toneOf, toneText, type Favorable } from "./core/color";
