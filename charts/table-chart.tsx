@@ -1,5 +1,5 @@
 "use client";
-// table-chart.tsx · ChartslibraryUI 1.15.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// table-chart.tsx · ChartslibraryUI 1.15.2 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode, type UIEvent } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";

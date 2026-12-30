@@ -8,7 +8,7 @@
 // What this prints is safe to show to an AI agent: column names, row numbers and counts, never the content of a cell.
 import fs from "node:fs";
 import path from "node:path";
-import { csvRows, detectDelimiter, parseDate, parseNumber } from "./dist/suggest/csv-data.js";
+import { csvRows, csvSource, decimalEvidence, oneColumnHint, parseDate, parseNumber } from "./dist/suggest/csv-data.js";
 import { buildPptx, CHART_AREA } from "./pptx.mjs";
 import { readCsvText } from "./read-csv.mjs";
 
@@ -36,13 +36,14 @@ const quote = (list) => list.map((v) => JSON.stringify(v)).join(", ");
 
 /** A CSV as text cells, keyed by trimmed header. */
 export function readTable(file, cwd, encoding) {
-  const text = readCsvText(file, cwd, encoding).replace(/^\uFEFF/, "").replace(/^(?:[ \t]*[\r\n])+/, "");
-  const delimiter = detectDelimiter(text);
+  const raw = readCsvText(file, cwd, encoding);
+  const { text, delimiter } = csvSource(raw);
   const [header, ...records] = csvRows([text], delimiter);
   if (!header) throw new Error(`${file} is empty.`);
   const names = header.map((name) => name.trim());
   while (names.length && !names.at(-1)) names.pop(); // Excel leaves empty columns at the end
   if (names.some((name) => !name)) throw new Error(`${file}: column ${names.findIndex((name) => !name) + 1} has no name in the first row.`);
+  if (names.length === 1 && /[,;\t|]/.test(names[0])) throw new Error(`${file}: ${oneColumnHint(names[0])}`);
   const twice = names.find((name, i) => names.indexOf(name) !== i);
   if (twice) throw new Error(`${file} has two columns called ${JSON.stringify(twice)}. Rename one of them.`);
   const long = records.findIndex((row) => row.slice(names.length).some((cell) => cell.trim()));
@@ -66,9 +67,7 @@ function indexOf(table, name, where) {
  * this throws instead of guessing, because a wrong guess is wrong by a factor of 1000.
  */
 function decimalSign(cells, table, at) {
-  const cores = cells.map((cell) => /\d[\d.,]*/.exec(cell.replace(/[\s\u00a0\u202f'’]/g, ""))?.[0] ?? "");
-  const comma = cores.some((s) => /^\d*,(?:\d{1,2}|\d{4,})$|^0,\d+$|\.\d{3},\d+$|\.\d{3}\.\d{3}/.test(s));
-  const point = cores.some((s) => /^\d*\.(?:\d{1,2}|\d{4,})$|^0\.\d+$|,\d{3}\.\d+$|,\d{2,3},\d{3}/.test(s));
+  const { comma, point, cores } = decimalEvidence(cells);
   if (table.decimal) return table.decimal;
   if (comma && point) throw new Error(`${at} mixes decimal commas and decimal points. Use one of them in the whole column.`);
   if (comma) return ",";
@@ -446,7 +445,10 @@ export function planDeck(deck, { cwd, dataDir = cwd, encoding, catalog, pro = fa
       const file = path.resolve(dataDir, slide.data);
       if (!tables.has(file)) tables.set(file, { ...readTable(slide.data, dataDir, encoding), file: path.basename(slide.data), decimal: deck.decimal, dateOrder: deck.dateOrder });
       const table = tables.get(file);
-      result = { ...slideRows(slide, table, where), delimiter: table.delimiter };
+      // The check file opens in the user's Excel: ; and decimal commas, or commas and decimal points
+      const comma = /,/.test(new Intl.NumberFormat(deck.locale ?? "en-US").format(1.5));
+      const delimiter = [",", ";"].includes(table.delimiter) ? table.delimiter : comma ? ";" : ",";
+      result = { ...slideRows(slide, table, where), delimiter };
       props.data = result.rows;
       if (result.series) props.series = result.series;
       if (!TIME_AXIS.test(slide.chart)) {

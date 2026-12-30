@@ -1,5 +1,5 @@
 "use client";
-// dot-plot.tsx · ChartslibraryUI 1.15.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// dot-plot.tsx · ChartslibraryUI 1.15.2 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";

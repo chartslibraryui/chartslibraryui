@@ -1,23 +1,56 @@
 export const MAX_ROWS = 50000;
-export function detectDelimiter(text) {
-    const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
+const DETECT_CHARS = 32_000;
+const DETECT_ROWS = 30;
+export function detectDelimiter(text, more = false) {
+    const sample = text.slice(0, DETECT_CHARS);
     let best = ",";
-    let bestCount = 0;
-    for (const d of [",", ";", "\t", "|"]) {
-        let count = 0;
-        let quoted = false;
-        for (const ch of firstLine) {
-            if (ch === '"')
-                quoted = !quoted;
-            else if (ch === d && !quoted)
-                count++;
+    let bestScore = [0, 0, 0];
+    for (const delimiter of ["\t", ";", "|", ","]) {
+        const rows = [];
+        for (const row of csvRows([sample], delimiter)) {
+            rows.push(row);
+            if (rows.length > DETECT_ROWS)
+                break;
         }
-        if (count > bestCount) {
-            best = d;
-            bestCount = count;
+        if (rows.length > 2 && (more || rows.length > DETECT_ROWS || text.length > DETECT_CHARS))
+            rows.pop();
+        const [header, ...body] = rows;
+        if (!header || header.length < 2)
+            continue;
+        const cells = body.flat().filter((cell) => cell.trim());
+        const score = [
+            body.length ? body.filter((row) => row.length === header.length).length / body.length : 0,
+            cells.length ? cells.filter((cell) => parseNumber(cell) !== null || parseDate(cell) !== null).length / cells.length : 0,
+            header.length,
+        ];
+        const at = score.findIndex((value, i) => value !== bestScore[i]);
+        if (at >= 0 && score[at] > bestScore[at]) {
+            best = delimiter;
+            bestScore = score;
         }
     }
     return best;
+}
+export function csvSource(raw, more = false) {
+    const start = (s) => s.replace(/^\uFEFF/, "").replace(/^(?:[ \t]*[\r\n])+/, "");
+    const text = start(raw);
+    const own = /^("?)sep=([^\r\n])\1[;,\t]*(?:\r\n?|\n)/i.exec(text);
+    if (own)
+        return { text: start(text.slice(own[0].length)), delimiter: own[2] };
+    return { text, delimiter: detectDelimiter(text, more) };
+}
+export function oneColumnHint(name) {
+    return /[,;\t|]/.test(name)
+        ? "The whole line is inside quotes, so it is read as one column. Save the file again as CSV, or remove the quotes at the start and end of each line."
+        : "Columns can be separated by a comma, semicolon, tab or |. For another sign, add a first line such as sep=^ to the file.";
+}
+export function decimalEvidence(cells) {
+    const cores = cells.map((cell) => /\d[\d.,]*/.exec(cell.replace(/[\s\u00a0\u202f'’]/g, ""))?.[0] ?? "");
+    return {
+        comma: cores.some((s) => /^\d*,(?:\d{1,2}|\d{4,})$|^0,\d+$|\.\d{3},\d+$|\.\d{3}\.\d{3}/.test(s)),
+        point: cores.some((s) => /^\d*\.(?:\d{1,2}|\d{4,})$|^0\.\d+$|,\d{3}\.\d+$|,\d{2,3},\d{3}/.test(s)),
+        cores,
+    };
 }
 export function* csvRows(chunks, delimiter) {
     let row = [];
@@ -204,8 +237,7 @@ const MEAN_NAME = /rate|pct|percent|margin|share|ratio|ctr|price|avg|average|mea
 const DOWN_NAME = /cost|expense|spend|churn|cac|refund|return|latency|bounce|error|defect|complaint|debt|loss|burn|downtime|cancel|days to|time to|delay|overdue|unsubscribe/i;
 const ID_NAME = /(^|[^a-z])(id|zip|postal|code|phone|number|no\.?|#|sku|ean|isbn)([^a-z]|$)/i;
 export function parseCsv(text) {
-    const clean = text.replace(/^﻿/, "");
-    const delimiter = detectDelimiter(clean);
+    const { text: clean, delimiter } = csvSource(text);
     const all = parseRows(clean, delimiter);
     if (all.length < 2)
         return { columns: [], rows: [], delimiter, truncated: false };
@@ -215,7 +247,6 @@ export function inferCsv(header, records, delimiter, { truncated = false, number
     const width = Math.max(header.length, ...records.slice(0, 49).map((r) => r.length));
     const body = records.map((r) => Array.from({ length: width }, (_, i) => (r[i] ?? "").trim()));
     const used = new Set();
-    const decimalComma = delimiter === ";";
     const columns = [];
     const typed = body.map(() => []);
     for (let c = 0; c < width; c++) {
@@ -226,6 +257,8 @@ export function inferCsv(header, records, delimiter, { truncated = false, number
         const filled = raw.filter((v) => v !== "" && !/^(n\/?a|null|none|-|—)$/i.test(v));
         const distinct = new Set(filled).size;
         const col = { name, key, kind: "text", distinct };
+        const evidence = decimalEvidence(filled);
+        const decimalComma = evidence.comma === evidence.point ? delimiter === ";" : evidence.comma;
         const nums = filled.map((v) => parseNumber(v, decimalComma));
         const numOk = filled.length > 0 && nums.filter(Boolean).length / filled.length >= numberThreshold;
         const yearLike = numOk && /year|yr|année|jahr|año/i.test(name) && nums.every((n) => !n || (Number.isInteger(n.value) && n.value >= 1900 && n.value <= 2200));

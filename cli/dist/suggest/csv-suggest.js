@@ -1,25 +1,21 @@
 import { rankCharts } from "./chart-search.js";
-import { csvRows, detectDelimiter, inferCsv, parseDate, parseNumber } from "./csv-data.js";
+import { csvRows, csvSource, inferCsv, oneColumnHint, parseDate, parseNumber } from "./csv-data.js";
 export const SUGGEST_ROWS = 2_000;
 export function readSuggestionSample(chunks) {
     const source = chunks[Symbol.iterator]();
     const prefix = [];
-    let started = false;
-    header: for (let next = source.next(); !next.done; next = source.next()) {
-        const part = prefix.length === 0 ? next.value.replace(/^\uFEFF/, "") : next.value;
-        prefix.push(part);
-        for (const ch of part) {
-            if (ch === "\r" || ch === "\n") {
-                if (started)
-                    break header;
-            }
-            else if (ch.trim())
-                started = true;
+    let length = 0;
+    let more = true;
+    while (length < 8_000 || !/\S[^\r\n]*[\r\n]/.test(prefix.join(""))) {
+        const next = source.next();
+        if (next.done) {
+            more = false;
+            break;
         }
+        prefix.push(next.value);
+        length += next.value.length;
     }
-    const head = prefix.join("");
-    const firstLine = head.replace(/^(?:[ \t]*[\r\n])+/, "");
-    const delimiter = detectDelimiter(firstLine);
+    const { text: head, delimiter } = csvSource(prefix.join(""), more);
     function* input() {
         yield head;
         for (let next = source.next(); !next.done; next = source.next())
@@ -30,23 +26,25 @@ export function readSuggestionSample(chunks) {
     if (headerRow.done)
         throw new Error("The CSV is empty.");
     const names = headerRow.value.map((name) => name.trim());
+    while (names.length > 2 && !names.at(-1))
+        names.pop();
     const isData = (name, i) => !(i > 0 && /^(?:19|20)\d\d$/.test(name)) && (parseNumber(name) !== null || parseDate(name) !== null);
     if (names.some((name, i) => !name || isData(name, i)) || new Set(names).size !== names.length) {
         throw new Error("The CSV needs a header row with unique, nonempty column names before the data.");
     }
     if (names.length === 1)
-        throw new Error("The CSV needs at least two columns.");
+        throw new Error("The CSV needs at least two columns. " + oneColumnHint(names[0]));
     const rows = [];
     for (const row of records) {
-        if (row.length > names.length)
-            throw new Error("A CSV row has more columns than the header.");
-        rows.push(row);
+        if (row.slice(names.length).some((cell) => cell.trim()))
+            throw new Error("A CSV row has more cells than the header. Is there a separator inside a text or number without quotes?");
+        rows.push(row.slice(0, names.length));
         if (rows.length === SUGGEST_ROWS)
             break;
     }
     if (rows.length === 0)
         throw new Error("The CSV has headers but no data rows.");
-    return inferCsv(headerRow.value, rows, delimiter, {
+    return inferCsv(headerRow.value.slice(0, names.length), rows, delimiter, {
         truncated: rows.length === SUGGEST_ROWS,
         numberThreshold: 0.8,
         preserveHeader: true,
