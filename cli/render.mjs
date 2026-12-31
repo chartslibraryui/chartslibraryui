@@ -27,8 +27,8 @@ async function loadPlaywright(cwd) {
   for (const load of loaders) {
     for (const name of packages) {
       try {
-        const module = await load(name);
-        const chromium = module.chromium ?? module.default?.chromium;
+        const loaded = await load(name);
+        const chromium = loaded.chromium ?? loaded.default?.chromium;
         if (chromium) return chromium;
       } catch {
         // Try the next package or resolution location.

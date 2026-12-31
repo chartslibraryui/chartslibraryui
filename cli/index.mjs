@@ -8,6 +8,7 @@
 //        chartslibraryui slides <slides.json>                                   (CSV files to PowerPoint, see slides.mjs)
 //        chartslibraryui render <chart> --props props.json --out chart.png|svg|pdf   (needs Playwright, see render.mjs)
 //        chartslibraryui serve [--port 3999]                                         (HTTP render server)
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -249,7 +250,20 @@ export function cssImport(cwd, dir) {
 // Base store: the exact file each install wrote, so `update` can tell your edits from ours. Kept in
 // .chartslibraryui/ at the project root (commit it with your code so teammates can update too).
 export const STORE_DIR = ".chartslibraryui";
-const baseFile = (cwd, rel) => path.join(cwd, STORE_DIR, "base", ...rel.split("/"));
+const outsideProject = (rel) => rel.startsWith("../") || path.isAbsolute(rel);
+// A chart installed outside the project (--dir ../ui) gets a folder named after its path: "../" would climb out of base/.
+const baseFile = (cwd, rel) => outsideProject(rel)
+  ? path.join(cwd, STORE_DIR, "base", "@outside", createHash("sha256").update(rel).digest("hex").slice(0, 16), path.posix.basename(rel))
+  : path.join(cwd, STORE_DIR, "base", ...rel.split("/"));
+/**
+ * Where 1.15.2 and older kept the backup of a chart one level up: beside base/, still in our own folder. Copies from
+ * further up landed among the user's files, so they are never read or removed.
+ */
+function oldBaseFile(cwd, rel) {
+  const [up, first, ...rest] = rel.split("/");
+  if (up !== ".." || !first || first === ".." || first === "base") return null;
+  return path.join(cwd, STORE_DIR, first, ...rest);
+}
 const manifestFile = (cwd) => path.join(cwd, STORE_DIR, "manifest.json");
 function readManifest(cwd) {
   try {
@@ -260,8 +274,8 @@ function readManifest(cwd) {
   }
 }
 export function readBase(cwd, rel) {
-  const p = baseFile(cwd, rel);
-  return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : null;
+  const p = [baseFile(cwd, rel), oldBaseFile(cwd, rel)].find((f) => f && fs.existsSync(f));
+  return p ? fs.readFileSync(p, "utf8") : null;
 }
 // After a conflict, the release it was merged with waits here until you delete <file>.new (= resolved).
 const pendingFile = (cwd, rel) => baseFile(cwd, rel) + ".pending";
