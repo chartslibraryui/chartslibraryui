@@ -31,6 +31,7 @@ export interface BarChartBaseProps<T extends object = Row> extends FrameProps<T>
 export interface BarChartBaseProps<T extends object = Row> {
     liveWindow?: number;
     yDomain?: [number | null, number | null];
+    yLabel?: string;
 }
 export type BarLayout = "single" | "grouped" | "stacked" | "stacked100";
 export interface FloatingBarRange {

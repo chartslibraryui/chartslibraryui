@@ -229,7 +229,7 @@ function SharedComboPlot({ width, height, rows, labels, measures, stacked, forma
                     }), lines.map((m) => {
                         const y = axes[m.axis ?? "left"].scale;
                         const points = m.values.map((v, i) => v === null ? null : [cx(i), y(v)]);
-                        return (_jsxs("g", { "data-clui-combo-series": m.key, children: [_jsx("path", { d: linePath(points), fill: "none", style: { stroke: m.color }, strokeWidth: 2, strokeLinejoin: "round" }), points.map((point, i) => point && (points.length <= 24 || (!points[i - 1] && !points[i + 1]))
+                        return (_jsxs("g", { "data-clui-combo-series": m.key, children: [_jsx("path", { d: linePath(points, m.curve), fill: "none", style: { stroke: m.color }, strokeWidth: 2, strokeLinejoin: "round" }), points.map((point, i) => point && (points.length <= 24 || (!points[i - 1] && !points[i + 1]))
                                     ? _jsx("circle", { cx: point[0], cy: point[1], r: 3, style: { fill: m.color, stroke: tokens.surface }, strokeWidth: 1.5 }, i)
                                     : null)] }, m.key));
                     }), _jsx(XLabels, { positions: labels.map((_, i) => cx(i)), labels: labels, y: bottom + 17, anchorEnds: true, x0: left - 8, x1: width }), active !== null && _jsx("line", { x1: cx(active), x2: cx(active), y1: top, y2: bottom, style: { stroke: tokens.axis } }), _jsx("rect", { x: left, y: top, width: right - left, height: bottom - top, fill: "transparent", onPointerMove: (e) => setActive(band.indexAt(localPoint(e).x + left)), onPointerDown: (e) => setActive(band.indexAt(localPoint(e).x + left)), onClick: () => { if (active !== null)

@@ -2,6 +2,7 @@ import { type ReactElement } from "react";
 import { type Row } from "./core/data.js";
 import { type FormatInput } from "./core/format.js";
 import { type FrameProps } from "./core/frame.js";
+import { type Curve } from "./core/path.js";
 export interface ComboMeasure {
     key: string;
     label?: string;
@@ -31,6 +32,7 @@ export interface ComboSeries {
     label?: string;
     axis?: "left" | "right";
     color?: string;
+    curve?: Curve;
 }
 export type ComboSeriesChartProps<T extends object = Row> = Omit<ComboChartProps<T>, "top" | "bottom" | "series"> & {
     top?: never;

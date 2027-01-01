@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.15.3 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.16.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -9,8 +9,8 @@
 
 import { useId, useMemo, useState, type PointerEvent } from "react";
 import { preparePointRanges, rangeTable, rangeTooltip, type PointRanges, type PreparedRanges } from "./point-ranges";
-import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis";
-import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, usePlotZoom, type BrushRange, type RangePreset } from "./brush";
+import { AXIS_FONT, AXIS_TITLE_ROOM, AxisLabel, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis";
+import { BrushControls, rangeButtons, useBrushRange, usePlotZoom, type BrushRange, type RangePreset } from "./brush";
 import { seriesColors, PALETTE_SIZE } from "./color";
 import { issueMessage, issuePrefix, localizedIssue, checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames, type Issue, type Row } from "./data";
 import { formatDate, formatValue, labelFormatter, logTickFormatter, tickFormatter, type DateGrain, type FormatInput } from "./format";
@@ -27,7 +27,7 @@ import {
 } from "./frame";
 import { areaPath, isolatedPoints, linePath, reduceToPixels, type Curve, type MaybePoint } from "./path";
 import { linearScale, logDomain, logScale, nearestIndex, pointScale, timeTicks, valueDomain } from "./scale";
-import { agree, plural, textWidth } from "./text";
+import { agree, plural, textWidth, truncate } from "./text";
 import { useWords } from "./words";
 import { useFormat, useLocale } from "./provider";
 
@@ -134,6 +134,10 @@ export interface SeriesChartProps<T extends object = Row> {
   plotZoom?: boolean;
   /** Show point values where the labels can fit without overlapping. */
   labels?: boolean;
+  /** Title of the y axis, e.g. "USD". With two axes it replaces the series names above the left one. */
+  yLabel?: string;
+  /** Title of the right y axis (series with `axis: "right"`). Default: the names of its series. */
+  rightLabel?: string;
   /** Older name for `labels`.
    * @aliasFor labels
    */
@@ -224,6 +228,8 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
     plotZoom,
     labels,
     pointLabels: legacyPointLabels,
+    yLabel,
+    rightLabel,
     onRangeChange,
     ranges,
     events = [],
@@ -403,12 +409,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
   const eventMarks = events
     .map((e) => ({ i: findX(e.x) - offset, label: e.label }))
     .filter((e) => e.i >= 0 && e.i < n);
-  const presets =
-    brushOn && ranges && allTimes
-      ? (ranges === true ? DEFAULT_PRESETS : ranges)
-          .map((k) => ({ label: k === "All" ? L.all : k, range: presetRange(allTimes, k) }))
-          .filter((p): p is { label: string; range: BrushRange } => p.range !== null)
-      : [];
+  const presets = brushOn ? rangeButtons(allTimes, ranges, L.all) : [];
 
   const log = yScale === "log" && kind === "line";
   // second y axis: lines only, and only when both axes have a series (otherwise one axis is enough)
@@ -527,7 +528,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
   const rightNames = series.filter((s) => rightKeys.has(s.key)).map((s) => s.label);
   const summary = `${buildSummary(summaryName ?? kind, series, allCols, nAll, xLabelAll, fmtOf)}${
     log ? " The y axis uses a log scale: each gridline is a multiple of the one below." : ""
-  }${dual ? ` ${rightNames.join(", ")} ${rightNames.length === 1 ? "is" : "are"} read on the right axis, the others on the left.` : ""}`;
+  }${dual ? ` ${rightNames.join(", ")} ${rightNames.length === 1 ? "is" : "are"} read on the right axis, the others on the left.` : ""}${yLabel ? ` ${dual ? "Left" : "Y"} axis: ${yLabel}.` : ""}${dual && rightLabel ? ` Right axis: ${rightLabel}.` : ""}`;
 
   // overview line for the brush: the stack total, or the first visible series
   const overview = brushOn
@@ -585,6 +586,8 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
           curve={curve}
           yFormat={yFormat}
           format={format}
+          yLabel={yLabel}
+          rightLabel={rightLabel}
           allValues={allValues}
           zero={zero || kind !== "line"}
           log={log}
@@ -674,6 +677,8 @@ interface PlotProps {
   curve: Curve;
   yFormat?: FormatInput;
   format?: FormatInput;
+  yLabel?: string;
+  rightLabel?: string;
   allValues: number[];
   zero: boolean;
   yDomain?: [number | null, number | null];
@@ -761,7 +766,7 @@ function SeriesPlot(p: PlotProps) {
     : 0;
 
   const forecastLabel = p.fIndex >= 0 || p.pIndex >= 0;
-  const top = R ? 26 : forecastLabel ? 20 : 8;
+  const top = R ? 26 : (forecastLabel ? 20 : 8) + (p.yLabel ? AXIS_TITLE_ROOM : 0);
   const bottom = height - 24;
   const left = axisWidth(tickLabels);
   const right = width - (R ? axisWidth(rightLabels) : Math.max(10, endLabelWidth));
@@ -1034,6 +1039,7 @@ function SeriesPlot(p: PlotProps) {
           <PeriodShade x0={px} x1={fx ?? right} top={top - 14} bottom={bottom} label={L.partial} kind="partial" />
         )}
         <YGrid ticks={stream ? [] : ticks} y={y} x0={left} x1={right} format={fmtTick} />
+        {!R && p.yLabel && <AxisLabel text={p.yLabel} maxWidth={width} />}
         {R && rd && (
           <g className="clui-axis" aria-hidden>
             {rd.ticks.map((t, i) => (
@@ -1041,8 +1047,8 @@ function SeriesPlot(p: PlotProps) {
                 {rightLabels[i]}
               </text>
             ))}
-            <AxisTitle x={0} anchor="start" series={visible.filter((s) => !R.keys.has(s.key))} colors={colors} />
-            <AxisTitle x={width} anchor="end" series={visible.filter((s) => R.keys.has(s.key))} colors={colors} />
+            <AxisTitle x={0} anchor="start" label={p.yLabel} maxWidth={width / 2 - 24} series={visible.filter((s) => !R.keys.has(s.key))} colors={colors} />
+            <AxisTitle x={width} anchor="end" label={p.rightLabel} maxWidth={width / 2 - 24} series={visible.filter((s) => R.keys.has(s.key))} colors={colors} />
           </g>
         )}
         {p.highlightX.map((i) => {
@@ -1149,47 +1155,13 @@ function SeriesPlot(p: PlotProps) {
         </div>
       )}
       {p.brush && (
-        <div className="clui-brush-row">
-          <Brush
-            n={p.brush.values.length}
-            times={p.brush.times}
-            values={p.brush.values}
-            left={left}
-            right={right}
-            range={p.brush.range}
-            onChange={p.brush.onChange}
-            xLabel={p.brush.xLabel}
-          />
-          {p.brush.presets.length > 0 ? (
-            <div className="clui-ranges" role="group" aria-label={L.zoomTo}>
-              {p.brush.presets.map((pr) => {
-                const [a, b] = p.brush!.range;
-                const on = pr.range[0] === a && pr.range[1] === b;
-                return (
-                  <button
-                    key={pr.label}
-                    type="button"
-                    className="clui-tool"
-                    aria-pressed={on}
-                    onClick={() => p.brush!.onChange(pr.range[0] === 0 ? null : pr.range)}
-                  >
-                    {pr.label}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-          {(p.plotZoom || p.live || p.brush.presets.length === 0) && (
-            <button
-              type="button"
-              className="clui-tool clui-brush-reset"
-              hidden={!p.brush.zoomed}
-              onClick={() => p.brush!.onChange(null)}
-            >
-              {p.live ? L.latestData : L.resetZoom}
-            </button>
-          )}
-        </div>
+        <BrushControls
+          {...p.brush}
+          left={left}
+          right={right}
+          reset={p.live ? L.latestData : L.resetZoom}
+          showReset={!!p.plotZoom || p.live || p.brush.presets.length === 0}
+        />
       )}
     </>
   );
@@ -1239,9 +1211,9 @@ function placePointValues(
 }
 
 /** Title above a y axis when there are two: a colour key and the names of the series read on it. */
-function AxisTitle({ x, anchor, series, colors }: { x: number; anchor: "start" | "end"; series: SeriesDef[]; colors: Record<string, string> }) {
+function AxisTitle({ x, anchor, label, maxWidth, series, colors }: { x: number; anchor: "start" | "end"; label?: string; maxWidth: number; series: SeriesDef[]; colors: Record<string, string> }) {
   if (!series.length) return null;
-  const text = series.map((s) => s.label).join(", ");
+  const text = label ? truncate(label, maxWidth, AXIS_FONT) : series.map((s) => s.label).join(", ");
   const w = textWidth(text, AXIS_FONT);
   const keyX = anchor === "start" ? x : x - w - 16;
   return (

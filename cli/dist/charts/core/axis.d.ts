@@ -2,6 +2,13 @@ import { type ReactNode, type SVGProps } from "react";
 export declare const AXIS_FONT = 11;
 export declare const LABEL_FONT = 11;
 export declare function axisWidth(labels: string[], fontSize?: number, pad?: number): number;
+export declare const AXIS_TITLE_ROOM = 14;
+export declare function AxisLabel({ text, x, anchor, maxWidth }: {
+    text: string;
+    x?: number;
+    anchor?: "start" | "end";
+    maxWidth: number;
+}): import("react").JSX.Element;
 export declare function YGrid({ ticks, y, x0, x1, format, labels, }: {
     ticks: number[];
     y: (v: number) => number;

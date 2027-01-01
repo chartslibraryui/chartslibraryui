@@ -54,6 +54,8 @@ export interface SeriesChartProps<T extends object = Row> {
     liveWindow?: number;
     plotZoom?: boolean;
     labels?: boolean;
+    yLabel?: string;
+    rightLabel?: string;
     pointLabels?: boolean;
 }
 export interface SeriesRange {

@@ -1,5 +1,5 @@
 "use client";
-// core/axis.tsx · ChartslibraryUI 1.15.3 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/axis.tsx · ChartslibraryUI 1.16.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useId, type ReactNode, type SVGProps } from "react";
 import { textWidth, thinLabels, truncate } from "./text";
@@ -10,6 +10,18 @@ export const LABEL_FONT = 11;
 /** Width needed for a column of y-axis labels. */
 export function axisWidth(labels: string[], fontSize = AXIS_FONT, pad = 8) {
   return Math.ceil(Math.max(0, ...labels.map((l) => textWidth(l, fontSize)))) + pad;
+}
+
+/** Room above the plot for a value-axis title. */
+export const AXIS_TITLE_ROOM = 14;
+
+/** Title of a value axis ("USD", "Visitors"), written level above the axis so it reads without turning your head. */
+export function AxisLabel({ text, x = 0, anchor = "start", maxWidth }: { text: string; x?: number; anchor?: "start" | "end"; maxWidth: number }) {
+  return (
+    <text x={x} y={9} dy="0.32em" textAnchor={anchor} className="clui-tick" data-clui-axis-title aria-hidden>
+      {truncate(text, maxWidth, AXIS_FONT)}
+    </text>
+  );
 }
 
 /** Horizontal hairline gridlines with labels on the left. The zero line is drawn stronger. */

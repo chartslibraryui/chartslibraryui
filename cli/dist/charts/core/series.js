@@ -2,15 +2,15 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useId, useMemo, useState } from "react";
 import { preparePointRanges, rangeTable, rangeTooltip } from "./point-ranges.js";
-import { AXIS_FONT, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis.js";
-import { Brush, DEFAULT_PRESETS, presetRange, useBrushRange, usePlotZoom } from "./brush.js";
+import { AXIS_FONT, AXIS_TITLE_ROOM, AxisLabel, EventLine, PeriodShade, RefBand, RefLine, XLabels, YGrid, axisWidth, eventRows, placeEndLabels } from "./axis.js";
+import { BrushControls, rangeButtons, useBrushRange, usePlotZoom } from "./brush.js";
 import { seriesColors, PALETTE_SIZE } from "./color.js";
 import { issueMessage, issuePrefix, localizedIssue, checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames } from "./data.js";
 import { formatDate, formatValue, labelFormatter, logTickFormatter, tickFormatter } from "./format.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, } from "./frame.js";
 import { areaPath, isolatedPoints, linePath, reduceToPixels } from "./path.js";
 import { linearScale, logDomain, logScale, nearestIndex, pointScale, timeTicks, valueDomain } from "./scale.js";
-import { agree, plural, textWidth } from "./text.js";
+import { agree, plural, textWidth, truncate } from "./text.js";
 import { useWords } from "./words.js";
 import { useFormat, useLocale } from "./provider.js";
 const DAY = 86_400_000;
@@ -58,7 +58,7 @@ export function SeriesChart(props) {
     const fdate = (ms, g, s) => formatDate(ms, g, s, locale);
     const xType = props.xType ??
         (Array.isArray(props.data) && props.data.length > 0 && props.data.every((r) => r?.[props.x] instanceof Date) ? "time" : "category");
-    const { data: incoming, liveWindow, x, series: seriesInput, xType: _xType, format: _format, curve = "linear", highlight, highlightX, forecastFrom, partialFrom, zero = true, yDomain, yScale = "linear", rightFormat: _rightFormat, rightDomain, rightZero, references = [], pointRanges, markers, endLabels, legend, toggleable, brush, plotZoom, labels, pointLabels: legacyPointLabels, onRangeChange, ranges, events = [], gradient, kind, summaryName, extraIssues, height = 280, ...frame } = props;
+    const { data: incoming, liveWindow, x, series: seriesInput, xType: _xType, format: _format, curve = "linear", highlight, highlightX, forecastFrom, partialFrom, zero = true, yDomain, yScale = "linear", rightFormat: _rightFormat, rightDomain, rightZero, references = [], pointRanges, markers, endLabels, legend, toggleable, brush, plotZoom, labels, pointLabels: legacyPointLabels, yLabel, rightLabel, onRangeChange, ranges, events = [], gradient, kind, summaryName, extraIssues, height = 280, ...frame } = props;
     const pointLabels = labels ?? legacyPointLabels;
     const series = useMemo(() => normalizeSeries(seriesInput), [seriesInput]);
     const keys = series.map((s) => s.key);
@@ -210,11 +210,7 @@ export function SeriesChart(props) {
     const eventMarks = events
         .map((e) => ({ i: findX(e.x) - offset, label: e.label }))
         .filter((e) => e.i >= 0 && e.i < n);
-    const presets = brushOn && ranges && allTimes
-        ? (ranges === true ? DEFAULT_PRESETS : ranges)
-            .map((k) => ({ label: k === "All" ? L.all : k, range: presetRange(allTimes, k) }))
-            .filter((p) => p.range !== null)
-        : [];
+    const presets = brushOn ? rangeButtons(allTimes, ranges, L.all) : [];
     const log = yScale === "log" && kind === "line";
     const wantsRight = series.some((s) => s.axis === "right");
     const dual = kind === "line" && wantsRight && series.some((s) => s.axis !== "right");
@@ -328,7 +324,7 @@ export function SeriesChart(props) {
             shape: stacked || kind === "area" ? "square" : s.dashed ? "dash" : "line",
         }));
     const rightNames = series.filter((s) => rightKeys.has(s.key)).map((s) => s.label);
-    const summary = `${buildSummary(summaryName ?? kind, series, allCols, nAll, xLabelAll, fmtOf)}${log ? " The y axis uses a log scale: each gridline is a multiple of the one below." : ""}${dual ? ` ${rightNames.join(", ")} ${rightNames.length === 1 ? "is" : "are"} read on the right axis, the others on the left.` : ""}`;
+    const summary = `${buildSummary(summaryName ?? kind, series, allCols, nAll, xLabelAll, fmtOf)}${log ? " The y axis uses a log scale: each gridline is a multiple of the one below." : ""}${dual ? ` ${rightNames.join(", ")} ${rightNames.length === 1 ? "is" : "are"} read on the right axis, the others on the left.` : ""}${yLabel ? ` ${dual ? "Left" : "Y"} axis: ${yLabel}.` : ""}${dual && rightLabel ? ` Right axis: ${rightLabel}.` : ""}`;
     const overview = brushOn
         ? stacked
             ? allRows.map((_, i) => {
@@ -348,7 +344,7 @@ export function SeriesChart(props) {
             ...localizedIssue(win.zoomed ? "The live window is paused. Choose Latest data to resume."
                 : `Live window shows up to ${liveSize} latest rows.`, win.zoomed ? "La fenêtre en direct est en pause. Choisissez les dernières données pour reprendre." : "Fenêtre en direct : jusqu’aux " + liveSize + " dernières lignes.", win.zoomed ? "Das Live-Fenster ist pausiert. Wählen Sie die neuesten Daten, um fortzufahren." : "Live-Fenster: bis zu " + liveSize + " aktuelle Zeilen."),
         }] : [];
-    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: logIssues.length || rangeIssues.length || windowNote.length ? [...shownIssues, ...logIssues, ...rangeIssues, ...windowNote] : shownIssues, table: tableData, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: (toggleable ?? series.length > 1) ? toggle.toggle : undefined, onLegendHover: toggle.setFocus, children: ({ width }) => (_jsx(SeriesPlot, { width: width, height: height, n: n, times: times, rows: rows, x: x, grain: grain, tickGrain: props.grain, series: series, visible: visible, cols: cols, bounds: bounds, stack: stack, kind: kind, colors: colors, curve: curve, yFormat: yFormat, format: format, allValues: allValues, zero: zero || kind !== "line", log: log, right: dual
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: logIssues.length || rangeIssues.length || windowNote.length ? [...shownIssues, ...logIssues, ...rangeIssues, ...windowNote] : shownIssues, table: tableData, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: (toggleable ?? series.length > 1) ? toggle.toggle : undefined, onLegendHover: toggle.setFocus, children: ({ width }) => (_jsx(SeriesPlot, { width: width, height: height, n: n, times: times, rows: rows, x: x, grain: grain, tickGrain: props.grain, series: series, visible: visible, cols: cols, bounds: bounds, stack: stack, kind: kind, colors: colors, curve: curve, yFormat: yFormat, format: format, yLabel: yLabel, rightLabel: rightLabel, allValues: allValues, zero: zero || kind !== "line", log: log, right: dual
                 ? {
                     keys: rightKeys,
                     values: rightValues,
@@ -421,7 +417,7 @@ function SeriesPlot(p) {
         ? Math.min(146, Math.max(...visible.map((s) => textWidth(s.label, AXIS_FONT))) + 20)
         : 0;
     const forecastLabel = p.fIndex >= 0 || p.pIndex >= 0;
-    const top = R ? 26 : forecastLabel ? 20 : 8;
+    const top = R ? 26 : (forecastLabel ? 20 : 8) + (p.yLabel ? AXIS_TITLE_ROOM : 0);
     const bottom = height - 24;
     const left = axisWidth(tickLabels);
     const right = width - (R ? axisWidth(rightLabels) : Math.max(10, endLabelWidth));
@@ -562,7 +558,7 @@ function SeriesPlot(p) {
                     }
                     else
                         keyProps.onKeyDown(e);
-                } : keyProps.onKeyDown, children: [fx !== null && _jsx(PeriodShade, { x0: fx, x1: right, top: top - 14, bottom: bottom, label: L.forecast }), px !== null && (fx === null || px < fx) && (_jsx(PeriodShade, { x0: px, x1: fx ?? right, top: top - 14, bottom: bottom, label: L.partial, kind: "partial" })), _jsx(YGrid, { ticks: stream ? [] : ticks, y: y, x0: left, x1: right, format: fmtTick }), R && rd && (_jsxs("g", { className: "clui-axis", "aria-hidden": true, children: [rd.ticks.map((t, i) => (_jsx("text", { x: right + 8, y: Math.round(yR(t)) + 0.5, dy: "0.32em", className: "clui-tick", children: rightLabels[i] }, t))), _jsx(AxisTitle, { x: 0, anchor: "start", series: visible.filter((s) => !R.keys.has(s.key)), colors: colors }), _jsx(AxisTitle, { x: width, anchor: "end", series: visible.filter((s) => R.keys.has(s.key)), colors: colors })] })), p.highlightX.map((i) => {
+                } : keyProps.onKeyDown, children: [fx !== null && _jsx(PeriodShade, { x0: fx, x1: right, top: top - 14, bottom: bottom, label: L.forecast }), px !== null && (fx === null || px < fx) && (_jsx(PeriodShade, { x0: px, x1: fx ?? right, top: top - 14, bottom: bottom, label: L.partial, kind: "partial" })), _jsx(YGrid, { ticks: stream ? [] : ticks, y: y, x0: left, x1: right, format: fmtTick }), !R && p.yLabel && _jsx(AxisLabel, { text: p.yLabel, maxWidth: width }), R && rd && (_jsxs("g", { className: "clui-axis", "aria-hidden": true, children: [rd.ticks.map((t, i) => (_jsx("text", { x: right + 8, y: Math.round(yR(t)) + 0.5, dy: "0.32em", className: "clui-tick", children: rightLabels[i] }, t))), _jsx(AxisTitle, { x: 0, anchor: "start", label: p.yLabel, maxWidth: width / 2 - 24, series: visible.filter((s) => !R.keys.has(s.key)), colors: colors }), _jsx(AxisTitle, { x: width, anchor: "end", label: p.rightLabel, maxWidth: width / 2 - 24, series: visible.filter((s) => R.keys.has(s.key)), colors: colors })] })), p.highlightX.map((i) => {
                         const half = n > 1 ? Math.abs((xs[Math.min(n - 1, i + 1)] - xs[Math.max(0, i - 1)]) / (i === 0 || i === n - 1 ? 2 : 4)) : 12;
                         const w = Math.max(10, Math.min(half * 2, 48));
                         return (_jsx("rect", { x: xs[i] - w / 2, y: top, width: w, height: bottom - top, rx: 3, className: "clui-highlight-x", style: { fill: "var(--clui-highlight-bg)", stroke: "var(--clui-highlight-edge)", strokeWidth: 1 }, "aria-hidden": true }, `hx${i}`));
@@ -578,11 +574,7 @@ function SeriesPlot(p) {
                             onMove(e); } : onMove, onPointerDown: zoom.enabled ? (e) => { if (!zoom.pointerDown(e))
                             onMove(e); } : onMove, onPointerUp: zoom.enabled ? (e) => { zoom.finish(e); if (zoom.selection)
                             setActive(null); } : undefined, onPointerCancel: zoom.enabled ? (e) => zoom.finish(e, true) : undefined, onPointerLeave: (e) => { if ((!p.plotZoom && !p.pointLabels) || e.pointerType !== "touch")
-                            setActive(null); } })] }), tip, p.showLabelNotes && !!values?.omitted && (_jsx("div", { className: "clui-foot", children: _jsxs("span", { className: "clui-note", "data-level": "note", children: [issuePrefix("note", L.note, locale), ": ", issueMessage(localizedIssue(`${plural(values.omitted, "point label")} ${agree(values.omitted, "are")} hidden to avoid overlap.`, `Étiquettes masquées pour éviter les chevauchements : ${values.omitted}.`, `Beschriftungen wegen Überlappung ausgeblendet: ${values.omitted}.`), locale)] }) })), p.plotZoom && !p.brush && p.plotZoom.zoomed && (_jsx("div", { className: "clui-brush-row", children: _jsx("button", { type: "button", className: "clui-tool clui-brush-reset", onClick: () => p.plotZoom.onChange(null), children: p.live ? L.latestData : L.resetZoom }) })), p.brush && (_jsxs("div", { className: "clui-brush-row", children: [_jsx(Brush, { n: p.brush.values.length, times: p.brush.times, values: p.brush.values, left: left, right: right, range: p.brush.range, onChange: p.brush.onChange, xLabel: p.brush.xLabel }), p.brush.presets.length > 0 ? (_jsx("div", { className: "clui-ranges", role: "group", "aria-label": L.zoomTo, children: p.brush.presets.map((pr) => {
-                            const [a, b] = p.brush.range;
-                            const on = pr.range[0] === a && pr.range[1] === b;
-                            return (_jsx("button", { type: "button", className: "clui-tool", "aria-pressed": on, onClick: () => p.brush.onChange(pr.range[0] === 0 ? null : pr.range), children: pr.label }, pr.label));
-                        }) })) : null, (p.plotZoom || p.live || p.brush.presets.length === 0) && (_jsx("button", { type: "button", className: "clui-tool clui-brush-reset", hidden: !p.brush.zoomed, onClick: () => p.brush.onChange(null), children: p.live ? L.latestData : L.resetZoom }))] }))] }));
+                            setActive(null); } })] }), tip, p.showLabelNotes && !!values?.omitted && (_jsx("div", { className: "clui-foot", children: _jsxs("span", { className: "clui-note", "data-level": "note", children: [issuePrefix("note", L.note, locale), ": ", issueMessage(localizedIssue(`${plural(values.omitted, "point label")} ${agree(values.omitted, "are")} hidden to avoid overlap.`, `Étiquettes masquées pour éviter les chevauchements : ${values.omitted}.`, `Beschriftungen wegen Überlappung ausgeblendet: ${values.omitted}.`), locale)] }) })), p.plotZoom && !p.brush && p.plotZoom.zoomed && (_jsx("div", { className: "clui-brush-row", children: _jsx("button", { type: "button", className: "clui-tool clui-brush-reset", onClick: () => p.plotZoom.onChange(null), children: p.live ? L.latestData : L.resetZoom }) })), p.brush && (_jsx(BrushControls, { ...p.brush, left: left, right: right, reset: p.live ? L.latestData : L.resetZoom, showReset: !!p.plotZoom || p.live || p.brush.presets.length === 0 }))] }));
 }
 function placePointValues(xs, series, bounds) {
     const labels = [];
@@ -623,10 +615,10 @@ function placePointValues(xs, series, bounds) {
     }
     return { labels, omitted };
 }
-function AxisTitle({ x, anchor, series, colors }) {
+function AxisTitle({ x, anchor, label, maxWidth, series, colors }) {
     if (!series.length)
         return null;
-    const text = series.map((s) => s.label).join(", ");
+    const text = label ? truncate(label, maxWidth, AXIS_FONT) : series.map((s) => s.label).join(", ");
     const w = textWidth(text, AXIS_FONT);
     const keyX = anchor === "start" ? x : x - w - 16;
     return (_jsxs("g", { children: [series.length === 1 && _jsx("line", { x1: keyX, x2: keyX + 10, y1: 9, y2: 9, style: { stroke: colors[series[0].key], strokeWidth: 2 } }), _jsx("text", { x: anchor === "start" ? x + (series.length === 1 ? 16 : 0) : x, y: 9, dy: "0.32em", textAnchor: anchor, className: "clui-tick", children: text })] }));

@@ -27,3 +27,23 @@ export declare function Brush({ n, times, values, left, right, range, onChange, 
     onChange: (r: BrushRange | null) => void;
     xLabel: (i: number) => string;
 }): import("react").JSX.Element;
+export declare function BrushControls({ times, values, left, right, range, zoomed, onChange, xLabel, presets, reset, showReset }: {
+    times: number[] | null;
+    values: (number | null)[];
+    left: number;
+    right: number;
+    range: BrushRange;
+    zoomed: boolean;
+    onChange: (r: BrushRange | null) => void;
+    xLabel: (i: number) => string;
+    presets: {
+        label: string;
+        range: BrushRange;
+    }[];
+    reset: string;
+    showReset: boolean;
+}): import("react").JSX.Element;
+export declare function rangeButtons(times: number[] | null, ranges: boolean | RangePreset[] | undefined, all: string): {
+    label: string;
+    range: BrushRange;
+}[];

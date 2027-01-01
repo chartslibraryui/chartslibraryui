@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.15.3 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.16.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -8,7 +8,7 @@
 
 import { useId, useMemo, type PointerEvent } from "react";
 import { PatternDefs, patternBackground, patternFill } from "./patterns";
-import { AXIS_FONT, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels, type LabelMode } from "./axis";
+import { AXIS_FONT, AXIS_TITLE_ROOM, AxisLabel, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels, type LabelMode } from "./axis";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf, type Favorable } from "./color";
 import { localizedIssue, checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames, type Issue, type Row } from "./data";
 import { formatDate, formatValue, labelFormatter, localeOf, tickFormatter, type FormatInput } from "./format";
@@ -93,6 +93,8 @@ export interface BarChartBaseProps<T extends object = Row> {
   liveWindow?: number;
   /** Fixed value-axis bounds. Null keeps the computed bound. The axis still includes zero. */
   yDomain?: [number | null, number | null];
+  /** Title of the value axis, e.g. "USD". Written above the plot, also for horizontal bars. */
+  yLabel?: string;
 }
 
 export type BarLayout = "single" | "grouped" | "stacked" | "stacked100";
@@ -220,7 +222,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
 
   const horizontal = orientation === "horizontal";
   const rowSize = layout === "grouped" ? Math.min(maxBarSize, 20) * visible.length + 14 : Math.min(maxBarSize, 22) + 12;
-  const height = heightProp ?? (horizontal ? Math.max(120, n * rowSize + 30) : 280);
+  const height = heightProp ?? (horizontal ? Math.max(120, n * rowSize + 30) + (props.yLabel ? AXIS_TITLE_ROOM : 0) : 280);
 
   const colors = seriesColors(series);
   const uid = useId().replace(/[^\w-]/g, "");
@@ -407,7 +409,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
       height={height}
       issues={domainIssues.length ? [...shownIssues, ...domainIssues] : shownIssues}
       table={table}
-      summary={summary}
+      summary={props.yLabel ? `${summary} Value axis: ${props.yLabel}.` : summary}
       legend={legendItems}
       legendHidden={toggle.hidden}
       onLegendToggle={series.length > 1 ? toggle.toggle : undefined}
@@ -445,6 +447,7 @@ function BarsChartInner(props: Omit<BarsProps, "drilldown"> & { crumbs?: Crumb[]
           labelMode,
           focus: toggle.focus,
           rawCols: cols,
+          yLabel: props.yLabel,
           patternId,
           patternColors: series.map((s) => colors[s.key]),
           seriesIndex,
@@ -494,6 +497,7 @@ interface PlotP {
   labelMode: LabelMode;
   focus: string | null;
   rawCols: Record<string, (number | null)[]>;
+  yLabel?: string;
 }
 
 function referenceOverlaps(ref: Reference, fixed: PlotP["fixed"]) {
@@ -606,7 +610,7 @@ function VerticalPlot(p: PlotP) {
   const left = axisWidth(ticks.map(fmtTick));
   const right = width - 8;
   const hasMarkerRow = p.partialIndex >= 0 || p.forecastIndex >= 0;
-  const top = hasMarkerRow ? 22 : 16;
+  const top = (hasMarkerRow ? 22 : 16) + (p.yLabel ? AXIS_TITLE_ROOM : 0);
   const step = (right - left) / Math.max(1, n);
   const calendar = p.dates ? calendarLabels(p.dates, right - left, locale) : null;
   const plan = calendar ? undefined : planXLabels(cats, ((right - left) / Math.max(1, n + 0.15)), p.labelMode);
@@ -641,6 +645,7 @@ function VerticalPlot(p: PlotP) {
       <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label={`${L.chart}. ${L.useArrowKeys}`} {...keyProps}>
         {p.patternId && <PatternDefs id={p.patternId} colors={p.patternColors} />}
         <YGrid ticks={ticks} y={y} x0={left} x1={right} format={fmtTick} />
+        {p.yLabel && <AxisLabel text={p.yLabel} maxWidth={width} />}
         <XLabels
           positions={calendar ? calendar.map(({ i }) => band(i) + band.bandwidth / 2) : cats.map((_, i) => band(i) + band.bandwidth / 2)}
           labels={calendar ? calendar.map(({ text }) => text) : cats}
@@ -655,7 +660,7 @@ function VerticalPlot(p: PlotP) {
         />
         {hasMarkerRow &&
           (
-            <text x={right} y={11} textAnchor="end" className="clui-annot">
+            <text x={right} y={p.yLabel ? 11 + AXIS_TITLE_ROOM : 11} textAnchor="end" className="clui-annot">
               {[p.partialIndex >= 0 && p.partialIndex !== p.forecastIndex && "Partial period (faded)", p.forecastIndex >= 0 && "Forecast (outlined)"].filter(Boolean).join(" · ")}
             </text>
           )}
@@ -783,7 +788,7 @@ function HorizontalPlot(p: PlotP) {
   const groupedLabels = p.layout === "grouped" && p.labels === true;
   const labelRoom = showAxis && !groupedLabels ? 10 : 56;
   const right = width - labelRoom;
-  const top = 4;
+  const top = 4 + (p.yLabel ? AXIS_TITLE_ROOM : 0);
   const bottom = showAxis ? height - 22 : height - 4;
   const tickCount = Math.max(2, Math.min(6, Math.floor((right - left) / 90)));
   const { domain, ticks } = valueDomain(p.values, {
@@ -817,6 +822,7 @@ function HorizontalPlot(p: PlotP) {
     <>
       <svg width={width} height={height} role="group" aria-roledescription="chart" aria-label={`${L.chart}. ${L.useArrowKeys}`} {...keyProps}>
         {p.patternId && <PatternDefs id={p.patternId} colors={p.patternColors} />}
+        {p.yLabel && <AxisLabel text={p.yLabel} x={left} maxWidth={width - left} />}
         {showAxis && <XGrid ticks={ticks} x={xs} y0={top} y1={bottom} format={fmtTick} />}
         {active !== null && (
           <rect x={0} y={band(active) - (band.step - band.bandwidth) / 2} width={width} height={band.step} style={{ fill: "var(--clui-grid)", opacity: 0.6 }} />

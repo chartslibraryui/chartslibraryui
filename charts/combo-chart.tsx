@@ -1,5 +1,5 @@
 "use client";
-// combo-chart.tsx · ChartslibraryUI 1.15.3 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// combo-chart.tsx · ChartslibraryUI 1.16.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XLabels, YGrid, axisWidth } from "./core/axis";
@@ -8,7 +8,7 @@ import { checkRows, column, type Row } from "./core/data";
 import { formatValue, tickFormatter, type FormatInput } from "./core/format";
 import { useFormat } from "./core/provider";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, type FrameProps, type LegendItem } from "./core/frame";
-import { barPath, linePath, type MaybePoint } from "./core/path";
+import { barPath, linePath, type Curve, type MaybePoint } from "./core/path";
 import { bandScale, linearScale, valueDomain } from "./core/scale";
 import { textWidth, truncate } from "./core/text";
 import { useWords } from "./core/words";
@@ -65,6 +65,8 @@ export interface ComboSeries {
   label?: string;
   axis?: "left" | "right";
   color?: string;
+  /** Lines only: "monotone" draws a smooth line through every point. Default "linear". */
+  curve?: Curve;
 }
 
 export type ComboSeriesChartProps<T extends object = Row> = Omit<ComboChartProps<T>, "top" | "bottom" | "series"> & {
@@ -388,7 +390,7 @@ function SharedComboPlot({ width, height, rows, labels, measures, stacked, forma
           const points: MaybePoint[] = m.values.map((v, i) => v === null ? null : [cx(i), y(v)]);
           return (
             <g key={m.key} data-clui-combo-series={m.key}>
-              <path d={linePath(points)} fill="none" style={{ stroke: m.color }} strokeWidth={2} strokeLinejoin="round" />
+              <path d={linePath(points, m.curve)} fill="none" style={{ stroke: m.color }} strokeWidth={2} strokeLinejoin="round" />
               {points.map((point, i) => point && (points.length <= 24 || (!points[i - 1] && !points[i + 1]))
                 ? <circle key={i} cx={point[0]} cy={point[1]} r={3} style={{ fill: m.color, stroke: tokens.surface }} strokeWidth={1.5} />
                 : null)}

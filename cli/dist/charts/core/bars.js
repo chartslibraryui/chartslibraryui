@@ -2,7 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useId, useMemo } from "react";
 import { PatternDefs, patternBackground, patternFill } from "./patterns.js";
-import { AXIS_FONT, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels } from "./axis.js";
+import { AXIS_FONT, AXIS_TITLE_ROOM, AxisLabel, RefBand, RefLine, XGrid, XLabels, YGrid, axisWidth, planXLabels } from "./axis.js";
 import { PALETTE_SIZE, seriesColors, toneColor, toneOf } from "./color.js";
 import { localizedIssue, checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames } from "./data.js";
 import { formatDate, formatValue, labelFormatter, localeOf, tickFormatter } from "./format.js";
@@ -83,7 +83,7 @@ function BarsChartInner(props) {
     const cats = rows.map((r) => String(r?.[x] ?? ""));
     const horizontal = orientation === "horizontal";
     const rowSize = layout === "grouped" ? Math.min(maxBarSize, 20) * visible.length + 14 : Math.min(maxBarSize, 22) + 12;
-    const height = heightProp ?? (horizontal ? Math.max(120, n * rowSize + 30) : 280);
+    const height = heightProp ?? (horizontal ? Math.max(120, n * rowSize + 30) + (props.yLabel ? AXIS_TITLE_ROOM : 0) : 280);
     const colors = seriesColors(series);
     const uid = useId().replace(/[^\w-]/g, "");
     const patternId = patterns && !colorBySign ? `clui-pat-${uid}` : null;
@@ -235,7 +235,7 @@ function BarsChartInner(props) {
             : `${what} is highest for ${cats[maxI]} (${fmt(vals[maxI])}) and lowest for ${cats[minI]} (${fmt(vals[minI])}).`;
         return `${summaryName ?? "Bar chart"} of ${series.map((s) => s.label).join(", ")} across ${n} categories. ${extremes}${netOn ? " A marker shows the signed net of the visible series." : ""} Use arrow keys to read values.`;
     })();
-    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: domainIssues.length ? [...shownIssues, ...domainIssues] : shownIssues, table: table, summary: summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: series.length > 1 ? toggle.toggle : undefined, onLegendHover: (k) => toggle.setFocus(k && !k.startsWith("__") ? k : null), children: ({ width }) => {
+    return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: domainIssues.length ? [...shownIssues, ...domainIssues] : shownIssues, table: table, summary: props.yLabel ? `${summary} Value axis: ${props.yLabel}.` : summary, legend: legendItems, legendHidden: toggle.hidden, onLegendToggle: series.length > 1 ? toggle.toggle : undefined, onLegendHover: (k) => toggle.setFocus(k && !k.startsWith("__") ? k : null), children: ({ width }) => {
             const p = {
                 width,
                 height,
@@ -267,6 +267,7 @@ function BarsChartInner(props) {
                 labelMode,
                 focus: toggle.focus,
                 rawCols: cols,
+                yLabel: props.yLabel,
                 patternId,
                 patternColors: series.map((s) => colors[s.key]),
                 seriesIndex,
@@ -371,7 +372,7 @@ function VerticalPlot(p) {
     const left = axisWidth(ticks.map(fmtTick));
     const right = width - 8;
     const hasMarkerRow = p.partialIndex >= 0 || p.forecastIndex >= 0;
-    const top = hasMarkerRow ? 22 : 16;
+    const top = (hasMarkerRow ? 22 : 16) + (p.yLabel ? AXIS_TITLE_ROOM : 0);
     const step = (right - left) / Math.max(1, n);
     const calendar = p.dates ? calendarLabels(p.dates, right - left, locale) : null;
     const plan = calendar ? undefined : planXLabels(cats, ((right - left) / Math.max(1, n + 0.15)), p.labelMode);
@@ -397,8 +398,8 @@ function VerticalPlot(p) {
                 return textWidth(fmtLabel(total), 10.5) <= band.step - 4;
             })));
     const onMove = (e) => setActive(band.indexAt(localPoint(e).x + left));
-    return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": `${L.chart}. ${L.useArrowKeys}`, ...keyProps, children: [p.patternId && _jsx(PatternDefs, { id: p.patternId, colors: p.patternColors }), _jsx(YGrid, { ticks: ticks, y: y, x0: left, x1: right, format: fmtTick }), _jsx(XLabels, { positions: calendar ? calendar.map(({ i }) => band(i) + band.bandwidth / 2) : cats.map((_, i) => band(i) + band.bandwidth / 2), labels: calendar ? calendar.map(({ text }) => text) : cats, y: bottom + 17, plan: plan, maxLabelWidth: calendar ? 120 : Math.max(40, band.step * 3), ticks: !!calendar, tickTop: bottom, anchorEnds: true, x0: left - 8, x1: width }), hasMarkerRow &&
-                        (_jsx("text", { x: right, y: 11, textAnchor: "end", className: "clui-annot", children: [p.partialIndex >= 0 && p.partialIndex !== p.forecastIndex && "Partial period (faded)", p.forecastIndex >= 0 && "Forecast (outlined)"].filter(Boolean).join(" · ") })), active !== null && (_jsx("rect", { x: band(active) - (band.step - band.bandwidth) / 2, y: top, width: band.step, height: bottom - top, style: { fill: "var(--clui-grid)", opacity: 0.6 } })), p.segs.map((cat, i) => {
+    return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": `${L.chart}. ${L.useArrowKeys}`, ...keyProps, children: [p.patternId && _jsx(PatternDefs, { id: p.patternId, colors: p.patternColors }), _jsx(YGrid, { ticks: ticks, y: y, x0: left, x1: right, format: fmtTick }), p.yLabel && _jsx(AxisLabel, { text: p.yLabel, maxWidth: width }), _jsx(XLabels, { positions: calendar ? calendar.map(({ i }) => band(i) + band.bandwidth / 2) : cats.map((_, i) => band(i) + band.bandwidth / 2), labels: calendar ? calendar.map(({ text }) => text) : cats, y: bottom + 17, plan: plan, maxLabelWidth: calendar ? 120 : Math.max(40, band.step * 3), ticks: !!calendar, tickTop: bottom, anchorEnds: true, x0: left - 8, x1: width }), hasMarkerRow &&
+                        (_jsx("text", { x: right, y: p.yLabel ? 11 + AXIS_TITLE_ROOM : 11, textAnchor: "end", className: "clui-annot", children: [p.partialIndex >= 0 && p.partialIndex !== p.forecastIndex && "Partial period (faded)", p.forecastIndex >= 0 && "Forecast (outlined)"].filter(Boolean).join(" · ") })), active !== null && (_jsx("rect", { x: band(active) - (band.step - band.bandwidth) / 2, y: top, width: band.step, height: bottom - top, style: { fill: "var(--clui-grid)", opacity: 0.6 } })), p.segs.map((cat, i) => {
                         const cx = band(i) + (band.bandwidth - groupW) / 2;
                         const outer = (s) => {
                             if (!p.stacked)
@@ -466,7 +467,7 @@ function HorizontalPlot(p) {
     const groupedLabels = p.layout === "grouped" && p.labels === true;
     const labelRoom = showAxis && !groupedLabels ? 10 : 56;
     const right = width - labelRoom;
-    const top = 4;
+    const top = 4 + (p.yLabel ? AXIS_TITLE_ROOM : 0);
     const bottom = showAxis ? height - 22 : height - 4;
     const tickCount = Math.max(2, Math.min(6, Math.floor((right - left) / 90)));
     const { domain, ticks } = valueDomain(p.values, {
@@ -495,7 +496,7 @@ function HorizontalPlot(p) {
         : cats.map((text, i) => ({ i, text }));
     const zeroX = xs(0);
     const onMove = (e) => setActive(band.indexAt(localPoint(e).y));
-    return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": `${L.chart}. ${L.useArrowKeys}`, ...keyProps, children: [p.patternId && _jsx(PatternDefs, { id: p.patternId, colors: p.patternColors }), showAxis && _jsx(XGrid, { ticks: ticks, x: xs, y0: top, y1: bottom, format: fmtTick }), active !== null && (_jsx("rect", { x: 0, y: band(active) - (band.step - band.bandwidth) / 2, width: width, height: band.step, style: { fill: "var(--clui-grid)", opacity: 0.6 } })), labelRows.map(({ i, text }) => (_jsxs("text", { x: left - 10, y: band(i) + band.bandwidth / 2, dy: "0.32em", textAnchor: "end", className: "clui-tick", style: { fill: "var(--clui-ink)" }, children: [truncate(text, left - 14, AXIS_FONT), _jsx("title", { children: text })] }, i))), p.segs.map((cat, i) => {
+    return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": `${L.chart}. ${L.useArrowKeys}`, ...keyProps, children: [p.patternId && _jsx(PatternDefs, { id: p.patternId, colors: p.patternColors }), p.yLabel && _jsx(AxisLabel, { text: p.yLabel, x: left, maxWidth: width - left }), showAxis && _jsx(XGrid, { ticks: ticks, x: xs, y0: top, y1: bottom, format: fmtTick }), active !== null && (_jsx("rect", { x: 0, y: band(active) - (band.step - band.bandwidth) / 2, width: width, height: band.step, style: { fill: "var(--clui-grid)", opacity: 0.6 } })), labelRows.map(({ i, text }) => (_jsxs("text", { x: left - 10, y: band(i) + band.bandwidth / 2, dy: "0.32em", textAnchor: "end", className: "clui-tick", style: { fill: "var(--clui-ink)" }, children: [truncate(text, left - 14, AXIS_FONT), _jsx("title", { children: text })] }, i))), p.segs.map((cat, i) => {
                         const cy = band(i) + (band.bandwidth - groupH) / 2;
                         const outer = (s) => {
                             if (!p.stacked)

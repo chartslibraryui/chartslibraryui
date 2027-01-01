@@ -1,5 +1,5 @@
 "use client";
-// core/brush.tsx · ChartslibraryUI 1.15.3 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/brush.tsx · ChartslibraryUI 1.16.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Range brush: a small overview of the whole series under the plot, with a window that can be dragged, resized from
@@ -365,4 +365,54 @@ export function Brush({
       {handle("end", x1)}
     </svg>
   );
+}
+
+/** The brush with its range buttons and reset button, as shown under a plot. */
+export function BrushControls({ times, values, left, right, range, zoomed, onChange, xLabel, presets, reset, showReset }: {
+  times: number[] | null;
+  values: (number | null)[];
+  left: number;
+  right: number;
+  range: BrushRange;
+  zoomed: boolean;
+  onChange: (r: BrushRange | null) => void;
+  xLabel: (i: number) => string;
+  presets: { label: string; range: BrushRange }[];
+  reset: string;
+  showReset: boolean;
+}) {
+  const L = useWords();
+  return (
+    <div className="clui-brush-row">
+      <Brush n={values.length} times={times} values={values} left={left} right={right} range={range} onChange={onChange} xLabel={xLabel} />
+      {presets.length > 0 && (
+        <div className="clui-ranges" role="group" aria-label={L.zoomTo}>
+          {presets.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              className="clui-tool"
+              aria-pressed={preset.range[0] === range[0] && preset.range[1] === range[1]}
+              onClick={() => onChange(preset.range[0] === 0 ? null : preset.range)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {showReset && (
+        <button type="button" className="clui-tool clui-brush-reset" hidden={!zoomed} onClick={() => onChange(null)}>
+          {reset}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Range buttons for sorted timestamps: `true` gives the default list. Presets that don't fit the data are left out. */
+export function rangeButtons(times: number[] | null, ranges: boolean | RangePreset[] | undefined, all: string) {
+  if (!times || !ranges) return [];
+  return (ranges === true ? DEFAULT_PRESETS : ranges)
+    .map((k) => ({ label: k === "All" ? all : k, range: presetRange(times, k) }))
+    .filter((p): p is { label: string; range: BrushRange } => p.range !== null);
 }

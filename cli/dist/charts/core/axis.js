@@ -7,6 +7,10 @@ export const LABEL_FONT = 11;
 export function axisWidth(labels, fontSize = AXIS_FONT, pad = 8) {
     return Math.ceil(Math.max(0, ...labels.map((l) => textWidth(l, fontSize)))) + pad;
 }
+export const AXIS_TITLE_ROOM = 14;
+export function AxisLabel({ text, x = 0, anchor = "start", maxWidth }) {
+    return (_jsx("text", { x: x, y: 9, dy: "0.32em", textAnchor: anchor, className: "clui-tick", "data-clui-axis-title": true, "aria-hidden": true, children: truncate(text, maxWidth, AXIS_FONT) }));
+}
 export function YGrid({ ticks, y, x0, x1, format, labels = true, }) {
     return (_jsx("g", { className: "clui-axis", "aria-hidden": true, children: ticks.map((t) => {
             const py = Math.round(y(t)) + 0.5;
