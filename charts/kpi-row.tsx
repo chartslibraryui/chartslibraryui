@@ -1,5 +1,5 @@
 "use client";
-// kpi-row.tsx · ChartslibraryUI 1.16.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// kpi-row.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import type { CSSProperties } from "react";
 import { KpiTile, type KpiTileProps } from "./kpi-tile";

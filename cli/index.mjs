@@ -195,6 +195,25 @@ export function assertInsideProject(cwd, full) {
   }
 }
 
+/**
+ * For the CLI's own files (the base copies, the manifest, <file>.new): refuses any symlink from `from` down to the file,
+ * also one that stays inside the project. A cloned repository could point such a link at package.json or .env.
+ */
+export function assertNoSymlink(cwd, from, full) {
+  assertInsideProject(cwd, full);
+  let cur = from;
+  for (const part of ["", ...path.relative(from, full).split(path.sep)]) {
+    cur = path.join(cur, part);
+    let st;
+    try {
+      st = fs.lstatSync(cur);
+    } catch {
+      return; // the rest doesn't exist yet
+    }
+    if (st.isSymbolicLink()) throw new Error(`Refusing to write through a symlink: ${relativePath(cwd, cur)}`);
+  }
+}
+
 /** Vite and other src/ projects keep components under src/: default there unless the project already has components/. */
 export function defaultDir(cwd) {
   const has = (p) => fs.existsSync(path.join(cwd, p));
@@ -282,10 +301,11 @@ const pendingFile = (cwd, rel) => baseFile(cwd, rel) + ".pending";
 function saveBases(cwd, entries) {
   if (!entries.length) return;
   const m = readManifest(cwd);
-  assertInsideProject(cwd, manifestFile(cwd));
+  const store = path.join(cwd, STORE_DIR);
+  assertNoSymlink(cwd, store, manifestFile(cwd));
   for (const { rel, content, version } of entries) {
     const p = baseFile(cwd, rel);
-    assertInsideProject(cwd, p);
+    assertNoSymlink(cwd, store, p);
     fs.mkdirSync(path.dirname(p), { recursive: true });
     fs.writeFileSync(p, content);
     fs.rmSync(pendingFile(cwd, rel), { force: true });
@@ -432,8 +452,8 @@ export async function update(opts, log = console.log) {
           results.merged.push(rel);
         } else {
           if (!opts.dryRun) {
-            assertInsideProject(opts.cwd, dest + ".new");
-            assertInsideProject(opts.cwd, pending);
+            assertNoSymlink(opts.cwd, dest + ".new", dest + ".new");
+            assertNoSymlink(opts.cwd, path.join(opts.cwd, STORE_DIR), pending);
             fs.writeFileSync(dest + ".new", m.text);
             fs.mkdirSync(path.dirname(pending), { recursive: true });
             fs.writeFileSync(pending, f.content);
