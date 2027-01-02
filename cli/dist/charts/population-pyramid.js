@@ -77,7 +77,7 @@ export function PopulationPyramid({ data, label, left, right, leftLabel, rightLa
             { key: "r", label: rLabel, align: "right", format: f },
             { key: "s", label: L.share, align: "right", format: (v) => formatShare(v, 1, locale) },
         ],
-        rows: [...bands].reverse().map((b) => ({ name: b.name, l: b.l, r: b.r, s: total > 0 ? ((b.l ?? 0) + (b.r ?? 0)) / total : null })),
+        rows: (order === "bottom-up" ? [...bands].reverse() : bands).map((b) => ({ name: b.name, l: b.l, r: b.r, s: total > 0 ? ((b.l ?? 0) + (b.r ?? 0)) / total : null })),
     };
     const sumL = bands.reduce((s, b) => s + (b.l ?? 0), 0);
     const summary = `Population pyramid of ${bands.length} bands. ${lLabel} ${formatValue(sumL, format)} (${formatShare(total > 0 ? sumL / total : 0, 0, locale)}), ${rLabel} ${formatValue(total - sumL, format)} (${formatShare(total > 0 ? (total - sumL) / total : 0, 0, locale)}).`;

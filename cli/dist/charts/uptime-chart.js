@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { AXIS_FONT } from "./core/axis.js";
 import { color as tokens } from "./core/color.js";
 import { localizedIssue, readNum } from "./core/data.js";
-import { formatShare } from "./core/format.js";
+import { formatShare, formatUptime } from "./core/format.js";
 import { ChartFrame, ChartTooltip, useActiveIndex } from "./core/frame.js";
 import { useLocale } from "./core/provider.js";
 import { textWidth, truncate, plural, agree } from "./core/text.js";
@@ -40,7 +40,10 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
         let percentScale = false;
         if (value) {
             const nums = data.map((r) => readNum(r?.[value])).filter((n) => n.state === "ok" && n.value !== null).map((n) => n.value);
-            percentScale = nums.length > 0 && nums.some((v) => v > 1) && nums.every((v) => v <= 100);
+            percentScale = nums.length > 0 && nums.filter((v) => v > 1).length > nums.length / 2 && nums.every((v) => v <= 100);
+            const above = percentScale ? 0 : nums.filter((v) => v > 1).length;
+            if (above)
+                issues.push({ level: "warning", ...localizedIssue(`${plural(above, "value")} above 100% ${agree(above, "are")} counted as 100%.`, `Valeurs au-dessus de 100 %, comptées comme 100 % : ${above}.`, `Werte über 100 % zählen als 100 %. Anzahl: ${above}.`) });
         }
         for (const r of data) {
             const name = String(r?.[label] ?? "").trim() || "(blank)";
@@ -57,7 +60,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
                 if (n.state === "invalid")
                     invalid++;
                 else if (n.value !== null)
-                    v = percentScale ? n.value / 100 : n.value;
+                    v = percentScale ? n.value / 100 : Math.min(1, n.value);
             }
             let st = null;
             if (status) {
@@ -112,7 +115,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
     const rowH = 54;
     const height = hProp ?? Math.max(110, services.length * rowH + 30);
     const legend = ["up", "degraded", "down", "none"].map((s) => ({ key: s, label: WORDS[s], color: fillOf(s), shape: "square" }));
-    const pctFmt = (v) => (v === null || v === undefined ? "–" : formatShare(v, 2, locale));
+    const pctFmt = (v) => (v === null || v === undefined ? "–" : formatUptime(v, 2, locale));
     const table = {
         columns: [
             { key: "name", label },
@@ -125,7 +128,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
         rows: services.map((s) => ({ name: s.name, uptime: s.uptime, ...s.counts })),
     };
     const summary = `Uptime of ${plural(services.length, "service")} over ${plural(periods.length, "period")}, ${periods[0] ?? ""} to ${periods[periods.length - 1] ?? ""}. ${services
-        .map((s) => `${s.name}: ${s.uptime === null ? "no data" : formatShare(s.uptime, 2, locale)}, ${s.counts.degraded} degraded and ${s.counts.down} down`)
+        .map((s) => `${s.name}: ${s.uptime === null ? "no data" : formatUptime(s.uptime, 2, locale)}, ${s.counts.degraded} degraded and ${s.counts.down} down`)
         .join("; ")}.`;
     return (_jsx(ChartFrame, { ...frame, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(Rows, { width, height, services, periods, rowH, target }) }));
 }
@@ -151,7 +154,7 @@ function Rows({ width, height, services, periods, rowH, target }) {
                         const y0 = si * rowH;
                         const by = y0 + 20;
                         const below = target !== undefined && s.uptime !== null && s.uptime < target;
-                        const upText = s.uptime === null ? "No data" : formatShare(s.uptime, 2, locale);
+                        const upText = s.uptime === null ? "No data" : formatUptime(s.uptime, 2, locale);
                         const upW = textWidth(upText, AXIS_FONT) + (below ? textWidth(` · below ${formatShare(target, 1, locale)} target`, 10.5) : 0);
                         return (_jsxs("g", { children: [_jsx("text", { x: left, y: y0 + 8, dy: "0.32em", className: "clui-tick", style: { fill: "var(--clui-ink)", fontWeight: 600 }, children: truncate(s.name, Math.max(40, width - upW - 16), AXIS_FONT) }), _jsxs("text", { x: right, y: y0 + 8, dy: "0.32em", textAnchor: "end", className: "clui-tick", style: { fill: below ? tokens.badText : "var(--clui-ink)", fontVariantNumeric: "tabular-nums" }, children: [upText, below && _jsxs("tspan", { style: { fontSize: 10.5 }, children: [" \u00B7 below ", formatShare(target, 1, locale), " target"] })] }), s.cells.map((c, pi) => {
                                     const bx = left + pi * slot + gap / 2;
@@ -162,7 +165,7 @@ function Rows({ width, height, services, periods, rowH, target }) {
                     title: `${services[a.s].name} · ${periods[a.p]}`,
                     rows: [
                         { label: "Status", value: WORDS[services[a.s].cells[a.p].status], color: fillOf(services[a.s].cells[a.p].status), shape: "square", strong: true },
-                        ...(services[a.s].cells[a.p].value !== null ? [{ label: "Uptime", value: formatShare(services[a.s].cells[a.p].value, 2, locale) }] : []),
+                        ...(services[a.s].cells[a.p].value !== null ? [{ label: "Uptime", value: formatUptime(services[a.s].cells[a.p].value, 2, locale) }] : []),
                     ],
                 } }))] }));
 }

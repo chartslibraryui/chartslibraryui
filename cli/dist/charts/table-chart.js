@@ -18,10 +18,12 @@ export function TableChart({ data, columns: columnsIn, title, subtitle, source, 
         const q = query.trim().toLowerCase();
         if (!q)
             return indexed;
-        const keys = columns.filter((c) => c.type !== "sparkline").map((c) => c.key);
-        return indexed.filter(({ row }) => keys.some((k) => {
+        const searched = columns.filter((c) => c.type !== "sparkline");
+        return indexed.filter(({ row }) => searched.some(({ key: k, format }) => {
             const v = row?.[k];
-            return v !== null && v !== undefined && String(v).toLowerCase().includes(q);
+            if (v === null || v === undefined)
+                return false;
+            return String(v).toLowerCase().includes(q) || (typeof v === "number" && formatValue(v, format, { context: "table" }).toLowerCase().includes(q));
         }));
     }, [indexed, query, columns]);
     const sorted = useMemo(() => {
@@ -64,7 +66,7 @@ export function TableChart({ data, columns: columnsIn, title, subtitle, source, 
             if (c.type !== "bar")
                 continue;
             let max = 0;
-            for (const row of rows) {
+            for (const { row } of indexed) {
                 const value = row?.[c.key];
                 if (typeof value === "number")
                     max = Math.max(max, Math.abs(value));
@@ -72,7 +74,7 @@ export function TableChart({ data, columns: columnsIn, title, subtitle, source, 
             m[c.key] = max;
         }
         return m;
-    }, [columns, rows]);
+    }, [columns, indexed]);
     if (!Array.isArray(data) || !data.length)
         return (_jsxs("figure", { className: ["clui", className].filter(Boolean).join(" "), style: style, children: [title && _jsx("h3", { className: "clui-title", children: title }), _jsx("div", { className: "clui-message", style: { minHeight: 120 }, role: "alert", children: _jsx("div", { className: "clui-message-title", children: "No data to display" }) })] }));
     const header = (c) => {

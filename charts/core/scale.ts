@@ -1,6 +1,6 @@
 /** Minimal scales: linear, band, point and UTC time. Pure functions, no dependencies. */
 import type { DateGrain } from "./format";
-// core/scale.ts · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/scale.ts · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 export interface LinearScale {
   (value: number): number;
@@ -45,6 +45,7 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   const ticks: number[] = [];
   const decimals = Math.max(0, -Math.floor(Math.log10(step)) + 1);
   for (let v = start, i = 0; v <= stop + step / 2 && i < 100; v += step, i++) {
+    if (i && v + step === v) break; // the step is below what a number this large can hold
     ticks.push(Number(v.toFixed(decimals)) + 0);
   }
   return ticks.map((t) => (Object.is(t, -0) ? 0 : t));
@@ -238,13 +239,22 @@ export function nearestIndex(sorted: number[], target: number): number {
 // ---------- time ----------
 
 const DAY = 86_400_000;
+const MINUTE = 60_000;
+const HOUR = 3_600_000;
 
 interface TimeInterval {
   grain: DateGrain;
   ms: number;
   step: number;
-  unit: "day" | "month" | "year";
+  unit: "clock" | "day" | "month" | "year";
 }
+
+/** Steps within a day, used only when the data has times. */
+const CLOCK: TimeInterval[] = [
+  ...[1, 5, 15, 30].map((n) => ({ grain: "second" as const, ms: n * 1000, step: n * 1000, unit: "clock" as const })),
+  ...[1, 5, 15, 30].map((n) => ({ grain: "minute" as const, ms: n * MINUTE, step: n * MINUTE, unit: "clock" as const })),
+  ...[1, 3, 6, 12].map((n) => ({ grain: "hour" as const, ms: n * HOUR, step: n * HOUR, unit: "clock" as const })),
+];
 
 const INTERVALS: TimeInterval[] = [
   { grain: "day", ms: DAY, step: 1, unit: "day" },
@@ -261,15 +271,17 @@ const INTERVALS: TimeInterval[] = [
   { grain: "year", ms: 3652 * DAY, step: 10, unit: "year" },
 ];
 
-/** Calendar-aligned UTC ticks between min and max (ms). */
-export function timeTicks(min: number, max: number, count = 6, grain?: DateGrain): { ticks: number[]; grain: DateGrain } {
+/** Calendar-aligned UTC ticks between min and max (ms). `clock` allows steps within a day. */
+export function timeTicks(min: number, max: number, count = 6, grain?: DateGrain, clock = false): { ticks: number[]; grain: DateGrain } {
   if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return { ticks: [min], grain: grain ?? "day" };
   const target = (max - min) / Math.max(1, count);
-  const interval = INTERVALS.find((i) => grain ? i.grain === grain : i.ms >= target) ?? INTERVALS[INTERVALS.length - 1];
+  if (grain === "second" || grain === "minute" || grain === "hour") [clock, grain] = [true, undefined];
+  const interval = [...(clock ? CLOCK : []), ...INTERVALS].find((i) => grain ? i.grain === grain : i.ms >= target) ?? INTERVALS[INTERVALS.length - 1];
   const ticks: number[] = [];
   const start = new Date(min);
   let cursor: Date;
-  if (interval.unit === "day") {
+  if (interval.unit === "clock") cursor = new Date(Math.floor(min / interval.step) * interval.step);
+  else if (interval.unit === "day") {
     cursor = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()));
     if (interval.step === 7 || interval.step === 14) {
       // align to Monday
@@ -306,7 +318,8 @@ export function timeTicks(min: number, max: number, count = 6, grain?: DateGrain
   let guard = 0;
   while (cursor.getTime() <= max && guard++ < 500) {
     if (cursor.getTime() >= min) ticks.push(cursor.getTime());
-    if (interval.unit === "day") cursor = new Date(cursor.getTime() + interval.step * DAY);
+    if (interval.unit === "clock") cursor = new Date(cursor.getTime() + interval.step);
+    else if (interval.unit === "day") cursor = new Date(cursor.getTime() + interval.step * DAY);
     else if (interval.unit === "month")
       cursor = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + interval.step, 1));
     else cursor = new Date(Date.UTC(cursor.getUTCFullYear() + interval.step, 0, 1));

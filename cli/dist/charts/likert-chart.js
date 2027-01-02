@@ -53,7 +53,7 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
         if (keys.length < 2)
             return { items: [], issues: [{ level: "error", message: "Pass at least 2 answer keys in `responses`." }] };
         if (scaleAll.length > 7)
-            issues.push({ level: "note", ...localizedIssue("Only the first 7 answers are drawn.", "Seules les sept premières réponses sont tracées.", "Nur die ersten sieben Antworten werden dargestellt.") });
+            return { items: [], issues: [{ level: "error", message: `${scaleAll.length} answers are too many: this chart takes up to 7. Combine some answers first, for example 9 and 10.` }] };
         let invalid = 0;
         let empty = 0;
         let negative = 0;

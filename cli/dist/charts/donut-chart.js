@@ -53,14 +53,16 @@ export function DonutChart({ data: rootRows, drilldown, label, value, format: fo
         const zeros = items.filter((d) => d.value === 0).length;
         if (zeros)
             issues.push({ level: "note", ...localizedIssue(`${plural(zeros, "slice")} ${agree(zeros, "are")} zero and draw nothing.`, `Parts de valeur zéro non dessinées : ${zeros}.`, `Anteile mit Wert null werden nicht gezeichnet. Anzahl: ${zeros}.`) });
+        const repeated = [...new Set(items.map((d) => d.name).filter((name, i, all) => all.indexOf(name) !== i))];
+        if (repeated.length)
+            issues.push({ level: "warning", ...localizedIssue(`The same name appears more than once: ${repeated.slice(0, 3).join(", ")}. Add the rows up first if they belong together.`, `Le même nom apparaît plusieurs fois : ${repeated.slice(0, 3).join(", ")}. Additionnez d’abord ces lignes si elles vont ensemble.`, `Derselbe Name kommt mehrfach vor: ${repeated.slice(0, 3).join(", ")}. Zählen Sie zusammengehörige Zeilen vorher zusammen.`) });
         let kept = items;
         let folded = null;
         if (items.length > limit) {
             const ranked = [...items].sort((a, b) => b.value - a.value);
-            const id = (item) => drilldown ? item : item.name;
-            const keep = new Set(ranked.slice(0, Math.max(0, limit - 1)).map(id));
-            kept = items.filter((d) => keep.has(id(d)));
-            const rest = items.filter((d) => !keep.has(id(d)));
+            const keep = new Set(ranked.slice(0, Math.max(0, limit - 1)));
+            kept = items.filter((d) => keep.has(d));
+            const rest = items.filter((d) => !keep.has(d));
             folded = { name: otherLabel, value: rest.reduce((a, b) => a + b.value, 0), members: drilldown ? rest.map((item) => item.row) : undefined };
             issues.push({
                 level: "note",

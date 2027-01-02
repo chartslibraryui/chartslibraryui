@@ -6,7 +6,7 @@
 //     -d '{"chart":"line-chart","props":{"data":[...],"x":"month","series":["revenue"]},"format":"png"}' -o chart.png
 //
 //   POST /render   JSON body { chart, props, format: "png"|"svg"|"pdf", width, scale, theme }
-//   GET  /health   { ok, charts }
+//   GET  /health   { ok }, with status 503 while the browser is down
 import http from "node:http";
 import { createRenderer, FORMATS } from "./render.mjs";
 
@@ -44,7 +44,10 @@ export async function startServer({ port = 3999, host = "127.0.0.1", bundle, pro
   const server = http.createServer(async (req, res) => {
     if (refused(req)) return send(res, 403, { error: "Requests from web pages are refused. Call this server from your backend." });
     const url = new URL(req.url ?? "/", "http://localhost");
-    if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { ok: true });
+    if (req.method === "GET" && url.pathname === "/health") {
+      const ok = r.connected?.() ?? true;
+      return send(res, ok ? 200 : 503, { ok });
+    }
     if (url.pathname !== "/render") return send(res, 404, { error: "Not found. POST /render or GET /health." });
     if (req.method !== "POST") return send(res, 405, { error: "Use POST with a JSON body." });
     let size = 0;
@@ -67,9 +70,11 @@ export async function startServer({ port = 3999, host = "127.0.0.1", bundle, pro
     const format = String(body.format ?? "png").toLowerCase();
     await slot();
     let timer;
+    const stop = new AbortController();
+    let work;
     try {
       const out = await Promise.race([
-        r.renderWithInfo({ chart: body.chart, props: body.props ?? {}, format, width: body.width, scale: body.scale, theme: body.theme, ...(body.font ? { font: body.font } : {}) }),
+        (work = r.renderWithInfo({ signal: stop.signal, chart: body.chart, props: body.props ?? {}, format, width: body.width, scale: body.scale, theme: body.theme, ...(body.font ? { font: body.font } : {}) })),
         new Promise((_, rej) => (timer = setTimeout(() => rej(new Error(`Rendering took over ${timeoutMs / 1000} s.`)), timeoutMs))),
       ]);
       res.setHeader("x-chart-width", String(Math.round(out.width)));
@@ -81,6 +86,9 @@ export async function startServer({ port = 3999, host = "127.0.0.1", bundle, pro
       send(res, 422, { error: String(e?.message ?? e) });
     } finally {
       clearTimeout(timer);
+      // After a timeout, close that page first: the next chart starts only when this one is really gone.
+      stop.abort();
+      await Promise.race([work?.catch(() => {}), new Promise((done) => setTimeout(done, 5000))]);
       release();
     }
   });

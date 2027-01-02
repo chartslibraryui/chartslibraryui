@@ -1,5 +1,5 @@
 "use client";
-// gauge-chart.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// gauge-chart.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useState } from "react";
 import { color as tokens, toneOf, toneText, type Favorable } from "./core/color";
@@ -49,6 +49,11 @@ export function GaugeChart({ value, min = 0, max: maxProp, target, caption, form
     `The value ${formatValue(value, format)} is outside the scale and is drawn at the end.`,
     `La valeur ${formatValue(value, format)} est hors de l’échelle et apparaît à son extrémité.`,
     `Der Wert ${formatValue(value, format)} liegt außerhalb der Skala und erscheint an ihrem Ende.`,
+  ) });
+  if (isNum(target) && max > min && (target < min || target > max)) issues.push({ level: "note", ...localizedIssue(
+    `The target ${formatValue(target, format)} is outside the scale and is marked at the end.`,
+    `L’objectif ${formatValue(target, format)} est hors de l’échelle et apparaît à son extrémité.`,
+    `Das Ziel ${formatValue(target, format)} liegt außerhalb der Skala und ist an ihrem Ende markiert.`,
   ) });
   const height = hProp ?? 210;
   const share = isNum(value) && max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;

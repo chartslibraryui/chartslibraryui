@@ -1,5 +1,5 @@
 "use client";
-// core/bars.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/bars.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for bar and column charts: single, grouped, stacked and 100% stacked, vertical or horizontal.
@@ -29,7 +29,7 @@ import { bandScale, linearScale, outsideAxis, validAxisDomain, valueDomain } fro
 import { plural, textWidth, truncate } from "./text";
 import { normalizeSeries, type Reference, type SeriesInput } from "./series";
 import type { ChartWords } from "./words";
-import { useWords } from "./words";
+import { partialPeriod, useWords } from "./words";
 import { useFormat, useLocale } from "./provider";
 import { preparePointRanges, rangeTable, rangeTooltip, RangeWhisker, type PointRanges, type PreparedRanges } from "./point-ranges";
 
@@ -573,7 +573,7 @@ function tooltipFor(p: PlotP, i: number, L: ChartWords) {
   }
   for (const s of p.visible) rows.push(...rangeTooltip(p.ranges.get(s.key), i, L, p.format));
   const tags = [
-    p.partialIndex >= 0 && p.order[i] >= p.partialIndex ? "Partial period" : null,
+    p.partialIndex >= 0 && p.order[i] >= p.partialIndex ? partialPeriod(L) : null,
     p.forecastIndex >= 0 && p.order[i] >= p.forecastIndex ? L.forecast : null,
   ].filter(Boolean);
   return { title: p.cats[i], rows, footer: tags.length ? tags.join(" · ") : undefined };
@@ -661,7 +661,7 @@ function VerticalPlot(p: PlotP) {
         {hasMarkerRow &&
           (
             <text x={right} y={p.yLabel ? 11 + AXIS_TITLE_ROOM : 11} textAnchor="end" className="clui-annot">
-              {[p.partialIndex >= 0 && p.partialIndex !== p.forecastIndex && "Partial period (faded)", p.forecastIndex >= 0 && "Forecast (outlined)"].filter(Boolean).join(" · ")}
+              {[p.partialIndex >= 0 && p.partialIndex !== p.forecastIndex && `${partialPeriod(L)} (faded)`, p.forecastIndex >= 0 && `${L.forecast} (outlined)`].filter(Boolean).join(" · ")}
             </text>
           )}
         {active !== null && (
@@ -786,8 +786,10 @@ function HorizontalPlot(p: PlotP) {
   const hasNeg = p.values.some((v) => v < 0);
   const showAxis = !!p.floating || !!p.fixed || p.labels === false || p.layout === "grouped" || p.layout === "stacked100" || p.ranges.size > 0;
   const groupedLabels = p.layout === "grouped" && p.labels === true;
-  const labelRoom = showAxis && !groupedLabels ? 10 : 56;
-  const right = width - labelRoom;
+  // On a very narrow chart the bars come first: without at least 40 px for them, leave the room for labels out.
+  const wanted = (showAxis && !groupedLabels ? 10 : 56) + (hasNeg && (!showAxis || groupedLabels) ? 52 : 0);
+  const tight = width - left - wanted < 40;
+  const right = Math.max(left + 1, width - (tight ? 4 : showAxis && !groupedLabels ? 10 : 56));
   const top = 4 + (p.yLabel ? AXIS_TITLE_ROOM : 0);
   const bottom = showAxis ? height - 22 : height - 4;
   const tickCount = Math.max(2, Math.min(6, Math.floor((right - left) / 90)));
@@ -800,7 +802,7 @@ function HorizontalPlot(p: PlotP) {
   const xFmt = p.layout === "stacked100" ? { kind: "percent" as const, decimals: 0 } : p.format;
   const fmtTick = tickFormatter(xFmt, ticks);
   // with negative values, leave room for labels on the left of negative bars
-  const negRoom = hasNeg && (!showAxis || groupedLabels) ? 52 : 0;
+  const negRoom = hasNeg && !tight && (!showAxis || groupedLabels) ? 52 : 0;
   const xs = linearScale(domain, [left + negRoom, right]);
   const markX = (value: number) => xs(p.fixed ? Math.min(domain[1], Math.max(domain[0], value)) : value);
   const padding = calendar ? Math.min(0.3, Math.max(0.06, (bottom - top) / Math.max(1, n) / 40)) : 0.3;

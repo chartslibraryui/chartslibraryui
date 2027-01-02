@@ -234,7 +234,11 @@ export function tickFormatter(input, ticks) {
             return zeroFirst((v) => formatValue(v, spec, { context: "axis", magnitude: mag, decimals: d, trim: false }));
         }
     }
-    return zeroFirst((v) => formatValue(v, spec, { context: "axis", magnitude: mag, decimals: 2, trim: false }));
+    const distinct = (d) => new Set(ticks.map((t) => formatValue(t, spec, { context: "axis", magnitude: mag, decimals: d, trim: false }))).size === new Set(ticks).size;
+    let decimals = 2;
+    while (decimals < 10 && !distinct(decimals))
+        decimals++;
+    return zeroFirst((v) => formatValue(v, spec, { context: "axis", magnitude: mag, decimals, trim: false }));
 }
 export function logTickFormatter(input, ticks) {
     const resolved = resolveFormat(input);
@@ -246,7 +250,11 @@ export function logTickFormatter(input, ticks) {
     return (v) => {
         const abs = Math.abs(v * scale);
         const mag = (anyCompact && abs >= 1000 && shouldCompact({ ...spec, compact: spec.compact ?? true }, abs, "axis")) ? magnitudeFor(abs, spec.locale) : { divisor: 1, suffix: "" };
-        return formatValue(v, spec, { context: "axis", magnitude: mag });
+        const shown = (v * scale) / mag.divisor;
+        let decimals = 0;
+        while (decimals < 10 && Math.abs(Math.round(shown * 10 ** decimals) - shown * 10 ** decimals) > 1e-6)
+            decimals++;
+        return formatValue(v, spec, { context: "axis", magnitude: mag, decimals });
     };
 }
 export function labelFormatter(input, values, opts = {}) {
@@ -302,6 +310,12 @@ export function formatShare(share, decimals = 0, locale) {
         return `<${formatValue(10 ** -decimals / 100, { kind: "percent", decimals, locale })}`;
     return formatValue(share, { kind: "percent", decimals, locale });
 }
+export function formatUptime(share, decimals = 2, locale) {
+    if (share === null || share === undefined || Number.isNaN(share))
+        return "–";
+    const unit = 10 ** (decimals + 2);
+    return formatShare(Math.floor(share * unit + 1e-6) / unit, decimals, locale);
+}
 export function localeOf(input) {
     return typeof input === "object" && input ? input.locale : undefined;
 }
@@ -327,6 +341,10 @@ export function datePart(ms, part, locale) {
     }
     return part === "month" ? MONTHS[date.getUTCMonth()] : WEEKDAYS[date.getUTCDay()];
 }
+export const isClockGrain = (grain) => grain === "second" || grain === "minute" || grain === "hour";
+function clock(d, grain) {
+    return d.toISOString().slice(11, grain === "second" ? 19 : 16);
+}
 function localDate(d, locale, grain, style) {
     const key = `${locale}|${grain}|${style}`;
     let f = dateFormats.get(key);
@@ -345,6 +363,8 @@ export function formatDate(ms, grain = "day", style = "short", locale) {
     const d = new Date(ms);
     if (Number.isNaN(d.getTime()))
         return "–";
+    if (isClockGrain(grain))
+        return style === "long" ? `${formatDate(ms, "day", "long", locale)}, ${clock(d, grain)}` : clock(d, grain);
     const y = d.getUTCFullYear();
     const m = d.getUTCMonth();
     if (locale && !/^en\b/i.test(locale) && grain !== "year" && grain !== "quarter") {

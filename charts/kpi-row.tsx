@@ -1,5 +1,5 @@
 "use client";
-// kpi-row.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// kpi-row.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import type { CSSProperties } from "react";
 import { KpiTile, type KpiTileProps } from "./kpi-tile";
@@ -34,7 +34,7 @@ export function KpiRow({ items, minTileWidth = 200, className, label = "Key metr
       aria-label={label}
     >
       {items.map((item, i) => (
-        <KpiTile key={item.id ?? item.label ?? i} {...item} />
+        <KpiTile key={item.id ?? `${i}-${item.label}`} {...item} />
       ))}
     </section>
   );

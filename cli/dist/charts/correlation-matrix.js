@@ -73,6 +73,9 @@ export function CorrelationMatrix({ data, columns, labels = {}, method = "pearso
                     vals[j].push(n.value);
                 }
             });
+        const absent = cols.filter((c) => !data.some((r) => r && c in r));
+        if (absent.length)
+            issues.push({ level: "error", message: `No row has the key ${absent.map((c) => `"${c}"`).join(", ")}. Check the spelling in \`columns\`.` });
         if (invalid)
             issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers. Convert them before charting.` });
         if (missing)

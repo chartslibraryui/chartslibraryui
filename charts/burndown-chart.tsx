@@ -1,5 +1,5 @@
 "use client";
-// burndown-chart.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// burndown-chart.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { PeriodShade, XLabels, YGrid, axisWidth } from "./core/axis";
@@ -128,7 +128,7 @@ export function BurndownChart({ data, x, remaining, completed, scope, format: fo
   const at = lastT !== null ? formatDate(lastT, "day", "long", locale) : String(lastX ?? "");
   const summary = `${mode === "down" ? "Burndown" : "Burnup"} chart over ${rows.length} periods. ${
     last >= 0 ? `${label} ${formatValue(work[last], format)} ${unitFor(work[last])} at ${at}.` : "No progress recorded yet."
-  } ${callout}.`;
+  }${projection ? ` ${callout}.` : ""}`;
   return (
     <ChartFrame issueFormat={format} {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
       {({ width }) => <Plot {...{ width, height, rows, x, work, scopeV, idealV: ideal ? idealV : rows.map(() => null), proj: projection ? proj : rows.map(() => null), last, format, label, callout: projection ? callout : "", good }} />}

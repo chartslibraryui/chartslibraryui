@@ -1,5 +1,5 @@
 "use client";
-// correlation-matrix.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// correlation-matrix.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
@@ -100,6 +100,8 @@ export function CorrelationMatrix({ data, columns, labels = {}, method = "pearso
           vals[j].push(n.value);
         }
       });
+    const absent = cols.filter((c) => !data.some((r) => r && c in r));
+    if (absent.length) issues.push({ level: "error", message: `No row has the key ${absent.map((c) => `"${c}"`).join(", ")}. Check the spelling in \`columns\`.` });
     if (invalid) issues.push({ level: "error", message: `${plural(invalid, "value")} ${agree(invalid, "are")} not numbers. Convert them before charting.` });
     if (missing) issues.push({ level: "note", ...localizedIssue(
       `${plural(missing, "missing value")}; each pair uses the rows where both values exist.`,

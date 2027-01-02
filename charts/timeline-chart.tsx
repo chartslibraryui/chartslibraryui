@@ -1,5 +1,5 @@
 "use client";
-// timeline-chart.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// timeline-chart.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, axisWidth } from "./core/axis";
@@ -80,7 +80,7 @@ export function TimelineChart({ data, x, date: legacyDate, end, label, lane, tod
       events.push({ name: String(r?.[label] ?? ""), lane: li, t0, t1: t1 !== null && t1 > t0 ? t1 : null, row: r });
     }
     if (bad && !events.length) issues.push({ level: "error", message: `No row has a readable date in "${date}".` });
-    else if (bad) issues.push({ level: "note", ...localizedIssue(
+    else if (bad) issues.push({ level: "warning", ...localizedIssue(
       `${plural(bad, "row")} without a readable date ${agree(bad, "are")} not drawn.`,
       `Lignes ignorées faute de date lisible : ${bad}.`,
       `Zeilen ohne lesbares Datum wurden ausgelassen. Anzahl: ${bad}.`,

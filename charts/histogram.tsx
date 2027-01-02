@@ -1,5 +1,5 @@
 "use client";
-// histogram.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// histogram.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { XLabels, YGrid, axisWidth } from "./core/axis";
@@ -75,6 +75,9 @@ export function binValues(values: number[], opts: { bins?: number; binWidth?: nu
     let i = Math.floor((v - start) / width);
     if (i >= count) i = count - 1;
     if (i < 0) i = 0;
+    // 0.3 / 0.1 is 2.9999999999999996: trust the edges that the reader sees.
+    if (i < count - 1 && v >= bins[i].x1) i++;
+    else if (i > 0 && v < bins[i].x0) i--;
     bins[i].count++;
   }
   return bins;

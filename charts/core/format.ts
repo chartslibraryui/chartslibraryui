@@ -1,5 +1,5 @@
 export {};
-// core/format.ts · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/format.ts · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 /**
  * Number and date formatting shared by every chart: axes, tooltips, labels, legends, tables and KPI tiles.
  *
@@ -313,7 +313,11 @@ export function tickFormatter(input: FormatInput | undefined, ticks: number[]): 
       return zeroFirst((v) => formatValue(v, spec, { context: "axis", magnitude: mag, decimals: d, trim: false }));
     }
   }
-  return zeroFirst((v) => formatValue(v, spec, { context: "axis", magnitude: mag, decimals: 2, trim: false }));
+  // No exact short form (8.10004B): still give every tick its own label.
+  const distinct = (d: number) => new Set(ticks.map((t) => formatValue(t, spec, { context: "axis", magnitude: mag, decimals: d, trim: false }))).size === new Set(ticks).size;
+  let decimals = 2;
+  while (decimals < 10 && !distinct(decimals)) decimals++;
+  return zeroFirst((v) => formatValue(v, spec, { context: "axis", magnitude: mag, decimals, trim: false }));
 }
 
 /**
@@ -329,7 +333,11 @@ export function logTickFormatter(input: FormatInput | undefined, ticks: number[]
   return (v: number) => {
     const abs = Math.abs(v * scale);
     const mag = (anyCompact && abs >= 1000 && shouldCompact({ ...spec, compact: spec.compact ?? true }, abs, "axis")) ? magnitudeFor(abs, spec.locale) : { divisor: 1, suffix: "" };
-    return formatValue(v, spec, { context: "axis", magnitude: mag });
+    // Ticks are 1, 2 or 5 times a power of ten: show just enough decimals for this one (0.5 never reads "1").
+    const shown = (v * scale) / mag.divisor;
+    let decimals = 0;
+    while (decimals < 10 && Math.abs(Math.round(shown * 10 ** decimals) - shown * 10 ** decimals) > 1e-6) decimals++;
+    return formatValue(v, spec, { context: "axis", magnitude: mag, decimals });
   };
 }
 
@@ -399,12 +407,19 @@ export function formatShare(share: number | null | undefined, decimals = 0, loca
   return formatValue(share, { kind: "percent", decimals, locale });
 }
 
+/** An uptime share, rounded down: 99.996% reads "99.99%", and only a perfect record reads "100.00%". */
+export function formatUptime(share: number | null | undefined, decimals = 2, locale?: string) {
+  if (share === null || share === undefined || Number.isNaN(share)) return "–";
+  const unit = 10 ** (decimals + 2);
+  return formatShare(Math.floor(share * unit + 1e-6) / unit, decimals, locale);
+}
+
 /** The locale a format sets, if any. */
 export function localeOf(input: FormatInput | undefined): string | undefined {
   return typeof input === "object" && input ? input.locale : undefined;
 }
 
-export type DateGrain = "day" | "week" | "month" | "quarter" | "year";
+export type DateGrain = "second" | "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -431,6 +446,14 @@ export function datePart(ms: number, part: "month" | "weekday", locale?: string)
   return part === "month" ? MONTHS[date.getUTCMonth()] : WEEKDAYS[date.getUTCDay()];
 }
 
+/** Grains below a day, which need a time next to the date. */
+export const isClockGrain = (grain?: DateGrain) => grain === "second" || grain === "minute" || grain === "hour";
+
+/** "14:00" or "14:00:05", on the 24-hour clock in every language. */
+function clock(d: Date, grain: DateGrain): string {
+  return d.toISOString().slice(11, grain === "second" ? 19 : 16);
+}
+
 function localDate(d: Date, locale: string, grain: DateGrain, style: "short" | "long"): string {
   const key = `${locale}|${grain}|${style}`;
   let f = dateFormats.get(key);
@@ -454,6 +477,7 @@ function localDate(d: Date, locale: string, grain: DateGrain, style: "short" | "
 export function formatDate(ms: number, grain: DateGrain = "day", style: "short" | "long" = "short", locale?: string): string {
   const d = new Date(ms);
   if (Number.isNaN(d.getTime())) return "–";
+  if (isClockGrain(grain)) return style === "long" ? `${formatDate(ms, "day", "long", locale)}, ${clock(d, grain)}` : clock(d, grain);
   const y = d.getUTCFullYear();
   const m = d.getUTCMonth();
   if (locale && !/^en\b/i.test(locale) && grain !== "year" && grain !== "quarter") {

@@ -40,8 +40,10 @@ export declare function formatter(input: FormatInput | undefined, context?: Form
 export declare function formatDelta(delta: number | null | undefined, input?: FormatInput, context?: FormatContext): string;
 export declare function formatChange(current: number | null | undefined, base: number | null | undefined, decimals?: number, locale?: string): string;
 export declare function formatShare(share: number | null | undefined, decimals?: number, locale?: string): string;
+export declare function formatUptime(share: number | null | undefined, decimals?: number, locale?: string): string;
 export declare function localeOf(input: FormatInput | undefined): string | undefined;
-export type DateGrain = "day" | "week" | "month" | "quarter" | "year";
+export type DateGrain = "second" | "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year";
 export declare function datePart(ms: number, part: "month" | "weekday", locale?: string): string;
+export declare const isClockGrain: (grain?: DateGrain) => grain is "second" | "minute" | "hour";
 export declare function formatDate(ms: number, grain?: DateGrain, style?: "short" | "long", locale?: string): string;
 export {};

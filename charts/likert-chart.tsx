@@ -1,5 +1,5 @@
 "use client";
-// likert-chart.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// likert-chart.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
@@ -98,11 +98,8 @@ export function LikertChart({ data, label, responses, responseLabels, sort = "no
     const issues: Issue[] = [];
     if (!Array.isArray(data) || !data.length) return { items: [] as Item[], issues: [{ level: "error", message: "No data to display." }] as Issue[] };
     if (keys.length < 2) return { items: [] as Item[], issues: [{ level: "error", message: "Pass at least 2 answer keys in `responses`." }] as Issue[] };
-    if (scaleAll.length > 7) issues.push({ level: "note", ...localizedIssue(
-      "Only the first 7 answers are drawn.",
-      "Seules les sept premières réponses sont tracées.",
-      "Nur die ersten sieben Antworten werden dargestellt.",
-    ) });
+    // Shares of only the first seven answers would be wrong, so nothing is drawn instead.
+    if (scaleAll.length > 7) return { items: [] as Item[], issues: [{ level: "error", message: `${scaleAll.length} answers are too many: this chart takes up to 7. Combine some answers first, for example 9 and 10.` }] as Issue[] };
     let invalid = 0;
     let empty = 0;
     let negative = 0;

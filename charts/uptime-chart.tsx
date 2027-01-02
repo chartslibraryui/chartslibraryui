@@ -1,11 +1,11 @@
 "use client";
-// uptime-chart.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// uptime-chart.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type ReactElement } from "react";
 import { AXIS_FONT } from "./core/axis";
 import { color as tokens } from "./core/color";
 import { localizedIssue, readNum, type Issue, type Row } from "./core/data";
-import { formatShare } from "./core/format";
+import { formatShare, formatUptime } from "./core/format";
 import { ChartFrame, ChartTooltip, useActiveIndex, type FrameProps, type LegendItem } from "./core/frame";
 import { useLocale } from "./core/provider";
 import { textWidth, truncate, plural, agree } from "./core/text";
@@ -73,7 +73,14 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
     let percentScale = false;
     if (value) {
       const nums = data.map((r) => readNum(r?.[value])).filter((n) => n.state === "ok" && n.value !== null).map((n) => n.value!);
-      percentScale = nums.length > 0 && nums.some((v) => v > 1) && nums.every((v) => v <= 100);
+      percentScale = nums.length > 0 && nums.filter((v) => v > 1).length > nums.length / 2 && nums.every((v) => v <= 100);
+      // One 1.5 among shares from 0 to 1 is a mistake in that row, not a sign that every value is a percentage.
+      const above = percentScale ? 0 : nums.filter((v) => v > 1).length;
+      if (above) issues.push({ level: "warning", ...localizedIssue(
+        `${plural(above, "value")} above 100% ${agree(above, "are")} counted as 100%.`,
+        `Valeurs au-dessus de 100 %, comptées comme 100 % : ${above}.`,
+        `Werte über 100 % zählen als 100 %. Anzahl: ${above}.`,
+      ) });
     }
     for (const r of data) {
       const name = String(r?.[label] ?? "").trim() || "(blank)";
@@ -85,7 +92,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
       if (value) {
         const n = readNum(r?.[value]);
         if (n.state === "invalid") invalid++;
-        else if (n.value !== null) v = percentScale ? n.value / 100 : n.value;
+        else if (n.value !== null) v = percentScale ? n.value / 100 : Math.min(1, n.value);
       }
       let st: UptimeStatus | null = null;
       if (status) {
@@ -151,7 +158,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
   const rowH = 54;
   const height = hProp ?? Math.max(110, services.length * rowH + 30);
   const legend: LegendItem[] = (["up", "degraded", "down", "none"] as UptimeStatus[]).map((s) => ({ key: s, label: WORDS[s], color: fillOf(s), shape: "square" as const }));
-  const pctFmt = (v: unknown) => (v === null || v === undefined ? "–" : formatShare(v as number, 2, locale));
+  const pctFmt = (v: unknown) => (v === null || v === undefined ? "–" : formatUptime(v as number, 2, locale));
   const table = {
     columns: [
       { key: "name", label },
@@ -164,7 +171,7 @@ export function UptimeChart({ data, label, x, value, status, degradedBelow = 0.9
     rows: services.map((s) => ({ name: s.name, uptime: s.uptime, ...s.counts })),
   };
   const summary = `Uptime of ${plural(services.length, "service")} over ${plural(periods.length, "period")}, ${periods[0] ?? ""} to ${periods[periods.length - 1] ?? ""}. ${services
-    .map((s) => `${s.name}: ${s.uptime === null ? "no data" : formatShare(s.uptime, 2, locale)}, ${s.counts.degraded} degraded and ${s.counts.down} down`)
+    .map((s) => `${s.name}: ${s.uptime === null ? "no data" : formatUptime(s.uptime, 2, locale)}, ${s.counts.degraded} degraded and ${s.counts.down} down`)
     .join("; ")}.`;
   return (
     <ChartFrame {...frame} height={height} issues={prep.issues} table={table} summary={summary} legend={legend}>
@@ -199,7 +206,7 @@ function Rows({ width, height, services, periods, rowH, target }: { width: numbe
           const y0 = si * rowH;
           const by = y0 + 20;
           const below = target !== undefined && s.uptime !== null && s.uptime < target;
-          const upText = s.uptime === null ? "No data" : formatShare(s.uptime, 2, locale);
+          const upText = s.uptime === null ? "No data" : formatUptime(s.uptime, 2, locale);
           const upW = textWidth(upText, AXIS_FONT) + (below ? textWidth(` · below ${formatShare(target!, 1, locale)} target`, 10.5) : 0);
           return (
             <g key={s.name}>
@@ -262,7 +269,7 @@ function Rows({ width, height, services, periods, rowH, target }: { width: numbe
             title: `${services[a.s].name} · ${periods[a.p]}`,
             rows: [
               { label: "Status", value: WORDS[services[a.s].cells[a.p].status], color: fillOf(services[a.s].cells[a.p].status), shape: "square", strong: true },
-              ...(services[a.s].cells[a.p].value !== null ? [{ label: "Uptime", value: formatShare(services[a.s].cells[a.p].value!, 2, locale) }] : []),
+              ...(services[a.s].cells[a.p].value !== null ? [{ label: "Uptime", value: formatUptime(services[a.s].cells[a.p].value!, 2, locale) }] : []),
             ],
           }}
         />

@@ -12,7 +12,7 @@ import { barPath } from "./path.js";
 import { bandScale, linearScale, outsideAxis, validAxisDomain, valueDomain } from "./scale.js";
 import { plural, textWidth, truncate } from "./text.js";
 import { normalizeSeries } from "./series.js";
-import { useWords } from "./words.js";
+import { partialPeriod, useWords } from "./words.js";
 import { useFormat, useLocale } from "./provider.js";
 import { preparePointRanges, rangeTable, rangeTooltip, RangeWhisker } from "./point-ranges.js";
 const GAP = 2;
@@ -337,7 +337,7 @@ function tooltipFor(p, i, L) {
     for (const s of p.visible)
         rows.push(...rangeTooltip(p.ranges.get(s.key), i, L, p.format));
     const tags = [
-        p.partialIndex >= 0 && p.order[i] >= p.partialIndex ? "Partial period" : null,
+        p.partialIndex >= 0 && p.order[i] >= p.partialIndex ? partialPeriod(L) : null,
         p.forecastIndex >= 0 && p.order[i] >= p.forecastIndex ? L.forecast : null,
     ].filter(Boolean);
     return { title: p.cats[i], rows, footer: tags.length ? tags.join(" · ") : undefined };
@@ -399,7 +399,7 @@ function VerticalPlot(p) {
             })));
     const onMove = (e) => setActive(band.indexAt(localPoint(e).x + left));
     return (_jsxs(_Fragment, { children: [_jsxs("svg", { width: width, height: height, role: "group", "aria-roledescription": "chart", "aria-label": `${L.chart}. ${L.useArrowKeys}`, ...keyProps, children: [p.patternId && _jsx(PatternDefs, { id: p.patternId, colors: p.patternColors }), _jsx(YGrid, { ticks: ticks, y: y, x0: left, x1: right, format: fmtTick }), p.yLabel && _jsx(AxisLabel, { text: p.yLabel, maxWidth: width }), _jsx(XLabels, { positions: calendar ? calendar.map(({ i }) => band(i) + band.bandwidth / 2) : cats.map((_, i) => band(i) + band.bandwidth / 2), labels: calendar ? calendar.map(({ text }) => text) : cats, y: bottom + 17, plan: plan, maxLabelWidth: calendar ? 120 : Math.max(40, band.step * 3), ticks: !!calendar, tickTop: bottom, anchorEnds: true, x0: left - 8, x1: width }), hasMarkerRow &&
-                        (_jsx("text", { x: right, y: p.yLabel ? 11 + AXIS_TITLE_ROOM : 11, textAnchor: "end", className: "clui-annot", children: [p.partialIndex >= 0 && p.partialIndex !== p.forecastIndex && "Partial period (faded)", p.forecastIndex >= 0 && "Forecast (outlined)"].filter(Boolean).join(" · ") })), active !== null && (_jsx("rect", { x: band(active) - (band.step - band.bandwidth) / 2, y: top, width: band.step, height: bottom - top, style: { fill: "var(--clui-grid)", opacity: 0.6 } })), p.segs.map((cat, i) => {
+                        (_jsx("text", { x: right, y: p.yLabel ? 11 + AXIS_TITLE_ROOM : 11, textAnchor: "end", className: "clui-annot", children: [p.partialIndex >= 0 && p.partialIndex !== p.forecastIndex && `${partialPeriod(L)} (faded)`, p.forecastIndex >= 0 && `${L.forecast} (outlined)`].filter(Boolean).join(" · ") })), active !== null && (_jsx("rect", { x: band(active) - (band.step - band.bandwidth) / 2, y: top, width: band.step, height: bottom - top, style: { fill: "var(--clui-grid)", opacity: 0.6 } })), p.segs.map((cat, i) => {
                         const cx = band(i) + (band.bandwidth - groupW) / 2;
                         const outer = (s) => {
                             if (!p.stacked)
@@ -465,8 +465,9 @@ function HorizontalPlot(p) {
     const hasNeg = p.values.some((v) => v < 0);
     const showAxis = !!p.floating || !!p.fixed || p.labels === false || p.layout === "grouped" || p.layout === "stacked100" || p.ranges.size > 0;
     const groupedLabels = p.layout === "grouped" && p.labels === true;
-    const labelRoom = showAxis && !groupedLabels ? 10 : 56;
-    const right = width - labelRoom;
+    const wanted = (showAxis && !groupedLabels ? 10 : 56) + (hasNeg && (!showAxis || groupedLabels) ? 52 : 0);
+    const tight = width - left - wanted < 40;
+    const right = Math.max(left + 1, width - (tight ? 4 : showAxis && !groupedLabels ? 10 : 56));
     const top = 4 + (p.yLabel ? AXIS_TITLE_ROOM : 0);
     const bottom = showAxis ? height - 22 : height - 4;
     const tickCount = Math.max(2, Math.min(6, Math.floor((right - left) / 90)));
@@ -478,7 +479,7 @@ function HorizontalPlot(p) {
     });
     const xFmt = p.layout === "stacked100" ? { kind: "percent", decimals: 0 } : p.format;
     const fmtTick = tickFormatter(xFmt, ticks);
-    const negRoom = hasNeg && (!showAxis || groupedLabels) ? 52 : 0;
+    const negRoom = hasNeg && !tight && (!showAxis || groupedLabels) ? 52 : 0;
     const xs = linearScale(domain, [left + negRoom, right]);
     const markX = (value) => xs(p.fixed ? Math.min(domain[1], Math.max(domain[0], value)) : value);
     const padding = calendar ? Math.min(0.3, Math.max(0.06, (bottom - top) / Math.max(1, n) / 40)) : 0.3;

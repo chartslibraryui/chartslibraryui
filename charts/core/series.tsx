@@ -1,5 +1,5 @@
 "use client";
-// core/series.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/series.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 /**
  * Shared engine for line, area, stacked-area, step and index charts: one x axis (categories or time), one y axis
@@ -13,7 +13,7 @@ import { AXIS_FONT, AXIS_TITLE_ROOM, AxisLabel, EventLine, PeriodShade, RefBand,
 import { BrushControls, rangeButtons, useBrushRange, usePlotZoom, type BrushRange, type RangePreset } from "./brush";
 import { seriesColors, PALETTE_SIZE } from "./color";
 import { issueMessage, issuePrefix, localizedIssue, checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames, type Issue, type Row } from "./data";
-import { formatDate, formatValue, labelFormatter, logTickFormatter, tickFormatter, type DateGrain, type FormatInput } from "./format";
+import { formatDate, formatValue, isClockGrain, labelFormatter, logTickFormatter, tickFormatter, type DateGrain, type FormatInput } from "./format";
 import {
   ChartFrame,
   ChartTooltip,
@@ -28,7 +28,7 @@ import {
 import { areaPath, isolatedPoints, linePath, reduceToPixels, type Curve, type MaybePoint } from "./path";
 import { linearScale, logDomain, logScale, nearestIndex, pointScale, timeTicks, valueDomain } from "./scale";
 import { agree, plural, textWidth, truncate } from "./text";
-import { useWords } from "./words";
+import { partialPeriod, useWords } from "./words";
 import { useFormat, useLocale } from "./provider";
 
 export interface SeriesDef {
@@ -170,7 +170,8 @@ function guessGrain(times: number[]): DateGrain {
   if (g >= 89 * DAY) return "quarter";
   if (g >= 27 * DAY) return "month";
   if (g >= 6.5 * DAY) return "week";
-  return "day";
+  if (g >= 0.95 * DAY) return "day";
+  return g >= 3_600_000 ? "hour" : g >= 60_000 ? "minute" : "second";
 }
 
 /** Widen a fixed domain to include zero (areas are read from the baseline). */
@@ -298,6 +299,7 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
   const { issues, rows: allRows, times: allTimes, cols: allCols } = prepared;
   const nAll = allRows.length;
   const grain = props.grain ?? (allTimes ? guessGrain(allTimes) : "month");
+  const clock = isClockGrain(grain);
   const xLabelAll = (i: number) =>
     allTimes ? fdate(allTimes[i], grain, "long") : String(allRows[i]?.[x] ?? "");
 
@@ -414,7 +416,9 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
   const log = yScale === "log" && kind === "line";
   // second y axis: lines only, and only when both axes have a series (otherwise one axis is enough)
   const wantsRight = series.some((s) => s.axis === "right");
-  const dual = kind === "line" && wantsRight && series.some((s) => s.axis !== "right");
+  // and only while both axes have something to show: no empty axis after a legend click or for a column without data
+  const drawn = (right: boolean) => visible.some((s) => (s.axis === "right") === right && cols[s.key]?.some((v) => v !== null));
+  const dual = kind === "line" && wantsRight && drawn(true) && drawn(false);
   const rightKeys = new Set(dual ? series.filter((s) => s.axis === "right").map((s) => s.key) : []);
   const fmtOf = (key: string) => (rightKeys.has(key) ? rightFormat : format);
   const logIssues: Issue[] = [];
@@ -508,7 +512,8 @@ export function SeriesChart(props: SeriesChartProps & { kind: SeriesKind; pointR
     // Built on first use (table view, CSV download): a million rows of date strings cost seconds on every render.
     get rows() {
       return (tableRows ??= allRows.map((r, i) => ({
-        __x: allTimes ? new Date(allTimes[i]).toISOString().slice(0, 10) : r?.[x],
+        // the time stays in the table and the CSV when the data has one
+        __x: allTimes ? new Date(allTimes[i]).toISOString().slice(0, clock ? 19 : 10).replace("T", " ") : r?.[x],
         ...Object.fromEntries(series.map((s) => [s.key, allCols[s.key]?.[i] ?? null])),
         ...boundsTable.cells(i),
       })));
@@ -766,7 +771,7 @@ function SeriesPlot(p: PlotProps) {
     : 0;
 
   const forecastLabel = p.fIndex >= 0 || p.pIndex >= 0;
-  const top = R ? 26 : (forecastLabel ? 20 : 8) + (p.yLabel ? AXIS_TITLE_ROOM : 0);
+  const top = R ? (forecastLabel ? 40 : 26) : (forecastLabel ? 20 : 8) + (p.yLabel ? AXIS_TITLE_ROOM : 0);
   const bottom = height - 24;
   const left = axisWidth(tickLabels);
   const right = width - (R ? axisWidth(rightLabels) : Math.max(10, endLabelWidth));
@@ -821,12 +826,13 @@ function SeriesPlot(p: PlotProps) {
   // x axis labels
   let xAxis;
   if (times && times.length > 1) {
-    const { ticks: tt, grain: tg } = timeTicks(times[0], times[times.length - 1], Math.max(2, Math.floor((right - left) / 80)), p.tickGrain);
+    const { ticks: tt, grain: tg } = timeTicks(times[0], times[times.length - 1], Math.max(2, Math.floor((right - left) / 80)), p.tickGrain, isClockGrain(p.grain));
     const sx = linearScale([times[0], times[times.length - 1]], [left + 4, right - 4]);
     xAxis = (
       <XLabels
         positions={tt.map((t) => sx(t))}
-        labels={tt.map((t) => fdate(t, tg === "week" ? "day" : tg))}
+        // midnight shows the date, so the reader sees where a new day starts
+        labels={tt.map((t) => fdate(t, tg === "week" || (isClockGrain(tg) && t % DAY === 0) ? "day" : tg))}
         maxLabelWidth={p.tickGrain ? Math.max(8, Math.min(120, (right - left - 12) / 2)) : undefined}
         y={bottom + 17}
         anchorEnds
@@ -888,12 +894,12 @@ function SeriesPlot(p: PlotProps) {
         {areaFill && p.gradient && !stacked ? (
           <>
             <defs>
-              <linearGradient id={`${gradId}-${s.key.replace(/[^\w-]/g, "_")}`} x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={`${gradId}-${visible.indexOf(s)}`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" style={{ stopColor: c, stopOpacity: 0.32 }} />
                 <stop offset="100%" style={{ stopColor: c, stopOpacity: 0.02 }} />
               </linearGradient>
             </defs>
-            <path d={areaFill} fill={`url(#${gradId}-${s.key.replace(/[^\w-]/g, "_")})`} stroke="none" />
+            <path d={areaFill} fill={`url(#${gradId}-${visible.indexOf(s)})`} stroke="none" />
           </>
         ) : areaFill ? (
           <path d={areaFill} style={{ fill: c, opacity: stacked ? 0.85 : 0.12 }} stroke="none" />
@@ -1007,7 +1013,7 @@ function SeriesPlot(p: PlotProps) {
     for (const s of order) rows.push(...rangeTooltip(p.bounds.get(s.key), active + p.offset, L, fmtOf(s.key)));
     const tags = [
       p.fIndex >= 0 && active >= p.fIndex ? L.forecast : null,
-      p.pIndex >= 0 && active >= p.pIndex ? "Partial period" : null,
+      p.pIndex >= 0 && active >= p.pIndex ? partialPeriod(L) : null,
     ].filter(Boolean);
     const anyS = visible.find((s) => {
       const v = stacked ? stack!.tops[s.key][active] : cols[s.key]?.[active];
@@ -1213,7 +1219,7 @@ function placePointValues(
 /** Title above a y axis when there are two: a colour key and the names of the series read on it. */
 function AxisTitle({ x, anchor, label, maxWidth, series, colors }: { x: number; anchor: "start" | "end"; label?: string; maxWidth: number; series: SeriesDef[]; colors: Record<string, string> }) {
   if (!series.length) return null;
-  const text = label ? truncate(label, maxWidth, AXIS_FONT) : series.map((s) => s.label).join(", ");
+  const text = truncate(label || series.map((s) => s.label).join(", "), Math.max(24, maxWidth), AXIS_FONT);
   const w = textWidth(text, AXIS_FONT);
   const keyX = anchor === "start" ? x : x - w - 16;
   return (

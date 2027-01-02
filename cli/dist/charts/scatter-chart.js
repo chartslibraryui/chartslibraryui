@@ -158,21 +158,18 @@ export function linearFit(points) {
     const n = points.length;
     if (n < 3)
         return null;
-    let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
+    const mx = points.reduce((s, p) => s + p.x / n, 0);
+    const my = points.reduce((s, p) => s + p.y / n, 0);
+    let sxx = 0, sxy = 0, syy = 0;
     for (const p of points) {
-        sx += p.x;
-        sy += p.y;
-        sxx += p.x * p.x;
-        sxy += p.x * p.y;
-        syy += p.y * p.y;
+        sxx += (p.x - mx) ** 2;
+        sxy += (p.x - mx) * (p.y - my);
+        syy += (p.y - my) ** 2;
     }
-    const den = n * sxx - sx * sx;
-    if (den === 0)
+    if (sxx === 0)
         return null;
-    const slope = (n * sxy - sx * sy) / den;
-    const intercept = (sy - slope * sx) / n;
-    const r = (n * sxy - sx * sy) / Math.sqrt(den * (n * syy - sy * sy) || 1);
-    return { slope, intercept, r };
+    const slope = sxy / sxx;
+    return { slope, intercept: my - slope * mx, r: syy === 0 ? 0 : sxy / Math.sqrt(sxx * syy) };
 }
 function ScatterPlot(p) {
     const { width, height, points, scalePoints, fixedX, fixedY, xLog, yLog } = p;

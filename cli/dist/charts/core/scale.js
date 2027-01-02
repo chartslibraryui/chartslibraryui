@@ -35,6 +35,8 @@ export function niceTicks(min, max, count = 5) {
     const ticks = [];
     const decimals = Math.max(0, -Math.floor(Math.log10(step)) + 1);
     for (let v = start, i = 0; v <= stop + step / 2 && i < 100; v += step, i++) {
+        if (i && v + step === v)
+            break;
         ticks.push(Number(v.toFixed(decimals)) + 0);
     }
     return ticks.map((t) => (Object.is(t, -0) ? 0 : t));
@@ -189,6 +191,13 @@ export function nearestIndex(sorted, target) {
     return Math.abs(sorted[lo] - target) <= Math.abs(sorted[hi] - target) ? lo : hi;
 }
 const DAY = 86_400_000;
+const MINUTE = 60_000;
+const HOUR = 3_600_000;
+const CLOCK = [
+    ...[1, 5, 15, 30].map((n) => ({ grain: "second", ms: n * 1000, step: n * 1000, unit: "clock" })),
+    ...[1, 5, 15, 30].map((n) => ({ grain: "minute", ms: n * MINUTE, step: n * MINUTE, unit: "clock" })),
+    ...[1, 3, 6, 12].map((n) => ({ grain: "hour", ms: n * HOUR, step: n * HOUR, unit: "clock" })),
+];
 const INTERVALS = [
     { grain: "day", ms: DAY, step: 1, unit: "day" },
     { grain: "day", ms: 2 * DAY, step: 2, unit: "day" },
@@ -203,15 +212,19 @@ const INTERVALS = [
     { grain: "year", ms: 1826 * DAY, step: 5, unit: "year" },
     { grain: "year", ms: 3652 * DAY, step: 10, unit: "year" },
 ];
-export function timeTicks(min, max, count = 6, grain) {
+export function timeTicks(min, max, count = 6, grain, clock = false) {
     if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min)
         return { ticks: [min], grain: grain ?? "day" };
     const target = (max - min) / Math.max(1, count);
-    const interval = INTERVALS.find((i) => grain ? i.grain === grain : i.ms >= target) ?? INTERVALS[INTERVALS.length - 1];
+    if (grain === "second" || grain === "minute" || grain === "hour")
+        [clock, grain] = [true, undefined];
+    const interval = [...(clock ? CLOCK : []), ...INTERVALS].find((i) => grain ? i.grain === grain : i.ms >= target) ?? INTERVALS[INTERVALS.length - 1];
     const ticks = [];
     const start = new Date(min);
     let cursor;
-    if (interval.unit === "day") {
+    if (interval.unit === "clock")
+        cursor = new Date(Math.floor(min / interval.step) * interval.step);
+    else if (interval.unit === "day") {
         cursor = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()));
         if (interval.step === 7 || interval.step === 14) {
             const dow = (cursor.getUTCDay() + 6) % 7;
@@ -251,7 +264,9 @@ export function timeTicks(min, max, count = 6, grain) {
     while (cursor.getTime() <= max && guard++ < 500) {
         if (cursor.getTime() >= min)
             ticks.push(cursor.getTime());
-        if (interval.unit === "day")
+        if (interval.unit === "clock")
+            cursor = new Date(cursor.getTime() + interval.step);
+        else if (interval.unit === "day")
             cursor = new Date(cursor.getTime() + interval.step * DAY);
         else if (interval.unit === "month")
             cursor = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + interval.step, 1));

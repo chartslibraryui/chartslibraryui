@@ -31,10 +31,13 @@ export function RadarChart({ data, axis, series, format: formatIn, max: maxProp,
         }));
         if (negAxes.size)
             issues.push({ level: "warning", ...localizedIssue(`Negative values are drawn at the centre (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).`, `Les valeurs négatives sont tracées au centre (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).`, `Negative Werte erscheinen in der Mitte (${[...negAxes].slice(0, 4).map((a) => `"${a}"`).join(", ")}${negAxes.size > 4 ? ", …" : ""}).`) });
+        const over = maxProp === undefined ? 0 : values.flat().filter((v) => v !== null && v > maxProp).length;
+        if (over)
+            issues.push({ level: "warning", ...localizedIssue(`${plural(over, "value")} above the maximum of ${formatValue(maxProp, format)} ${agree(over, "are")} drawn at the edge.`, `Valeurs au-dessus du maximum de ${formatValue(maxProp, format)}, tracées au bord : ${over}.`, `Werte über dem Maximum von ${formatValue(maxProp, format)} erscheinen am Rand. Anzahl: ${over}.`) });
         if (missing)
             issues.push({ level: "note", ...localizedIssue(`${plural(missing, "missing value")} ${agree(missing, "are")} drawn at the centre and marked with a hollow dot.`, `Valeurs manquantes au centre, marquées d’un point creux : ${missing}.`, `Fehlende Werte erscheinen als hohler Punkt in der Mitte. Anzahl: ${missing}.`) });
         return { axes: data.map((r) => String(r?.[axis] ?? "")), values, issues };
-    }, [data, axis, series]);
+    }, [data, axis, series, maxProp, format]);
     const shown = series.slice(0, 3);
     const keys = shown.map((s) => s.key);
     const { hidden, toggle, focus, setFocus } = useSeriesToggle(keys);

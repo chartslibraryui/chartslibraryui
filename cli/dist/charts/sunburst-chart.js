@@ -29,6 +29,7 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
         let invalid = 0;
         let missing = 0;
         let nonPositive = 0;
+        let negative = 0;
         let order = 0;
         for (const r of data) {
             const n = readNum(r?.[value]);
@@ -41,7 +42,10 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
                 continue;
             }
             if (n.value <= 0) {
-                nonPositive++;
+                if (n.value < 0)
+                    negative++;
+                else
+                    nonPositive++;
                 continue;
             }
             root.value += n.value;
@@ -64,8 +68,10 @@ export function SunburstChart({ data, levels, value, format: formatIn, sort = tr
             issues.push({ level: "error", message: `"${value}" has ${plural(invalid, "non-numeric value")}. Convert to numbers before charting.` });
         if (missing)
             issues.push({ level: "note", ...localizedIssue(`${plural(missing, "row")} without a value ${agree(missing, "are")} not drawn.`, `Lignes ignorées faute de valeur : ${missing}.`, `Zeilen ohne Wert wurden ausgelassen. Anzahl: ${missing}.`) });
+        if (negative)
+            issues.push({ level: "warning", ...localizedIssue(`${plural(negative, "negative value")} ${agree(negative, "are")} left out of the total: a sunburst shows parts of a whole.`, `Valeurs négatives exclues du total : ${negative}. Le graphique montre les parts d’un ensemble.`, `Negative Werte fehlen in der Summe. Anzahl: ${negative}. Das Diagramm zeigt Teile eines Ganzen.`) });
         if (nonPositive)
-            issues.push({ level: "note", ...localizedIssue(`${plural(nonPositive, "row")} with zero or negative values ${agree(nonPositive, "are")} not drawn; a sunburst shows parts of a positive total.`, `Lignes de valeur nulle ou négative ignorées : ${nonPositive}. Le graphique montre les parts d’un total positif.`, `Zeilen mit Wert null oder negativem Wert wurden ausgelassen. Anzahl: ${nonPositive}. Das Diagramm zeigt Anteile an einer positiven Gesamtsumme.`) });
+            issues.push({ level: "note", ...localizedIssue(`${plural(nonPositive, "row")} with a value of zero ${agree(nonPositive, "are")} not drawn.`, `Lignes de valeur nulle ignorées : ${nonPositive}.`, `Zeilen mit Wert null wurden ausgelassen. Anzahl: ${nonPositive}.`) });
         if (!invalid && root.value <= 0)
             issues.push({ level: "error", message: "No positive values to display." });
         const nodes = [];

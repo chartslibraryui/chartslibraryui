@@ -1,5 +1,5 @@
 "use client";
-// core/drilldown.ts · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/drilldown.ts · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useState } from "react";
 import { announceChart, type Crumb } from "./frame";
@@ -19,11 +19,25 @@ interface Level<T> {
   unfolded?: boolean;
 }
 
+/** The same rows, also when a parent builds the array again on every render (`data={rows.filter(…)}`). */
+function sameRows<T>(a: T[], b: T[]): boolean {
+  if (a === b) return true;
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  return a.every((row, i) => {
+    const other = b[i];
+    if (Object.is(row, other)) return true;
+    if (!row || !other || typeof row !== "object" || typeof other !== "object") return false;
+    const keys = Object.keys(row);
+    return keys.length === Object.keys(other).length && keys.every((k) => Object.is((row as Record<string, unknown>)[k], (other as Record<string, unknown>)[k]));
+  });
+}
+
 /** Shared chart hierarchy and breadcrumb state. Replacing the root returns to the top level. */
 export function useDrilldown<T>(data: T[], drill: Drilldown<T> | undefined, rootLabel: string) {
   const [navigation, setNavigation] = useState<{ root: T[]; stack: Level<T>[] } | null>(null);
-  const stack = navigation?.root === data ? navigation.stack : [];
-  if (navigation && navigation.root !== data) setNavigation(null);
+  const same = !!navigation && sameRows(navigation.root, data);
+  const stack = same ? navigation.stack : [];
+  if (navigation && !same) setNavigation(null);
   const level = stack[stack.length - 1];
   const resolve = (row: T, label: string): Level<T> | undefined => {
     const next = drill?.(row, label);

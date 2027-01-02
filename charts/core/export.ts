@@ -1,5 +1,5 @@
 export {};
-// core/export.ts · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/export.ts · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 /**
  * Chart image export: turns a rendered chart (its <figure>) into one standalone SVG, then optionally a PNG.
  * Works for every chart, including the parts drawn in HTML (title, legend, KPI tiles, notes): each SVG is copied with
@@ -198,7 +198,8 @@ export function chartToSvg(figure: HTMLElement): { svg: string; width: number; h
   walk(figure);
 
   // crop to the drawn content (the figure can be wider than the chart when it has a fixed width)
-  const width = Math.ceil(origin.width) + pad * 2;
+  // a plot wider than its card (it scrolls sideways) is exported whole
+  const width = Math.ceil(Math.max(origin.width, ...[...figure.querySelectorAll("svg")].filter((s) => !s.closest("button, .clui-sr")).map((s) => s.getBoundingClientRect().right - origin.left))) + pad * 2;
   // drop empty space left by parts that are not exported (brush, toolbar row)
   const height = Math.ceil(Math.min(origin.height, maxBottom || origin.height)) + pad * 2;
   const svg =

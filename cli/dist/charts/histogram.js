@@ -49,6 +49,10 @@ export function binValues(values, opts) {
             i = count - 1;
         if (i < 0)
             i = 0;
+        if (i < count - 1 && v >= bins[i].x1)
+            i++;
+        else if (i > 0 && v < bins[i].x0)
+            i--;
         bins[i].count++;
     }
     return bins;

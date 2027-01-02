@@ -1,10 +1,26 @@
 "use client";
 import { useState } from "react";
 import { announceChart } from "./frame.js";
+function sameRows(a, b) {
+    if (a === b)
+        return true;
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
+        return false;
+    return a.every((row, i) => {
+        const other = b[i];
+        if (Object.is(row, other))
+            return true;
+        if (!row || !other || typeof row !== "object" || typeof other !== "object")
+            return false;
+        const keys = Object.keys(row);
+        return keys.length === Object.keys(other).length && keys.every((k) => Object.is(row[k], other[k]));
+    });
+}
 export function useDrilldown(data, drill, rootLabel) {
     const [navigation, setNavigation] = useState(null);
-    const stack = navigation?.root === data ? navigation.stack : [];
-    if (navigation && navigation.root !== data)
+    const same = !!navigation && sameRows(navigation.root, data);
+    const stack = same ? navigation.stack : [];
+    if (navigation && !same)
         setNavigation(null);
     const level = stack[stack.length - 1];
     const resolve = (row, label) => {

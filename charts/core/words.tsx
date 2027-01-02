@@ -1,5 +1,5 @@
 "use client";
-// core/words.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/words.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Row } from "./data";
@@ -234,3 +234,6 @@ export function useSyncId(): string | undefined {
 export function useSelectHandler(): ((e: ChartSelectEvent) => void) | undefined {
   return useContext(Ctx).onSelect;
 }
+
+/** "Partial period", or the caller's own word for it. */
+export const partialPeriod = (L: Pick<ChartWords, "partial">) => (L.partial === "Partial" ? "Partial period" : L.partial);

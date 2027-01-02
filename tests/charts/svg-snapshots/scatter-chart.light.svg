@@ -106,7 +106,7 @@
 </g>
 <text x="40" y="10" class="clui-annot" aria-hidden="true">ARR ↑</text>
 <text x="708" y="316" text-anchor="end" class="clui-annot" aria-hidden="true">Seats →</text>
-<line x1="40" x2="708" y1="277.19251692166443" y2="45.31654474271062" style="stroke:var(--clui-ink-2)" stroke-width="1.25" clip-path="none">
+<line x1="40" x2="708" y1="277.19251692166455" y2="45.31654474271036" style="stroke:var(--clui-ink-2)" stroke-width="1.25" clip-path="none">
 </line>
 <g>
 <circle cx="536.5466666666666" cy="88.68336" r="4" style="fill:var(--clui-s1);stroke:var(--clui-surface);fill-opacity:0.9" stroke-width="1.5">

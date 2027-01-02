@@ -1,5 +1,5 @@
 "use client";
-// core/frame.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// core/frame.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import {
   Component,
@@ -9,6 +9,7 @@ import {
   useId,
   useLayoutEffect,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -130,18 +131,24 @@ export function Legend({
 
 /** Legend state: hidden series and the hovered (highlighted) series. Colours never change when toggling. */
 export function useSeriesToggle(keys: string[]) {
-  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const sig = keys.join("\u0000");
+  const [off, setHidden] = useState<Set<string>>(() => new Set());
   const [focus, setFocus] = useState<string | null>(null);
   const toggle = useCallback(
     (key: string) =>
       setHidden((prev) => {
-        const next = new Set(prev);
+        const next = new Set([...prev].filter((k) => keys.includes(k)));
         if (next.has(key)) next.delete(key);
         else if (keys.length - next.size > 1) next.add(key); // always keep one series visible
         return next;
       }),
-    [keys.length],
+    [sig], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // Series can change after one was hidden: forget names that are gone, and never hide every series.
+  const hidden = useMemo(() => {
+    const known = [...off].filter((k) => keys.includes(k));
+    return new Set(known.length < keys.length ? known : []);
+  }, [off, sig]); // eslint-disable-line react-hooks/exhaustive-deps
   return { hidden, toggle, focus, setFocus };
 }
 

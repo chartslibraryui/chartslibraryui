@@ -1,5 +1,5 @@
 "use client";
-// violin-plot.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// violin-plot.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useMemo, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid } from "./core/axis";
@@ -126,6 +126,12 @@ export function ViolinPlot({ data, group, value, format: formatIn, box = true, p
           `Weniger als ${MIN_FOR_SHAPE} Werte für ${small.map((g) => g.name).join(", ")}. Statt einer Form erscheinen Punkte.`,
         ),
       });
+    const same = groups.filter((g) => g.n >= MIN_FOR_SHAPE && g.min === g.max);
+    if (same.length) issues.push({ level: "note", ...localizedIssue(
+      `Every value is the same in ${same.map((g) => g.name).join(", ")}, so there is no shape to draw.`,
+      `Toutes les valeurs sont identiques dans ${same.map((g) => g.name).join(", ")}. Il n’y a pas de forme à tracer.`,
+      `In ${same.map((g) => g.name).join(", ")} sind alle Werte gleich. Es gibt keine Form zum Zeichnen.`,
+    ) });
     if (groups.length && !invalid) issues.push({ level: "note", ...localizedIssue(
       "Each violin is scaled to its own peak: compare shapes, not widths.",
       "Chaque violon est mis à l’échelle de son propre maximum. Comparez les formes plutôt que les largeurs.",
@@ -197,7 +203,7 @@ function Violins({ width, height, groups, format, box, points, zero }: { width: 
               </text>
               {shape && <path d={shape} style={{ fill: tokens.series(0), fillOpacity: 0.22, stroke: tokens.series(0) }} strokeWidth={1.5} strokeLinejoin="round" />}
               {showPoints &&
-                g.values.map((v, k) => (
+                (g.min === g.max ? g.values.slice(0, 1) : g.values).map((v, k) => (
                   <circle
                     key={k}
                     cx={sx(v)}

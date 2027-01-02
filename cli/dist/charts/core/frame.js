@@ -1,6 +1,6 @@
 "use client";
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
-import { Component, createContext, useContext, useCallback, useId, useLayoutEffect, useEffect, useRef, useState, } from "react";
+import { Component, createContext, useContext, useCallback, useId, useLayoutEffect, useEffect, useMemo, useRef, useState, } from "react";
 import { hasError, issueMessage, issuePrefix, toCSV } from "./data.js";
 import { downloadChart } from "./export.js";
 import { useLocale } from "./provider.js";
@@ -51,16 +51,21 @@ export function Legend({ items, hidden, onToggle, onHover, }) {
         }) }));
 }
 export function useSeriesToggle(keys) {
-    const [hidden, setHidden] = useState(() => new Set());
+    const sig = keys.join("\u0000");
+    const [off, setHidden] = useState(() => new Set());
     const [focus, setFocus] = useState(null);
     const toggle = useCallback((key) => setHidden((prev) => {
-        const next = new Set(prev);
+        const next = new Set([...prev].filter((k) => keys.includes(k)));
         if (next.has(key))
             next.delete(key);
         else if (keys.length - next.size > 1)
             next.add(key);
         return next;
-    }), [keys.length]);
+    }), [sig]);
+    const hidden = useMemo(() => {
+        const known = [...off].filter((k) => keys.includes(k));
+        return new Set(known.length < keys.length ? known : []);
+    }, [off, sig]);
     return { hidden, toggle, focus, setFocus };
 }
 const TooltipRendererContext = createContext(undefined);

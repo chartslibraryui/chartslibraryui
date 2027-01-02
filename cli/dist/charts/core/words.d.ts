@@ -87,3 +87,4 @@ export declare function ChartScope({ labels, onSelect, syncId, children, }: {
 export declare function useWords(override?: Partial<ChartWords>): ChartWords;
 export declare function useSyncId(): string | undefined;
 export declare function useSelectHandler(): ((e: ChartSelectEvent) => void) | undefined;
+export declare const partialPeriod: (L: Pick<ChartWords, "partial">) => string;

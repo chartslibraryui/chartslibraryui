@@ -1,5 +1,5 @@
 "use client";
-// scatter-chart.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// scatter-chart.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactElement } from "react";
 import { AXIS_FONT, XGrid, YGrid, axisWidth } from "./core/axis";
@@ -302,24 +302,20 @@ export function ScatterChart({
 export function linearFit(points: { x: number; y: number }[]) {
   const n = points.length;
   if (n < 3) return null;
-  let sx = 0,
-    sy = 0,
-    sxx = 0,
+  // Measure from the averages: squares of large x values (years, timestamps) would lose the differences.
+  const mx = points.reduce((s, p) => s + p.x / n, 0);
+  const my = points.reduce((s, p) => s + p.y / n, 0);
+  let sxx = 0,
     sxy = 0,
     syy = 0;
   for (const p of points) {
-    sx += p.x;
-    sy += p.y;
-    sxx += p.x * p.x;
-    sxy += p.x * p.y;
-    syy += p.y * p.y;
+    sxx += (p.x - mx) ** 2;
+    sxy += (p.x - mx) * (p.y - my);
+    syy += (p.y - my) ** 2;
   }
-  const den = n * sxx - sx * sx;
-  if (den === 0) return null;
-  const slope = (n * sxy - sx * sy) / den;
-  const intercept = (sy - slope * sx) / n;
-  const r = (n * sxy - sx * sy) / Math.sqrt(den * (n * syy - sy * sy) || 1);
-  return { slope, intercept, r };
+  if (sxx === 0) return null;
+  const slope = sxy / sxx;
+  return { slope, intercept: my - slope * mx, r: syy === 0 ? 0 : sxy / Math.sqrt(sxx * syy) };
 }
 
 function ScatterPlot(p: {

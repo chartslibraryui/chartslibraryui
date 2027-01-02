@@ -1681,7 +1681,7 @@
 </g>
 <g>
 <text x="0" y="170" dy="0.32em" class="clui-tick" style="fill:var(--clui-ink);font-weight:600">Authentication</text>
-<text x="720" y="170" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink);font-variant-numeric:tabular-nums">99.96%</text>
+<text x="720" y="170" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink);font-variant-numeric:tabular-nums">99.95%</text>
 <g>
 <rect x="1" y="182" width="6" height="24" rx="2" style="fill:var(--clui-warn);opacity:1">
 </rect>
@@ -2227,7 +2227,7 @@
 </g>
 <g>
 <text x="0" y="224" dy="0.32em" class="clui-tick" style="fill:var(--clui-ink);font-weight:600">Exports</text>
-<text x="720" y="224" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink);font-variant-numeric:tabular-nums">99.96%</text>
+<text x="720" y="224" dy="0.32em" text-anchor="end" class="clui-tick" style="fill:var(--clui-ink);font-variant-numeric:tabular-nums">99.95%</text>
 <g>
 <rect x="1" y="236" width="6" height="24" rx="2" style="fill:var(--clui-good);opacity:1">
 </rect>

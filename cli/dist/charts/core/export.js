@@ -167,7 +167,7 @@ export function chartToSvg(figure) {
         }
     };
     walk(figure);
-    const width = Math.ceil(origin.width) + pad * 2;
+    const width = Math.ceil(Math.max(origin.width, ...[...figure.querySelectorAll("svg")].filter((s) => !s.closest("button, .clui-sr")).map((s) => s.getBoundingClientRect().right - origin.left))) + pad * 2;
     const height = Math.ceil(Math.min(origin.height, maxBottom || origin.height)) + pad * 2;
     const svg = `<svg xmlns="${SVG_NS}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
         `<rect width="100%" height="100%" fill="${surface}"/>` +

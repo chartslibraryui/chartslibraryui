@@ -6,12 +6,12 @@ import { AXIS_FONT, AXIS_TITLE_ROOM, AxisLabel, EventLine, PeriodShade, RefBand,
 import { BrushControls, rangeButtons, useBrushRange, usePlotZoom } from "./brush.js";
 import { seriesColors, PALETTE_SIZE } from "./color.js";
 import { issueMessage, issuePrefix, localizedIssue, checkRows, column, latestRows, liveWindowSize, parseDate, unmatchedNames } from "./data.js";
-import { formatDate, formatValue, labelFormatter, logTickFormatter, tickFormatter } from "./format.js";
+import { formatDate, formatValue, isClockGrain, labelFormatter, logTickFormatter, tickFormatter } from "./format.js";
 import { ChartFrame, ChartTooltip, localPoint, useActiveIndex, useSeriesToggle, } from "./frame.js";
 import { areaPath, isolatedPoints, linePath, reduceToPixels } from "./path.js";
 import { linearScale, logDomain, logScale, nearestIndex, pointScale, timeTicks, valueDomain } from "./scale.js";
 import { agree, plural, textWidth, truncate } from "./text.js";
-import { useWords } from "./words.js";
+import { partialPeriod, useWords } from "./words.js";
 import { useFormat, useLocale } from "./provider.js";
 const DAY = 86_400_000;
 const END_LABEL_GAP = 17;
@@ -33,7 +33,9 @@ function guessGrain(times) {
         return "month";
     if (g >= 6.5 * DAY)
         return "week";
-    return "day";
+    if (g >= 0.95 * DAY)
+        return "day";
+    return g >= 3_600_000 ? "hour" : g >= 60_000 ? "minute" : "second";
 }
 const withZero = ([lo, hi]) => [lo === null ? null : Math.min(0, lo), hi === null ? null : Math.max(0, hi)];
 export function normalizeSeries(series) {
@@ -114,6 +116,7 @@ export function SeriesChart(props) {
     const { issues, rows: allRows, times: allTimes, cols: allCols } = prepared;
     const nAll = allRows.length;
     const grain = props.grain ?? (allTimes ? guessGrain(allTimes) : "month");
+    const clock = isClockGrain(grain);
     const xLabelAll = (i) => allTimes ? fdate(allTimes[i], grain, "long") : String(allRows[i]?.[x] ?? "");
     const brushOn = (!!brush || !!ranges) && nAll >= 3;
     const plotZoomOn = !!plotZoom && (kind === "line" || kind === "area") && nAll >= 3;
@@ -213,7 +216,8 @@ export function SeriesChart(props) {
     const presets = brushOn ? rangeButtons(allTimes, ranges, L.all) : [];
     const log = yScale === "log" && kind === "line";
     const wantsRight = series.some((s) => s.axis === "right");
-    const dual = kind === "line" && wantsRight && series.some((s) => s.axis !== "right");
+    const drawn = (right) => visible.some((s) => (s.axis === "right") === right && cols[s.key]?.some((v) => v !== null));
+    const dual = kind === "line" && wantsRight && drawn(true) && drawn(false);
     const rightKeys = new Set(dual ? series.filter((s) => s.axis === "right").map((s) => s.key) : []);
     const fmtOf = (key) => (rightKeys.has(key) ? rightFormat : format);
     const logIssues = [];
@@ -309,7 +313,7 @@ export function SeriesChart(props) {
         ],
         get rows() {
             return (tableRows ??= allRows.map((r, i) => ({
-                __x: allTimes ? new Date(allTimes[i]).toISOString().slice(0, 10) : r?.[x],
+                __x: allTimes ? new Date(allTimes[i]).toISOString().slice(0, clock ? 19 : 10).replace("T", " ") : r?.[x],
                 ...Object.fromEntries(series.map((s) => [s.key, allCols[s.key]?.[i] ?? null])),
                 ...boundsTable.cells(i),
             })));
@@ -417,7 +421,7 @@ function SeriesPlot(p) {
         ? Math.min(146, Math.max(...visible.map((s) => textWidth(s.label, AXIS_FONT))) + 20)
         : 0;
     const forecastLabel = p.fIndex >= 0 || p.pIndex >= 0;
-    const top = R ? 26 : (forecastLabel ? 20 : 8) + (p.yLabel ? AXIS_TITLE_ROOM : 0);
+    const top = R ? (forecastLabel ? 40 : 26) : (forecastLabel ? 20 : 8) + (p.yLabel ? AXIS_TITLE_ROOM : 0);
     const bottom = height - 24;
     const left = axisWidth(tickLabels);
     const right = width - (R ? axisWidth(rightLabels) : Math.max(10, endLabelWidth));
@@ -460,9 +464,9 @@ function SeriesPlot(p) {
     });
     let xAxis;
     if (times && times.length > 1) {
-        const { ticks: tt, grain: tg } = timeTicks(times[0], times[times.length - 1], Math.max(2, Math.floor((right - left) / 80)), p.tickGrain);
+        const { ticks: tt, grain: tg } = timeTicks(times[0], times[times.length - 1], Math.max(2, Math.floor((right - left) / 80)), p.tickGrain, isClockGrain(p.grain));
         const sx = linearScale([times[0], times[times.length - 1]], [left + 4, right - 4]);
-        xAxis = (_jsx(XLabels, { positions: tt.map((t) => sx(t)), labels: tt.map((t) => fdate(t, tg === "week" ? "day" : tg)), maxLabelWidth: p.tickGrain ? Math.max(8, Math.min(120, (right - left - 12) / 2)) : undefined, y: bottom + 17, anchorEnds: true, x0: left - 8, x1: width, ticks: true, tickTop: bottom }));
+        xAxis = (_jsx(XLabels, { positions: tt.map((t) => sx(t)), labels: tt.map((t) => fdate(t, tg === "week" || (isClockGrain(tg) && t % DAY === 0) ? "day" : tg)), maxLabelWidth: p.tickGrain ? Math.max(8, Math.min(120, (right - left - 12) / 2)) : undefined, y: bottom + 17, anchorEnds: true, x0: left - 8, x1: width, ticks: true, tickTop: bottom }));
     }
     else {
         xAxis = (_jsx(XLabels, { positions: xs, labels: p.rows.map((r, i) => (times ? fdate(times[i], p.grain) : String(r?.[p.x] ?? ""))), y: bottom + 17, anchorEnds: true, x0: left - 8, x1: width }));
@@ -494,7 +498,7 @@ function SeriesPlot(p) {
                 ? areaPath(all, pts(stack.bottoms[s.key]), curve)
                 : areaPath(reduce(all), y(Math.max(domain[0], Math.min(0, domain[1]))), curve);
         const dots = showMarkers ? all : n > (right - left) * 2 ? [] : isolatedPoints(all);
-        return (_jsxs("g", { className: `clui-mark${isDim(s.key) ? " clui-dim" : ""}`, children: [areaFill && p.gradient && !stacked ? (_jsxs(_Fragment, { children: [_jsx("defs", { children: _jsxs("linearGradient", { id: `${gradId}-${s.key.replace(/[^\w-]/g, "_")}`, x1: "0", y1: "0", x2: "0", y2: "1", children: [_jsx("stop", { offset: "0%", style: { stopColor: c, stopOpacity: 0.32 } }), _jsx("stop", { offset: "100%", style: { stopColor: c, stopOpacity: 0.02 } })] }) }), _jsx("path", { d: areaFill, fill: `url(#${gradId}-${s.key.replace(/[^\w-]/g, "_")})`, stroke: "none" })] })) : areaFill ? (_jsx("path", { d: areaFill, style: { fill: c, opacity: stacked ? 0.85 : 0.12 }, stroke: "none" })) : null, stacked && _jsx("path", { d: linePath(solid, curve), style: { stroke: "var(--clui-surface)" }, strokeWidth: 1.5, fill: "none" }), !stacked && (_jsxs(_Fragment, { children: [_jsx("path", { d: linePath(solid, curve), style: { stroke: c }, strokeWidth: strokeW, fill: "none", strokeLinejoin: "round", strokeLinecap: "round", strokeDasharray: s.dashed ? "5 4" : undefined }), dashed.length > 0 && (_jsx("path", { d: linePath(dashed, curve), style: { stroke: c }, strokeWidth: strokeW, fill: "none", strokeDasharray: "4 4", strokeLinecap: "round" }))] })), !stacked &&
+        return (_jsxs("g", { className: `clui-mark${isDim(s.key) ? " clui-dim" : ""}`, children: [areaFill && p.gradient && !stacked ? (_jsxs(_Fragment, { children: [_jsx("defs", { children: _jsxs("linearGradient", { id: `${gradId}-${visible.indexOf(s)}`, x1: "0", y1: "0", x2: "0", y2: "1", children: [_jsx("stop", { offset: "0%", style: { stopColor: c, stopOpacity: 0.32 } }), _jsx("stop", { offset: "100%", style: { stopColor: c, stopOpacity: 0.02 } })] }) }), _jsx("path", { d: areaFill, fill: `url(#${gradId}-${visible.indexOf(s)})`, stroke: "none" })] })) : areaFill ? (_jsx("path", { d: areaFill, style: { fill: c, opacity: stacked ? 0.85 : 0.12 }, stroke: "none" })) : null, stacked && _jsx("path", { d: linePath(solid, curve), style: { stroke: "var(--clui-surface)" }, strokeWidth: 1.5, fill: "none" }), !stacked && (_jsxs(_Fragment, { children: [_jsx("path", { d: linePath(solid, curve), style: { stroke: c }, strokeWidth: strokeW, fill: "none", strokeLinejoin: "round", strokeLinecap: "round", strokeDasharray: s.dashed ? "5 4" : undefined }), dashed.length > 0 && (_jsx("path", { d: linePath(dashed, curve), style: { stroke: c }, strokeWidth: strokeW, fill: "none", strokeDasharray: "4 4", strokeLinecap: "round" }))] })), !stacked &&
                     dots.map((pt, i) => pt ? (_jsx("circle", { cx: pt[0], cy: pt[1], r: 3.5, style: { fill: c, stroke: "var(--clui-surface)" }, strokeWidth: 1.5 }, i)) : null)] }, s.key));
     });
     let endLabelEls = null;
@@ -542,7 +546,7 @@ function SeriesPlot(p) {
             rows.push(...rangeTooltip(p.bounds.get(s.key), active + p.offset, L, fmtOf(s.key)));
         const tags = [
             p.fIndex >= 0 && active >= p.fIndex ? L.forecast : null,
-            p.pIndex >= 0 && active >= p.pIndex ? "Partial period" : null,
+            p.pIndex >= 0 && active >= p.pIndex ? partialPeriod(L) : null,
         ].filter(Boolean);
         const anyS = visible.find((s) => {
             const v = stacked ? stack.tops[s.key][active] : cols[s.key]?.[active];
@@ -618,7 +622,7 @@ function placePointValues(xs, series, bounds) {
 function AxisTitle({ x, anchor, label, maxWidth, series, colors }) {
     if (!series.length)
         return null;
-    const text = label ? truncate(label, maxWidth, AXIS_FONT) : series.map((s) => s.label).join(", ");
+    const text = truncate(label || series.map((s) => s.label).join(", "), Math.max(24, maxWidth), AXIS_FONT);
     const w = textWidth(text, AXIS_FONT);
     const keyX = anchor === "start" ? x : x - w - 16;
     return (_jsxs("g", { children: [series.length === 1 && _jsx("line", { x1: keyX, x2: keyX + 10, y1: 9, y2: 9, style: { stroke: colors[series[0].key], strokeWidth: 2 } }), _jsx("text", { x: anchor === "start" ? x + (series.length === 1 ? 16 : 0) : x, y: 9, dy: "0.32em", textAnchor: anchor, className: "clui-tick", children: text })] }));

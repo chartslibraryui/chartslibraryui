@@ -100,7 +100,7 @@ export function BurndownChart({ data, x, remaining, completed, scope, format: fo
     const lastX = rows[last]?.[x];
     const lastT = lastX instanceof Date || (typeof lastX === "string" && /^\d{4}-\d{2}-\d{2}/.test(lastX)) ? parseDate(lastX) : null;
     const at = lastT !== null ? formatDate(lastT, "day", "long", locale) : String(lastX ?? "");
-    const summary = `${mode === "down" ? "Burndown" : "Burnup"} chart over ${rows.length} periods. ${last >= 0 ? `${label} ${formatValue(work[last], format)} ${unitFor(work[last])} at ${at}.` : "No progress recorded yet."} ${callout}.`;
+    const summary = `${mode === "down" ? "Burndown" : "Burnup"} chart over ${rows.length} periods. ${last >= 0 ? `${label} ${formatValue(work[last], format)} ${unitFor(work[last])} at ${at}.` : "No progress recorded yet."}${projection ? ` ${callout}.` : ""}`;
     return (_jsx(ChartFrame, { issueFormat: format, ...frame, height: height, issues: prep.issues, table: table, summary: summary, legend: legend, children: ({ width }) => _jsx(Plot, { width, height, rows, x, work, scopeV, idealV: ideal ? idealV : rows.map(() => null), proj: projection ? proj : rows.map(() => null), last, format, label, callout: projection ? callout : "", good }) }));
 }
 function Plot(p) {

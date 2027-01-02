@@ -515,10 +515,18 @@ async function renderCmd(opts, log = console.log) {
   if (!chart || !opts.out || (!opts.props && !opts.data)) {
     throw new Error("Usage: chartslibraryui render <chart> (--props props.json or --data rows.json) --out chart.png (or .svg, .pdf)");
   }
-  const read = (f) => JSON.parse(fs.readFileSync(path.resolve(opts.cwd, f), "utf8"));
+  const read = (f) => {
+    try {
+      return JSON.parse(fs.readFileSync(path.resolve(opts.cwd, f), "utf8"));
+    } catch (e) {
+      throw new Error(`Could not read ${clean(f)} as JSON: ${clean(e.message)}`);
+    }
+  };
   const props = opts.props ? read(opts.props) : {};
   if (opts.data) props.data = read(opts.data);
   const format = (opts.format || path.extname(opts.out).slice(1) || "png").toLowerCase();
+  const ending = path.extname(opts.out).slice(1).toLowerCase();
+  if (["png", "svg", "pdf"].includes(ending) && ending !== format) throw new Error(`--format ${format} does not match the file ${clean(opts.out)}: use --out with .${format}, or leave --format out.`);
   const { createRenderer } = await import("./render.mjs");
   const r = await createRenderer({ bundle: opts.bundle, pro: opts.pro, cwd: opts.cwd });
   try {

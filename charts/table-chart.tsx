@@ -1,5 +1,5 @@
 "use client";
-// table-chart.tsx · ChartslibraryUI 1.16.1 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
+// table-chart.tsx · ChartslibraryUI 1.17.0 · MIT License · Update with npx chartslibraryui update to keep your edits: https://chartslibraryui.com/docs/upgrading
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode, type UIEvent } from "react";
 import { arrowGlyph, toneOf, toneText, toneWord, type Favorable } from "./core/color";
@@ -92,10 +92,12 @@ export function TableChart({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return indexed;
-    const keys = columns.filter((c) => c.type !== "sparkline").map((c) => c.key);
-    return indexed.filter(({ row }) => keys.some((k) => {
+    const searched = columns.filter((c) => c.type !== "sparkline");
+    return indexed.filter(({ row }) => searched.some(({ key: k, format }) => {
       const v = row?.[k];
-      return v !== null && v !== undefined && String(v).toLowerCase().includes(q);
+      if (v === null || v === undefined) return false;
+      // what the reader sees counts too: "$1.2M" finds 1200000
+      return String(v).toLowerCase().includes(q) || (typeof v === "number" && formatValue(v, format, { context: "table" }).toLowerCase().includes(q));
     }));
   }, [indexed, query, columns]);
   const sorted = useMemo(() => {
@@ -136,14 +138,15 @@ export function TableChart({
     for (const c of columns) {
       if (c.type !== "bar") continue;
       let max = 0;
-      for (const row of rows) {
+      // every row, not the filtered ones: bars keep their length while someone searches
+      for (const { row } of indexed) {
         const value = row?.[c.key];
         if (typeof value === "number") max = Math.max(max, Math.abs(value));
       }
       m[c.key] = max;
     }
     return m;
-  }, [columns, rows]);
+  }, [columns, indexed]);
 
   if (!Array.isArray(data) || !data.length)
     return (

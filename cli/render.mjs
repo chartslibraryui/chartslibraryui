@@ -82,7 +82,7 @@ export async function loadBundle({ bundle, pro = false, cwd = process.cwd(), tok
     url = `${SITE}/api/pro/download?file=cdn-js`;
     headers.authorization = `Bearer ${token}`;
   }
-  const res = await fetch(url, { headers });
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(60000) });
   if (!res.ok) {
     let msg = `${res.status} ${res.statusText}`;
     try {
@@ -102,7 +102,14 @@ export async function loadBundle({ bundle, pro = false, cwd = process.cwd(), tok
 export async function createRenderer(opts = {}) {
   const chromium = await loadPlaywright(opts.cwd ?? process.cwd());
   const code = await loadBundle(opts);
-  const browser = await launchBrowser(chromium, opts.launch);
+  let browser = await launchBrowser(chromium, opts.launch);
+  let starting;
+  // A browser that crashed is started again, once, for the next chart.
+  const ready = async () => {
+    if (browser.isConnected()) return browser;
+    starting ??= launchBrowser(chromium, opts.launch).then((b) => (browser = b)).finally(() => (starting = undefined));
+    return starting;
+  };
   let closed = false;
 
   /**
@@ -111,14 +118,17 @@ export async function createRenderer(opts = {}) {
    * format objects instead ({ kind: "currency", currency: "EUR" }). Throws with the chart's own message if it can't
    * be drawn; non-blocking notes (e.g. "2 values … left as gaps") come back in `warnings` via renderWithInfo().
    */
-  async function renderWithInfo({ chart, props = {}, format = "png", width = 800, scale = 2, theme = "light", font = opts.font ?? DEFAULT_FONT }) {
+  async function renderWithInfo({ chart, props = {}, format = "png", width = 800, scale = 2, theme = "light", font = opts.font ?? DEFAULT_FONT, signal }) {
     if (closed) throw new Error("This renderer is closed.");
     if (!Object.hasOwn(FORMATS, format)) throw new Error(`format must be svg, png or pdf (got "${format}")`);
     if (typeof chart !== "string" || !/^[a-z0-9-]+$/.test(chart)) throw new Error('chart must be a slug like "line-chart"');
     const w = Math.max(200, Math.min(4000, Math.round(Number(width) || 800)));
     const s = Math.max(1, Math.min(4, Number(scale) || 2));
-    const context = await browser.newContext({ viewport: { width: w + 40, height: 800 }, deviceScaleFactor: s, colorScheme: theme === "dark" ? "dark" : "light" });
+    const context = await (await ready()).newContext({ viewport: { width: w + 40, height: 800 }, deviceScaleFactor: s, colorScheme: theme === "dark" ? "dark" : "light" });
+    const stop = () => void context.close().catch(() => {});
+    signal?.addEventListener("abort", stop, { once: true });
     try {
+      signal?.throwIfAborted();
       const page = await context.newPage();
       // only the bundle runs: no network for the page itself (data comes in props)
       await page.route("**/*", (r) => r.abort());
@@ -136,6 +146,7 @@ export async function createRenderer(opts = {}) {
           while (!document.querySelector("#c figure.clui svg, #c figure.clui table:not(.clui-sr *), #c .clui-kpi-value, #c .clui-message") && Date.now() < until) await new Promise((r) => setTimeout(r, 20));
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           await document.fonts.ready;
+          if (!document.querySelector("#c figure.clui svg, #c figure.clui table:not(.clui-sr *), #c .clui-kpi-value, #c .clui-message")) return { error: "nothing was drawn within 10 seconds." };
           const blocked = document.querySelector("#c .clui-message");
           if (blocked) return { error: [...blocked.querySelectorAll(".clui-message-title, li")].map((n) => n.textContent.trim()).join(" ") || blocked.textContent.trim() };
           const warnings = [...document.querySelectorAll("#c .clui-note[data-level]")].map((n) => n.textContent.trim()).filter(Boolean);
@@ -156,12 +167,15 @@ export async function createRenderer(opts = {}) {
           : await page.pdf({ width: `${iw}px`, height: `${ih}px`, printBackground: true, pageRanges: "1", margin: { top: "0", right: "0", bottom: "0", left: "0" } });
       return { data, width: iw, height: ih, warnings };
     } finally {
+      signal?.removeEventListener("abort", stop);
       await context.close();
     }
   }
 
   return {
     renderWithInfo,
+    /** False after the browser crashed or closed; the next render starts it again. */
+    connected: () => !closed && browser.isConnected(),
     async render(o) {
       return (await renderWithInfo(o)).data;
     },

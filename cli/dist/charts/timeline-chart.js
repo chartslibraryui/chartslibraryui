@@ -46,7 +46,7 @@ export function TimelineChart({ data, x, date: legacyDate, end, label, lane, tod
         if (bad && !events.length)
             issues.push({ level: "error", message: `No row has a readable date in "${date}".` });
         else if (bad)
-            issues.push({ level: "note", ...localizedIssue(`${plural(bad, "row")} without a readable date ${agree(bad, "are")} not drawn.`, `Lignes ignorées faute de date lisible : ${bad}.`, `Zeilen ohne lesbares Datum wurden ausgelassen. Anzahl: ${bad}.`) });
+            issues.push({ level: "warning", ...localizedIssue(`${plural(bad, "row")} without a readable date ${agree(bad, "are")} not drawn.`, `Lignes ignorées faute de date lisible : ${bad}.`, `Zeilen ohne lesbares Datum wurden ausgelassen. Anzahl: ${bad}.`) });
         if (backwards)
             issues.push({ level: "warning", ...localizedIssue(`${plural(backwards, "event")} ${agree(backwards, "end")} before they start; drawn as single dates.`, `Événements terminés avant leur début : ${backwards}. Ils sont tracés à une seule date.`, `Ereignisse mit Ende vor dem Beginn: ${backwards}. Sie werden als einzelnes Datum dargestellt.`) });
         events.sort((a, b) => a.lane - b.lane || a.t0 - b.t0);

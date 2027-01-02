@@ -93,3 +93,4 @@ export function useSyncId() {
 export function useSelectHandler() {
     return useContext(Ctx).onSelect;
 }
+export const partialPeriod = (L) => (L.partial === "Partial" ? "Partial period" : L.partial);
